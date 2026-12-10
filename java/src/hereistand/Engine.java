@@ -345,10 +345,25 @@ final class Engine {
     refused = "";
     rolled = false;
     lastAction = action;
+    lastArgs = args == null ? new String[0] : args.clone();
     lastActor = botSide;
     diceCmd = new NullCommand();
     diceNotes.clear();
+    // a formation named by unit counts ("@from|leaders|type:n"): the counters are broken down first, and put back as they
+    // were if the step is refused (Land.resolve; Mark, 2026-12-10: "break the units down!!!")
+    Command split = new NullCommand();
+    for (int i = 0; i < args.length; i++) {
+      if (args[i] == null || !args[i].startsWith("@")) continue;
+      final Command[] x = new Command[1];
+      final String ids = Land.resolve(args[i], x);
+      split = split.append(x[0]);
+      if (ids == null) { undo(split); return refuse("The counter mix can't make up that many units here (5.2)."); }
+      args = args.clone();
+      args[i] = ids;
+    }
     Command c = act0(action, args);
+    if (!refused.isEmpty()) undo(split);
+    else c = split.append(c);
     if (!diceNotes.isEmpty() && refused.isEmpty()) c = c.append(Setup.say("Dice: " + String.join("; ", diceNotes) + "."));
     c = diceCmd.append(c);   // Fair Play rolls go with the step, ahead of its own commands (vbase.fair)
     diceCmd = new NullCommand();
@@ -356,6 +371,12 @@ final class Engine {
     if (refused.isEmpty()) c = c.append(Religion.noTargets()).append(syncKeys()).append(WorldEvents.raidCheck()).append(Religion.electorates()).append(Pool.sync());
     // 23.1: a Religious Victory ends the game at once in the Action Phase
     return refused.isEmpty() && "Action".equals(phase()) ? c.append(VP.religiousVictory()).append(VP.militaryVictory()) : c;
+  }
+
+  /** Takes back commands already executed here and never sent. */
+  private static void undo(Command c) {
+    final Command u = c == null ? null : c.getUndoCommand();
+    if (u != null) u.execute();
   }
 
   /** Actions open while an announced action waits for a Response card: nothing else goes on until it is answered. */
@@ -448,6 +469,8 @@ final class Engine {
 
   /** The last act's action and the bot that made it (null: a person), for Undo (Steps). */
   static String lastAction = "";
+  /** The arguments of the last act (Steps: a "no" answer is told from a choice). */
+  static String[] lastArgs = new String[0];
   static String lastActor;
 
   /** Whether the current act has rolled dice or drawn at random (Undo's limit: Steps). */
