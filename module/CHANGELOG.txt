@@ -1,3 +1,7 @@
+v0.3.86
+- Papacy bot: builds St Peter's more, and most when the next CP finishes a VP (1 VP for every 5 CP, at most 5 VP;
+  18). It had spent only 9 to 24 CP a game there, mostly burning books instead.
+
 v0.3.85
 - Protestant bot: it debates only when its debaters have a clear edge, and otherwise publishes treatises and
   translates scripture, which win it more (18.3, 18.4, 18.5). Since v0.3.84 it had been debating about ten times a

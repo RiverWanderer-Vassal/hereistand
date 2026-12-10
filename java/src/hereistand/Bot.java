@@ -468,7 +468,9 @@ final class Bot {
       // with the odds (18.5); the Protestant scores by treatises and translations first, so it debates only with a big edge
       case "Call theological debate": return (prot ? 40 : 46) + z + 16 * Policy.debateEdge(side, where);
       case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
-      case "Build Saint Peter's": return 55;
+      // St Peter's (18): sure VP, 1 for every 5 CP up to 5; worth more the nearer the next VP (strategy notes: VP from
+      // St Peter's), nothing once the 5 VP are in
+      case "Build Saint Peter's": return Engine.intProp("StPetersVP", 0) >= 5 ? 1 : 58 + 3 * Engine.intProp("StPetersCP", 0);
       case "Found Jesuit university": return 50 + Policy.jesuitPlace(where);   // where the Reformation presses (18.4)
       case "Assault or foreign war": return Policy.assaultScore(side, where);   // with the odds only (15.1)
       // new units with the army that will use them: near the front or a target, or in a capital short of its guard

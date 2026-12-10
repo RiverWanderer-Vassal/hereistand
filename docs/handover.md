@@ -517,6 +517,8 @@ Status on 10 December 2026:
   Seeds 2-4: Ottoman 18, Hapsburg 20, England 21, France 22, Papacy 12, Protestant 20. The Papacy is lowest again:
   its v0.3.84 gain came mostly from the Protestant's weak play. Next for the Papacy: St Peter's, Papal Bull targets,
   burning books with Paul III (strategy notes).
+- v0.3.86: St Peter's score 55 -> 58 + 3 x CP on the track (1 once its 5 VP are in). Seeds 2-4: Ottoman 14, Hapsburg
+  19, England 17, France 20, Papacy 17, Protestant 15; St Peter's 18-25 CP a game.
 
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
