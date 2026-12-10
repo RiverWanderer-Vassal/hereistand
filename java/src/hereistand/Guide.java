@@ -585,6 +585,7 @@ final class Guide {
   }
 
   static void run(String action, String... args) {
+    if ("event".equals(action) && args.length > 0 && !confirmEvent(args[0])) return;
     final Command c = Engine.act(action, args);
     if (!Engine.refused.isEmpty()) {
       GameModule.getGameModule().warn("Not allowed: " + Engine.refused);
@@ -594,6 +595,18 @@ final class Guide {
     Steps.record(c, false);
     deselect();
     refresh();
+  }
+
+  /** A person confirms a card played as its event before it happens (Mark, 2026-12-10: "event plays are going to need
+   *  to be confirmed"): the card's CP are gone once it is played, and the event may reveal what undo can't take back. */
+  private static boolean confirmEvent(String card) {
+    if (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("vmcore.test") || Boolean.getBoolean("vbase.test")) return true;
+    final Data.Card cd = Data.CARDS.get(card);
+    final String what = "<html><body style='width:320px'>Play <b>" + card + "</b> as an event?<br><br>"
+      + (cd != null && cd.removed ? "The card is removed from the deck once played as an event (6.2). " : "")
+      + "You can't use it for CP in this play.</body></html>";
+    return javax.swing.JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), what, "Play as an event",
+      javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION;
   }
 
   /** After a step is taken the pieces it used are no longer selected (Mark, 2026-12-10: "deselect stacked pieces after

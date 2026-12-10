@@ -1,4 +1,6 @@
 v0.3.88
+- Playing a card as an event now asks you to confirm first (OK or Cancel), from the card's menu, the Turn menu and the
+  "Your choice" window. Bots don't ask.
 - Winter: you now choose how your land units go home (19.3). Powers go in impulse order; on your turn the "Your
   choice" window says so, and you click a stack (or drag it) to tick the units and leaders to send, then click a lit
   space: a capital you control, or, for units that may not stay where they are, the nearest fortified space you
