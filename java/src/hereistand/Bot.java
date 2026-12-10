@@ -318,7 +318,7 @@ final class Bot {
       case "newworld": return "circumnavigate".equals(a1) ? 9 : "Amazon River".equals(a1) ? 8 : 6;   // the most VP (20.2)
       case "attempt": return 50 + num(PCT, label, 50) / 2.0;                    // the best odds (18.3, 18.4)
       case "flip": return 10;
-      case "bonus": return 40;                                                   // a debater's bonus is free (18.2)
+      case "bonus": return 40 - Policy.bonusCost(a1);                           // a weak debater's bonus is free (18.2)
       case "move": return move(side, a1, a2, o.length > 5 ? o[5] : "");
       case "transport": return 4;
       case "naval": return "add".equals(a1) && o.length > 7 ? Policy.navalAdd(side, a2, o[5], o[7]) : "go".equals(a1) ? 15 : 5;
@@ -465,7 +465,7 @@ final class Bot {
       // 6 attempts (the Full Bible's at +1, and 1 VP) when its CP are all in; book burning 2 Counter Reformation attempts
       case "Publish treatise": return (prot ? 36 : 20) + 44 * Policy.zoneRate(zone, true, 2) + z / 2;
       case "Translate scripture": return 36 + 40 * Policy.zoneRate(zone, true, 6) + z / 2;
-      case "Call theological debate": return (prot ? 50 : 46) + z;
+      case "Call theological debate": return (prot ? 50 : 46) + z + 16 * Policy.debateEdge(side, where);   // with the odds (18.5)
       case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
       case "Build Saint Peter's": return 55;
       case "Found Jesuit university": return 50 + Policy.jesuitPlace(where);   // where the Reformation presses (18.4)

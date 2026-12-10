@@ -2462,6 +2462,15 @@ public class Check extends VassalTest {
       final double ger = (Double) zr.invoke(null, "German", true, 2), spa = (Double) zr.invoke(null, "Spanish", true, 2);
       expect("1532: treatise odds are better in the German zone than the Spanish (" + Math.round(ger * 100) + "% v " + Math.round(spa * 100) + "%)", ger > spa, true);
     }
+    { // the bots debate with the odds (Policy.debateEdge; 18.5): a committed defender rolls one die less than an uncommitted one
+      final java.lang.reflect.Method de = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("debateEdge", String.class, String.class);
+      de.setAccessible(true);
+      final double unc = (Double) de.invoke(null, "Papacy", "German|uncommitted"), com = (Double) de.invoke(null, "Papacy", "German|committed");
+      expect("1532: a Papal debate in the German zone has a better edge against a committed debater (" + Math.round(com * 100) / 100.0 + " v " + Math.round(unc * 100) / 100.0 + ")", unc == 0 || com == 0 || com > unc, true);
+      final java.lang.reflect.Method bc = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("bonusCost", String.class);
+      bc.setAccessible(true);
+      expect("a strong debater's bonus costs the bot more than a weak one's (Eck v Tetzel)", (Double) bc.invoke(null, "Eck") > (Double) bc.invoke(null, "Tetzel"), true);
+    }
     // Scenario Book, Games with 3 to 5 players: one player holding two powers
     final java.lang.reflect.Field co = engine.getDeclaredField("combinedOverride");
     co.setAccessible(true);

@@ -1,3 +1,10 @@
+v0.3.84
+- Bots debate with the odds: a theological debate is called where the caller's debaters (on average, since both
+  sides' debaters are drawn at random) outroll the other side's, and against committed debaters (one die less) when
+  that is better (18.5).
+- Bots keep their strong debaters: committing a debater for its bonus now costs the bot more the stronger the
+  debater is, so weak debaters give their bonuses and strong ones stay ready to debate (18.2).
+
 v0.3.83
 - A card's event now comes above its CP play, both in the card's right-click menu and in the Turn menu (events
   first, then "play a card for CP"). An event that can't be played now stays greyed below, with the reason on hover.
