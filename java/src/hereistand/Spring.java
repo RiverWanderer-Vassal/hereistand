@@ -170,6 +170,12 @@ final class Spring {
         out.add(new String[] {"from " + cap.name + " to " + to + ": " + Land.names(f), "deploy", cap.name, to, Land.ids(f)});
       }
     }
+    // Spring Preparations and Venetian Informant are played in this phase, before the power deploys (6.1, card 102)
+    for (GamePiece c : Engine.hand(pw)) {
+      final int num = Engine.cardNumber(c);
+      if ((num == 102 || num == 109) && Actions.springBlock(pw, num).isEmpty())
+        out.add(new String[] {"First play " + Engine.name(c) + " as an event", "event", Engine.name(c)});
+    }
     out.add(new String[] {"No spring deployment", "deploy", "none"});
     return out;
   }

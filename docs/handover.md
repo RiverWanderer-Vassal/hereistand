@@ -520,6 +520,10 @@ Status on 10 December 2026:
 - v0.3.86: St Peter's score 55 -> 58 + 3 x CP on the track (1 once its 5 VP are in). Seeds 2-4: Ottoman 14, Hapsburg
   19, England 17, France 20, Papacy 17, Protestant 15; St Peter's 18-25 CP a game.
 
+- v0.3.87: Spring Preparations (102) was left from the Two-Player game (Papacy only, regular to Rome) and was never
+  offered in Spring Deployment. Now Actions.springBlock (card text: not the Protestant, own capital controlled; before
+  the power deploys) is the one test, Spring.choices offers it, and the regular goes to each controlled capital.
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.

@@ -253,9 +253,16 @@ final class Military {
       }
       case 105: return Events.set("treachery", pw, "1", "").append(Setup.say("Treachery!: " + pw + " picks a space under siege (card 105)."));
       case 102: {
-        final Data.Space rome = Data.SPACES.get("Rome");
-        return Diplo.units(pw + " regular", 1, rome).append(Engine.set("SpringPrep", pw)).append(Setup.say("Spring Preparations: 1 " + Diplo.adj(pw) + " regular added to " + rome.name
-               + "; a formation deploying this spring may cross passes, move more than 5 units by sea and cross sea zones holding other powers' fleets (card 102)."));
+        // 1 regular to the power's capital, to each of them for the Hapsburgs, where it still controls it (card 102)
+        Command c = Engine.set("SpringPrep", pw);
+        final List<String> names = new java.util.ArrayList<>();
+        for (Data.Space cap : Spring.capitals(pw)) {
+          if (!pw.equals(Engine.control(cap))) continue;
+          c = c.append(Diplo.units(pw + " regular", 1, cap));
+          names.add(cap.name);
+        }
+        return c.append(Setup.say("Spring Preparations: 1 " + Diplo.adj(pw) + " regular added to " + String.join(" and ", names)
+               + "; a formation deploying this spring may cross passes, move more than 5 units by sea and cross a sea zone holding other powers' fleets (card 102; FAQ: still one sea zone)."));
       }
       case 109:
         return Setup.say("Venetian Informant: " + pw + " reviews the other player's hand in secret: ask them to show it to you only (card 109).");
