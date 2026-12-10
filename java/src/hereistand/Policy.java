@@ -320,6 +320,32 @@ final class Policy {
     return Math.min(16, 4 * prot) + ("German".equals(s.language) ? 2 : 0);
   }
 
+  // ------------------------------------------------------------------ piracy (16.4; strategy notes: the Ottoman's VP)
+
+  /** A sea zone where the Ottoman may still initiate piracy this turn: a power's port on it, not yet pirated. */
+  static boolean pirateSea(String zone) {
+    return Data.SEAS.containsKey(zone) && !Piracy.zones().contains(zone) && Piracy.zones().size() < 4 && !Piracy.targets(zone).isEmpty();
+  }
+
+  /** Corsairs in port next to such a sea zone: worth a Naval Move (16.1) to take them out to it. */
+  static boolean corsairsToSail() {
+    if (Actions.cp() < 3) return false;   // 1 CP for the move, 2 for the piracy
+    for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
+      if (!"Ottoman corsair".equals(Engine.name(g))) continue;
+      final String at = Naval.where(g);
+      if (at.isEmpty() || Data.SEAS.containsKey(at)) continue;
+      for (String z : Naval.adjacent(at)) if (pirateSea(z)) return true;
+    }
+    return false;
+  }
+
+  /** A naval unit move the Ottoman declares (16.1): corsairs out of port to a sea zone it may pirate. */
+  static double navalAdd(String pw, String from, String to, String power) {
+    if (!"Ottoman".equals(pw) || !"Ottoman".equals(power) || Data.SEAS.containsKey(from) || !pirateSea(to)) return 2;
+    for (VASSAL.counters.GamePiece g : Naval.at(from)) if ("Ottoman corsair".equals(Engine.name(g))) return 22;
+    return 2;
+  }
+
   // ------------------------------------------------------------------ Response cards (6.1)
 
   /** Whether the power is set against the other: at war, or the other is the runaway VP leader. */
