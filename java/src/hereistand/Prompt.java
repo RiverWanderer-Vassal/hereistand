@@ -51,6 +51,7 @@ final class Prompt {
     if (!Engine.prop("DSeg").isEmpty() && me.equals(Engine.prop("DTurn"))) return true;
     // the start of this player's impulse: which card to play, for CP or as an event, or pass (11)
     if ("Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse"))) return true;   // and the CP to spend (spending())
+    if ("Winter".equals(Engine.phase()) && me.equals(Winter.next())) return true;
     return "Spring Deployment".equals(Engine.phase()) && me.equals(Spring.next());
   }
 
@@ -68,6 +69,7 @@ final class Prompt {
     if (p.equals(Engine.prop("Impulse")) && "Action".equals(Engine.phase())) return true;
     if (p.equals(Engine.prop("DTurn"))) return true;
     if ("Spring Deployment".equals(Engine.phase()) && p.equals(Spring.next())) return true;
+    if ("Winter".equals(Engine.phase()) && p.equals(Winter.next())) return true;
     final String[] rw = Response.window();
     return rw != null && p.equals(Response.responder(rw));
   }
@@ -100,6 +102,9 @@ final class Prompt {
       for (String[] o : opts) if (!namesSpace(o)) rest.add(o);
       opts = rest;
       hint = me + " has " + Actions.cp() + " CP to spend. On the map: click a stack to move it; right-click a space or a piece for what you may do there.";
+    }
+    else if ("Winter".equals(Engine.phase()) && me.equals(Winter.next())) {
+      hint = "Your land units go home (19.3): click a stack on the map to send units and leaders to a capital or the nearest fortified space with room. Then Done: the rest go home by the rules.";
     }
     else if ("Spring Deployment".equals(Engine.phase()) && me.equals(Spring.next())) {
       hint = "To choose which units and leaders deploy, click the stack in your capital on the map; or pick a whole formation here (10).";

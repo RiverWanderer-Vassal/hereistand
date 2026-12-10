@@ -45,7 +45,7 @@ public class HisMover extends PieceMover {
 
   /**
    * What a drag of these pieces to this point means: null when it stays a free drag; {"refuse", why} when it is put
-   * back; otherwise {action, from, to, ids} for act: "move" (13.1) or "deploy" (10).
+   * back; otherwise {action, from, to, ids} for act: "move" (13.1), "deploy" (10) or "winter" (19.3).
    */
   static String[] route(List<GamePiece> pieces, Point drop) {
     final boolean spring = "Spring Deployment".equals(Engine.prop("Phase"));
@@ -69,7 +69,8 @@ public class HisMover extends PieceMover {
         return new String[] {"refuse", "Control changes only by the rules: right-click the marker for the steps that change it."};
       }
     }
-    final boolean moving = "Action".equals(Engine.prop("Phase")) || spring;
+    final boolean winter = "Winter".equals(Engine.prop("Phase"));
+    final boolean moving = "Action".equals(Engine.prop("Phase")) || spring || winter;
     final List<GamePiece> army = new ArrayList<>();
     boolean naval = false;
     Data.Space from = null;
@@ -90,8 +91,9 @@ public class HisMover extends PieceMover {
     if (to == null) return new String[] {"refuse", "Drop units on a space."};
     if (!moving) return new String[] {"refuse", "Units move in the Action Phase (13); this step is in the turn menu."};
     if (naval) return new String[] {"refuse", "Naval units move with Naval move in the Guide's Turn menu (16.1)."};
-    final String acting = spring ? Spring.next() : Actions.active();
+    final String acting = winter ? Winter.next() : spring ? Spring.next() : Actions.active();
     if (!acting.isEmpty() && Bot.plays(acting) && !Engine.mine(acting)) return new String[] {"refuse", "A bot plays " + Data.the(acting) + ": its units are its own to move."};
+    if (winter) return new String[] {"winter", from.name, to.name, Land.ids(army)};      // going home (19.3)
     if (spring) return new String[] {"deploy", from.name, to.name, Land.ids(army)};      // spring deployment (10)
     return new String[] {"move", from.name, to.name, Land.ids(army)};
   }

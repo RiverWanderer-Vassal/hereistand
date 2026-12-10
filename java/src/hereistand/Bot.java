@@ -339,6 +339,7 @@ final class Bot {
       case "janissaries": return "play".equals(a1) ? 9 : 8;                    // more dice now; the event can wait
       case "artillery": return "pass".equals(a1) ? 8 : 6;
       case "rowers": return rowers(side, a1);
+      case "winter": return "done".equals(a1) ? 50 : 5;                           // the rules' choices keep the most units (19.3)
       case "deploy": return "none".equals(a1) ? 10 : Policy.deployScore(side, a1, a2);   // towards a war, or keep the army home (10)
       // the Diplomacy Phase (9): wars on natural enemies only, peace when losing, deals that pay (Policy)
       case "dow": return Policy.wantsWar(side, a1) ? 14 : -5;

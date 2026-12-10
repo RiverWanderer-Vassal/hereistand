@@ -426,6 +426,7 @@ final class Engine {
                      .append(Setup.say((args.length > 0 && "Free".equals(args[0]) ? "Free play: the rules are no longer checked"
                                        : "Rules enforced again") + " (" + who() + ")."));
       case "deploy": return Spring.deploy(args);
+      case "winter": return Winter.act(args);
       case "bots": return Bot.choose(args.length > 0 ? args[0] : "");
       case "dseg": return Segments.done();
       case "sue": return Sue.act(args);
@@ -540,6 +541,11 @@ final class Engine {
                     : "Make the " + p[2] + " " + p[0] + " attempts first (18).");
     }
     Command c = new NullCommand();
+    if ("Winter".equals(ph) && !"all".equals(prop("WinterDone"))) {
+      // the phase ends before every power chose: the rest go home by the rules, then 19.4 to 19.8 (19.3)
+      if (!Winter.next().isEmpty()) c = c.append(Setup.say("Winter: the land units not yet home go home by the rules (19.3)."));
+      c = c.append(Winter.finishAll()).append(Winter.rest());
+    }
     if ("Action".equals(ph) && !enforced() && intProp("Passes", 0) < players().size()) {
       c = c.append(Setup.say("Rules check (11): the Action Phase ended before every power passed (Free play)."));
     }
@@ -569,7 +575,7 @@ final class Engine {
       case "Luther": c = c.append(Setup.say("The Protestant's turn to play Luther's 95 Theses (card 8).")); break;
       case "Card Draw":
         // effects "for the rest of the turn" end: Printing Press, Augsburg Confession (6.1); Calvin Expelled ends (card 45)
-        c = c.append(set("ViennaFrozen", "")).append(set("Deployed", "")).append(set("SpringPrep", "")).append(set("NoProtestantDebates", "")).append(set("PrintingPress", "")).append(set("Augsburg", ""))
+        c = c.append(set("ViennaFrozen", "")).append(set("Deployed", "")).append(set("WinterDone", "")).append(set("WinterLeft", "")).append(set("SpringPrep", "")).append(set("NoProtestantDebates", "")).append(set("PrintingPress", "")).append(set("Augsburg", ""))
              .append(set("PlayedThisTurn", "")).append(set("DivorceGranted", "")).append(set("Flirt", "")).append(Events.returnOffMap()).append(Diplo.addLaterCards()).append(cardDraw())
              .append(set("Fuggers", "")).append(set("Julia", "")).append(WarEvents.returnLeaders())
              .append(Rulers.removeNamed("Thomas More"));
@@ -600,12 +606,9 @@ final class Engine {
         c = c.append(Loans.winter());                                      // 19.1
         c = c.append(Rulers.removeNamed("Renegade leader"));               // 19.2
         c = c.append(Diplo.winterLeaders());                               // Two-Player 19
-        c = c.append(Winter.naval()).append(Winter.land());                // 19.3
-        c = c.append(Winter.alliances());                                  // 19.4
-        c = c.append(Winter.replacements());                               // 19.5
-        c = c.append(Piracy.winter());                                     // 19.6
-        c = c.append(Debate.uncommitAll());                                // 19.7
-        c = c.append(Rulers.winter());                                     // 19.8
+        c = c.append(Winter.naval());                                      // 19.3: naval units first
+        c = c.append(Winter.begin());                                      // 19.3: land units, power by power
+        if (Winter.next().isEmpty()) c = c.append(Winter.rest());          // 19.4 to 19.8 once all are home
         break;
       case "New World": c = c.append(Setup.say("Resolve voyages of exploration, then voyages of conquest (20).")).append(NewWorld.phase(rng())); break;
       case "Victory": c = c.append(Setup.say("Check for a winner (23).")); break;

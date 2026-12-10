@@ -64,7 +64,7 @@ public class HisMenu extends MenuDisplayer {
   }
 
   private static String moveLabel(Data.Space here) {
-    return ("Spring Deployment".equals(Engine.prop("Phase")) ? "Spring deployment from " : "Move from ") + here.name + "...";
+    return ("Winter".equals(Engine.prop("Phase")) ? "Winter: send home from " : "Spring Deployment".equals(Engine.prop("Phase")) ? "Spring deployment from " : "Move from ") + here.name + "...";
   }
 
   @Override
