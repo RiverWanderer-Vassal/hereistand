@@ -2107,6 +2107,19 @@ public class Check extends VassalTest {
     rolled.set(null, false);
     ((java.util.Random) rng.invoke(null)).nextInt(6);
     expect("a die roll is marked for Undo's limit", rolled.get(null), true);
+    // Mark, 2026-12-10: a card played from the player's own hand can be taken back; a card into a hand, or out of
+    // another power's, is hidden information
+    final java.lang.reflect.Method hm = stepsC.getDeclaredMethod("handMove", VASSAL.command.Command.class, String.class);
+    hm.setAccessible(true);
+    final java.lang.reflect.Method mapM = act.getDeclaringClass().getDeclaredMethod("map", String.class);
+    mapM.setAccessible(true);
+    final String fr = ((VASSAL.build.module.Map) mapM.invoke(null, "France hand")).getId(), eu = ((VASSAL.build.module.Map) mapM.invoke(null, "Europe")).getId();
+    final java.awt.Point o = new java.awt.Point(10, 10);
+    final VASSAL.command.Command play = new VASSAL.command.MovePiece("x", eu, o, null, fr, o, null, "p");
+    final VASSAL.command.Command take = new VASSAL.command.MovePiece("x", fr, o, null, eu, o, null, "p");
+    expect("France playing its own card is not a reveal (it can be undone)", hm.invoke(null, play, "France"), false);
+    expect("a card out of France's hand by another power is a reveal", hm.invoke(null, play, "Ottoman"), true);
+    expect("a card into a hand is a reveal", hm.invoke(null, take, "France"), true);
   }
 
   /** v0.5 bots: a new Two-Player game, the Papacy and Protestant bots playing each other, must get through turns with

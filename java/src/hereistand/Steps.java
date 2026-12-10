@@ -11,14 +11,23 @@ import javax.swing.JPanel;
 /**
  * Undo and Redo (core-rules "Undo and Redo"; vassal-base vbase.undo): every step made through {@link Engine#act} or a
  * drag on the Europe map is recorded with whose step it was and whether it showed hidden information. Undo goes back
- * over the player's own steps only, never past dice, a card draw or a card played from a hand (a reveal), nor past
- * another power's answer; solo and hot-seat (no bots) have no limit. An undo is never logged.
+ * over the player's own steps only, never past dice, a card drawn or taken into a hand, a hand looked at, nor past
+ * another power's or a bot's answer (an interception, avoiding battle, a Response card); solo and hot-seat (no bots)
+ * have no limit. A card the player plays from its own hand, for CP or as an event, can be taken back with the rest of
+ * the impulse up to that point (Mark, 2026-12-10: "undo needs to be able to take back a card play unless hidden
+ * information (e.g. another player's decision) has been revealed"). An undo is never logged; a refused one says why
+ * in this player's own chat.
  */
 final class Steps {
   private Steps() { }
 
-  /** Actions that show a card from a hand, besides any that roll dice (Engine.rolled) or move a card into or out of a hand (handMove). */
-  private static final Set<String> REVEAL = Set.of("cp", "event", "diplo", "worms", "combat", "respond", "halley", "theses");
+  /** Actions that show hidden information besides any that roll dice (Engine.rolled) or move a card into a hand or out
+   *  of another power's (handMove): the Diet of Worms' sealed cards, Combat and Response cards declared in answer to
+   *  another power, Halley's Comet, Luther's 95 Theses. A card played in the player's own impulse ("cp", "event",
+   *  "diplo") is not one: it can be taken back. */
+  private static final Set<String> REVEAL = Set.of("worms", "combat", "respond", "halley", "theses");
+  /** Plays of a card from the impulse power's own hand. */
+  private static final Set<String> PLAYS = Set.of("cp", "event", "diplo");
 
   static final vbase.undo.VassalSteps STEPS = new vbase.undo.VassalSteps(() -> side(null));
   private static vbase.undo.UndoRedo buttons;
@@ -36,25 +45,32 @@ final class Steps {
   static void record(Command c, boolean byBot) {
     final String action = Engine.lastAction;
     final Object side = Engine.lastActor != null ? Engine.lastActor : byBot ? "bot" : side(null);
-    STEPS.record(c, label(c, action), side, Engine.rolled || REVEAL.contains(action) || handMove(c) || HisHands.inStep(c));
+    final String own = PLAYS.contains(action) ? Engine.prop("Impulse") : null;
+    STEPS.record(c, label(c, action), side, Engine.rolled || REVEAL.contains(action) || handMove(c, own) || HisHands.reveals(c, own != null));
   }
 
   /** A free drag on the map (no rules step): the player's own; a card from a hand is a reveal. */
-  static void recordDrag(Command c) { STEPS.record(c, label(c, "a drag on the map"), side(null), handMove(c)); }
+  static void recordDrag(Command c) { STEPS.record(c, label(c, "a drag on the map"), side(null), handMove(c, null)); }
 
-  /** Whether the step moves a piece into or out of a power's hand: a card drawn, dealt or played (hidden information). */
-  static boolean handMove(Command c) {
+  static boolean handMove(Command c) { return handMove(c, null); }
+
+  /** Whether the step moves a card into a power's hand (drawn, dealt, taken) or out of one (hidden information), save
+   *  out of the hand of {@code own}, the power playing its own card. */
+  static boolean handMove(Command c, String own) {
     if (c instanceof VASSAL.command.MovePiece) {
       final VASSAL.command.MovePiece m = (VASSAL.command.MovePiece) c;
-      if (hand(m.getNewMapId()) || hand(m.getOldMapId())) return true;
+      if (hand(m.getNewMapId()) != null) return true;
+      final String from = hand(m.getOldMapId());
+      if (from != null && !from.equals(own)) return true;
     }
-    for (Command s : c.getSubCommands()) if (handMove(s)) return true;
+    for (Command s : c.getSubCommands()) if (handMove(s, own)) return true;
     return false;
   }
 
-  private static boolean hand(String mapId) {
+  /** The power whose hand the map is ("France" for "France hand"), or null. */
+  private static String hand(String mapId) {
     final VASSAL.build.module.Map m = mapId == null ? null : VASSAL.build.module.Map.getMapById(mapId);
-    return m != null && m.getMapName().endsWith(" hand");
+    return m != null && m.getMapName().endsWith(" hand") ? m.getMapName().substring(0, m.getMapName().length() - 5) : null;
   }
 
   /** The step's first log line, for Undo's hover. */
@@ -72,8 +88,29 @@ final class Steps {
     return null;
   }
 
+  /** Undo's host: the recorded steps, and a refused undo (by key) says why in this player's chat, never sent. */
+  static final vbase.undo.UndoRedo.Host HOST = new vbase.undo.UndoRedo.Host() {
+    @Override public boolean canUndo() { return STEPS.canUndo(); }
+    @Override public String undoWhyNot() { return STEPS.undoWhyNot(); }
+    @Override public void requestUndo() {
+      if (STEPS.canUndo()) { STEPS.requestUndo(); return; }
+      final String why = refused();
+      if (why != null) GameModule.getGameModule().getChatter().show("- Undo: " + why);
+    }
+    @Override public boolean canRedo() { return STEPS.canRedo(); }
+    @Override public int redoSteps() { return STEPS.redoSteps(); }
+    @Override public void requestRedo() { STEPS.requestRedo(); }
+  };
+
+  /** Why Undo stops here, naming the step it stops at; null when there is nothing to undo. */
+  static String refused() {
+    final String why = STEPS.undoWhyNot();
+    if (why == null || why.isEmpty() || STEPS.size() == 0) return null;
+    return "it stops at \u201c" + STEPS.lastLabel() + "\u201d. " + why;
+  }
+
   static JPanel install() {
-    buttons = new vbase.undo.UndoRedo(STEPS, vbase.undo.Texts.EN);
+    buttons = new vbase.undo.UndoRedo(HOST, vbase.undo.Texts.EN);
     STEPS.onChange(Steps::refresh);
     refresh();
     keys = buttons.keys(GameModule.getGameModule().getPlayerWindow().getContentPane(),
