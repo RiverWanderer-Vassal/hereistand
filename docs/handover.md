@@ -468,8 +468,8 @@ Status on 10 December 2026:
 - 9.3 step 4: the loser removes 2 units of its choice, so a French regular taken from Geneva on peace was legal.
 - Issue 108's late bot diplomacy messages: Bot.best logged the promise after the "done" act, so it fell in the next
   turn; fixed in v0.3.55 (the promise is made first). A field battle with no defending units left is won by the attacker.
-- Earlier note: Once Mark
-  adds the report-files secrets, dispatch report-files.yml and read test-reports/108/.
+- Test-report logs no longer go into this repo (it is public; core 39e2f5d): they go to the private
+  RiverWanderer-Vassal/vassal-test-reports once it is live (issue 108's logs included).
 
 ## v0.3.55 notes
 - Prompt.java: the "Your choice" window opens when the rules wait on this computer's player (EventStep, Land, Window,
