@@ -511,6 +511,8 @@ Status on 10 December 2026:
 - v0.3.84: debates with the odds (Policy.debateEdge: mean attacker dice v mean defender dice in the chosen pool, /3
   = expected hits a round) and Policy.bonusCost (6 per value point over 2). Florence by way of Modena was already in
   Policy.TARGETS (independent spaces need no declaration).
+  Seeds 2-4, first game each, v0.3.82 then v0.3.84: Papacy 13/13/10 -> 20/22/14, Protestant 18/17/18 -> 12/6/12.
+  The Protestant is now lowest: next, its debates and treatises against the stronger Papacy.
 
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
