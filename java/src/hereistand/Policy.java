@@ -32,7 +32,7 @@ final class Policy {
     "Protestant", Set.of());
 
   /** Natural allies (an alliance for the turn is worth something to both). */
-  private static final List<Set<String>> ALLIES = List.of(Set.of("Ottoman", "France"), Set.of("Hapsburg", "Papacy"));
+  private static final List<Set<String>> ALLIES = List.of(Set.of("Ottoman", "France"), Set.of("Hapsburg", "Papacy"), Set.of("England", "Papacy"));
 
   static boolean allies(String a, String b) { return ALLIES.stream().anyMatch(s -> s.contains(a) && s.contains(b)); }
 
@@ -244,6 +244,117 @@ final class Policy {
     return b < a && b < 99 ? 5 : 0;
   }
 
+  // ------------------------------------------------------------------ the army (strategy notes: build at the front,
+  // guard the capital, assault with the odds)
+
+  /** Units each power keeps in a capital while an enemy is near (strategy notes: 4 in Vienna with a relief force near;
+   *  never leave Paris bare; Istanbul likewise). */
+  static final Map<String, Integer> GUARD = Map.of("Vienna", 4, "Paris", 2, "Istanbul", 2);
+
+  /** Land units of the power in the space. */
+  static int unitsAt(String pw, Data.Space s) { return Land.units(Land.army(s, pw, null)); }
+
+  /** Whether the capital would be left short of its guard with an enemy 3 steps or less away. */
+  static boolean guardShort(String pw, Data.Space s, int left) {
+    final Integer g = GUARD.get(s.name);
+    return g != null && pw.equals(s.home) && left < g && toFront(pw, s.name) <= 3;
+  }
+
+  /** Where to raise, buy or build a land unit (17.1, 17.3): with an army that has a leader, near the front and the
+   *  power's targets, and in a capital short of its guard. 0 to about 14; Bot.spend adds it to the action's worth. */
+  static double buildPlace(String pw, String where) {
+    final Data.Space s = Data.SPACES.get(where);
+    if (s == null) return 0;
+    double v = 0;
+    final int f = toFront(pw, where);
+    if (f < 99) v += Math.max(0, 6 - f);
+    for (VASSAL.counters.GamePiece g : Land.army(s, pw, null)) if (Land.isLeader(g)) { v += 3; break; }
+    final int t = steps(where, openTargets(pw));
+    if (t < 99) v += Math.max(0, 3 - t);
+    if (guardShort(pw, s, unitsAt(pw, s))) v += 4;
+    return v;
+  }
+
+  /** An assault (15.1) on the space, by its dice: only with the odds, more for a key or a target. The attacker rolls
+   *  half its units (rounded up) plus its best leader's battle rating; the defender its units, its leader and 1. */
+  static double assaultScore(String pw, String where) {
+    final Data.Space s = Data.SPACES.get(where);
+    if (s == null) return 45;                                       // a foreign war (21.7)
+    final String b = Land.besieger(pw, s), ctl = Engine.control(s);
+    final List<VASSAL.counters.GamePiece> a = Land.formation(Land.army(s, b, false)), d = Land.army(s, ctl, true);
+    final double v = (s.key() ? 8 : 0) + (TARGETS.getOrDefault(pw, List.of()).contains(where) ? 4 : 0);
+    if (Land.units(d) == 0) return 50 + v;
+    final int an = (Land.unitsNoCav(a) + 1) / 2 + Land.bestBattle(a), dn = Land.unitsNoCav(d) + Land.bestBattle(d) + 1;
+    if (an >= dn + 2) return 48 + v;
+    if (an >= dn) return 36 + v;
+    if (an + 1 >= dn) return 18 + v / 2;
+    return 6;
+  }
+
+  // ------------------------------------------------------------------ religion (18.3, 18.4)
+
+  /** The share of n Reformation (or Counter Reformation) attempts in the language zone that should succeed now: the
+   *  mean odds of the n best targets (Religion.odds, ties won in the target zone), 0 to 1. A zone with no Protestant
+   *  space near it (the English or French zone before Cranmer or Calvin) is worth little, so the bots publish and
+   *  translate where the attempts can land. */
+  static double zoneRate(String zone, boolean reform, int n) {
+    final String[] p = {reform ? "Reformation" : "Counter Reformation", zone, String.valueOf(n), ""};
+    final List<Double> odds = new ArrayList<>();
+    for (Data.Space s : Data.SPACES.values()) {
+      if (!(reform ? Religion.reformable(s) : Religion.counterable(s))) continue;
+      odds.add(Religion.odds(s, p));
+    }
+    odds.sort(java.util.Collections.reverseOrder());
+    double sum = 0;
+    for (int i = 0; i < n && i < odds.size(); i++) sum += odds.get(i);
+    return sum / n;
+  }
+
+  // ------------------------------------------------------------------ Response cards (6.1)
+
+  /** Whether the power is set against the other: at war, or the other is the runaway VP leader. */
+  static boolean against(String pw, String other) {
+    return !pw.equals(other) && (Land.atWar(pw, other) || (other.equals(leader()) && grudge(pw, other) >= 0 && Engine.turn() >= 3));
+  }
+
+  /** Whether the space is the power's, its ally's, or holds its units. */
+  static boolean ours(String pw, Data.Space s) {
+    if (s == null) return false;
+    final String c = Engine.control(s);
+    return pw.equals(c) || (c != null && !c.isEmpty() && Land.allied(pw, c)) || unitsAt(pw, s) > 0;
+  }
+
+  /** Playing a Response card against the announced action (Response.window): Foul Weather or Gout against an enemy's
+   *  assault on the power's space or a move onto its ground or towards one of its keys; The Wartburg against a strong
+   *  Papal event. "Let it go on" is worth 10, so 11 or more plays the card. */
+  static double respondScore(String pw, String card) {
+    final String[] w = Response.window();
+    if (w == null || "pass".equals(card)) return 10;
+    final String act = w[1];
+    final String[] a = w[2].split("~", -1);
+    switch (w[0]) {
+      case "event": {
+        final java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)").matcher(a[0]);
+        final int n = m.find() ? Integer.parseInt(m.group(1)) : 0;
+        return Bot.eventValue(act, n) >= 50 ? 16 : 4;
+      }
+      case "hre": return against(pw, "Hapsburg") ? 13 : 4;
+      case "assault": return against(pw, act) && ours(pw, Data.SPACES.get(a.length > 1 ? a[1] : "")) ? 16 : 4;
+      case "move": case "transport": {
+        if (!against(pw, act)) return 4;
+        final Data.Space to = Data.SPACES.get("move".equals(w[0]) ? a[1] : a.length > 2 ? a[2] : "");
+        if (to == null) return 4;
+        if (ours(pw, to)) return 15;
+        for (String n : to.adjacent) {                                 // next to one of its keys
+          final Data.Space k = Data.SPACES.get(n);
+          if (k != null && k.key() && pw.equals(Engine.control(k))) return 12;
+        }
+        return 4;
+      }
+      default: return 4;
+    }
+  }
+
   // ------------------------------------------------------------------ deals (9.1)
 
   /** What a space is worth to hold. */
@@ -346,7 +457,9 @@ final class Policy {
     switch (n) {
       case 1: return "Ottoman".equals(pw) ? 70 : 0;                                        // Janissaries: about 8 CP of regulars
       case 2: return "Hapsburg".equals(pw) ? 40 : 0;                                       // Holy Roman Emperor: Charles where needed
-      case 3: return "England".equals(pw) ? 50 : 0;                                        // Six Wives: a war or a marriage
+      // Six Wives as the event (21.3): a marriage roll towards a healthy heir, worth up to 5 VP (strategy notes: start
+      // early, from Turn 2); its CP otherwise
+      case 3: return "England".equals(pw) && Henry.eventBlock().isEmpty() ? 66 : 0;
       case 4: return "France".equals(pw) && "Francis I".equals(Engine.ruler("France").name) ? 80 : 0;   // Patron of the Arts: chateaux VP
       case 9: return "Ottoman".equals(pw) ? 90 : 0;                                        // Barbary Pirates: piracy opens
       case 42: return "Ottoman".equals(pw) ? 55 : 0;                                       // Roxelana

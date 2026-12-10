@@ -2417,6 +2417,12 @@ public class Check extends VassalTest {
     expect("1532: Mainz is under Protestant control", control.invoke(null, spaces.get("Mainz")), "Protestant");
     expect("1532: Trier is under Hapsburg control", control.invoke(null, spaces.get("Trier")), "Hapsburg");
     startVP(cl, "1532", "Ottoman 16; Hapsburg 18; England 9; France 12; Papacy 17; Protestant 13; ");
+    { // the bots aim Reformation attempts where they can land (Policy.zoneRate; 18.3): the German zone, not the Spanish
+      final java.lang.reflect.Method zr = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("zoneRate", String.class, boolean.class, int.class);
+      zr.setAccessible(true);
+      final double ger = (Double) zr.invoke(null, "German", true, 2), spa = (Double) zr.invoke(null, "Spanish", true, 2);
+      expect("1532: treatise odds are better in the German zone than the Spanish (" + Math.round(ger * 100) + "% v " + Math.round(spa * 100) + "%)", ger > spa, true);
+    }
     // Scenario Book, Games with 3 to 5 players: one player holding two powers
     final java.lang.reflect.Field co = engine.getDeclaredField("combinedOverride");
     co.setAccessible(true);

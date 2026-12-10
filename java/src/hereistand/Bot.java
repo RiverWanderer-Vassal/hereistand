@@ -274,6 +274,25 @@ final class Bot {
 
   private static Data.Card card(String name) { return Data.CARDS.get(name); }
 
+  /** Cards each power keeps back late in the turn (strategy notes: the Ottoman and the Protestant hold 2, France 1;
+   *  the others 1), for a Combat or Response card in the enemy's impulse and a stronger hand next turn. */
+  private static final java.util.Map<String, Integer> KEEP = java.util.Map.of("Ottoman", 2, "Protestant", 2);
+
+  /** Whether the power should pass now rather than play its weakest card: the rules let it pass (11: no Home card or
+   *  Mandatory Event left, no more cards than its ruler's admin rating) and it holds no more than it keeps back. A pass
+   *  (30) beats a 1-CP card (28) and a kept Combat or Response card, not a 2-CP card or a good event. */
+  static boolean keepBack(String side) {
+    if (!"Action".equals(Engine.phase()) || !Engine.passBlock(side).isEmpty()) return false;
+    return Engine.hand(side).size() <= KEEP.getOrDefault(side, 1);
+  }
+
+  /** Minor powers the power is at war with. */
+  private static int minorWars(String pw) {
+    int n = 0;
+    for (String m : Minor.MINORS) if (Land.atWar(pw, m)) n++;   // 22
+    return n;
+  }
+
   /** How much the power wants this choice; higher is better. */
   static double score(String side, String[] o) {
     final String label = o[1], action = o[2];
@@ -284,7 +303,10 @@ final class Bot {
       case "cp": {
         final Data.Card c = card(a1);
         if (c != null && "Mandatory".equals(c.type)) return 0;                     // Mandatory Events are played as events (6.1)
-        return 20 + 8 * num(CP, label, 1);
+        // Combat and Response cards are kept for the fight they change (6.1; strategy notes: keep a card back for the
+        // enemy's attack): played for CP last while the power is at war
+        final boolean keep = c != null && ("Combat".equals(c.type) || "Response".equals(c.type)) && Policy.majorWars(side) + minorWars(side) > 0;
+        return 20 + 8 * num(CP, label, 1) - (keep ? 16 : 0);
       }
       case "event": {
         final Data.Card c = card(a1);
@@ -305,12 +327,14 @@ final class Bot {
       case "fight": return 7;
       case "retreat": return 5;
       case "loss": return "cheapest".equals(a1) ? 10 : 2;                    // the cheapest units go first
-      case "respond": return "pass".equals(a1) ? 10 : 4;
+      case "respond": return Policy.respondScore(side, a1);                     // Foul Weather, Gout, The Wartburg (6.1)
       case "combat": {
         if ("done".equals(a1)) return 10;
         final Data.Card c = card(a1);
         return c != null && "Combat".equals(c.type) ? 12 : 4;              // extra dice now beat 1 or 2 CP later
       }
+      // Six Wives as a declaration of war (21.3, 9.6): on Scotland on Turn 1, if not at war with it (strategy notes)
+      case "sixwives": return "Scotland".equals(a1) && Engine.turn() == 1 && !Land.atWar(side, "Scotland") ? 64 : 3;
       case "janissaries": return "play".equals(a1) ? 9 : 8;                    // more dice now; the event can wait
       case "artillery": return "pass".equals(a1) ? 8 : 6;
       case "rowers": return rowers(side, a1);
@@ -343,7 +367,7 @@ final class Bot {
       case "confirm": return Policy.dealFor(side, a1) >= 0 ? 12 : 4;
       case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
       case "done": return 1;
-      case "pass": return 0.5;
+      case "pass": return keepBack(side) ? 30 : 0.5;
       default: return 5;                                                         // event steps, Diplomatic cards, peace, invasions
     }
   }
@@ -408,6 +432,9 @@ final class Bot {
       case 47: return 58;                                               // Copernicus: VP
       case 79: return 42;                                               // Fuggers: 2 cards now
       case 7: return prot ? 55 : 0;                                     // Here I Stand (Protestant Home card)
+      // Papal Bull against a reformer (21.5; strategy notes: usually the first impulse): only on Turn 1, while the
+      // Papacy holds most of its hand; later its 4 CP of book burning keep the Papacy level (seeded games, v0.3.80)
+      case 5: return "Papacy".equals(side) && Engine.turn() == 1 && Engine.hand(side).size() >= 4 ? 58 : 0;
       default: return 6;
     }
   }
@@ -421,7 +448,8 @@ final class Bot {
     int enemy = 0;
     for (String o : Land.powersIn(to, null)) if (Land.atWar(mover, o)) enemy += Land.units(Land.army(to, o, null));
     final int ours = Land.units(f);
-    final double aim = Policy.towardTarget(mover, fromName, toName);  // the power's campaign targets (Policy.TARGETS)
+    final double aim = Policy.towardTarget(mover, fromName, toName)  // the power's campaign targets (Policy.TARGETS)
+      - (Data.SPACES.get(fromName) != null && Policy.guardShort(mover, Data.SPACES.get(fromName), Policy.unitsAt(mover, Data.SPACES.get(fromName)) - ours) ? 14 : 0);   // a capital left short
     if (enemy > 0) return ours >= enemy + 2 ? 40 + aim : 2;           // battle only with the odds (14)
     if (Land.atWar(mover, Engine.control(to))) return (to.fortified() ? 30 : 34) + aim;   // siege or take control (12, 15)
     return 8 + aim;
@@ -432,26 +460,31 @@ final class Bot {
     final String zone = where.contains("|") ? where.split("\\|")[0] : where;
     final double z = "German".equals(zone) ? 6 : "English".equals(zone) ? 3 : "French".equals(zone) ? 2 : 0;
     switch (what) {
-      case "Publish treatise": return prot ? 60 + z : 30 + z;
-      case "Translate scripture": return 64 + z;
-      case "Call theological debate": return 50 + z;
-      case "Burn books": return prot ? 0 : 60 + z;
+      // attempts where they can land (Policy.zoneRate, 18.3 and 18.4): a treatise is 2 attempts for 2 CP; a translation
+      // 6 attempts (the Full Bible's at +1, and 1 VP) when its CP are all in; book burning 2 Counter Reformation attempts
+      case "Publish treatise": return (prot ? 36 : 20) + 44 * Policy.zoneRate(zone, true, 2) + z / 2;
+      case "Translate scripture": return 36 + 40 * Policy.zoneRate(zone, true, 6) + z / 2;
+      case "Call theological debate": return (prot ? 50 : 46) + z;
+      case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
       case "Build Saint Peter's": return 55;
       case "Found Jesuit university": return 62;
-      case "Assault or foreign war": return 45;
-      case "Raise regular troop": return "Ottoman".equals(side) ? 24 : 22;
-      case "Raise cavalry (Sipahi)": return 20;                     // cheap units, +1 to intercept and avoid (notes)
+      case "Assault or foreign war": return Policy.assaultScore(side, where);   // with the odds only (15.1)
+      // new units with the army that will use them: near the front or a target, or in a capital short of its guard
+      case "Raise regular troop": return ("Ottoman".equals(side) ? 24 : 22) + Policy.buildPlace(side, where);
+      case "Raise cavalry (Sipahi)": return 20 + Policy.buildPlace(side, where);   // cheap units, +1 to intercept and avoid (notes)
       case "Build corsair": return 21;                              // piracy after Barbary Pirates (21.1)
       case "Initiate piracy in sea zone": return 40;
-      case "Buy mercenary": return 18;
+      case "Buy mercenary": return 18 + Policy.buildPlace(side, where);
       case "Control unfortified space": {
         final Data.Space s = Data.SPACES.get(where);
         return s != null && Land.atWar(side, Engine.control(s)) ? 38 : 10;   // take an enemy's space (12.2)
       }
       case "Build naval squadron": return 8;
-      case "Conquer": return 24;     // VP now and cards later (20.3, 20.4)
-      case "Explore": return 18;     // VP for a discovery (20.2)
-      case "Colonize": return 14;    // a card most turns (20.1, 20.4)
+      // the New World (strategy notes): the Hapsburgs colonise and aim for 5 VP or more; England conquers while the
+      // Aztecs are left and explores every turn; French explorers are strong
+      case "Conquer": return "England".equals(side) || "Hapsburg".equals(side) ? 28 : 24;   // VP now and cards later (20.3, 20.4)
+      case "Explore": return "Hapsburg".equals(side) ? 18 : 24;      // VP for a discovery (20.2)
+      case "Colonize": return "Hapsburg".equals(side) ? 26 : 14;     // a card most turns (20.1, 20.4)
       default: return 3;
     }
   }

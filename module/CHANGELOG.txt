@@ -1,3 +1,21 @@
+v0.3.80
+- Stronger bots (the strategy notes for each power):
+  - Response cards: a bot plays Foul Weather or Gout against an enemy's assault on its space, or a move onto its ground
+    or next to one of its keys, and The Wartburg against a strong Papal event. Before, the bots never used them.
+  - Assaults only with the odds (15.1 dice), more readily on a key or a campaign target.
+  - New units are raised where they help: with an army that has a leader, near the front or a target, or in a capital
+    short of its guard (4 in Vienna, 2 in Paris and Istanbul while an enemy is near). A move that would leave such a
+    capital short is avoided.
+  - Combat and Response cards are kept for the fight while at war, and late in the turn a bot passes rather than play
+    its last weak card (the Ottoman and Protestant keep 2 cards, the others 1; 11 says when a power may pass).
+  - Treatises, translations and book burning go where the attempts can land (the odds of the best targets, 18.3 and
+    18.4), so the Protestant no longer translates into zones with no Protestant spaces near.
+  - England plays Six Wives for Henry's marriages from Turn 2 and declares war on Scotland with it on Turn 1, so the
+    divorce deal with the Papacy now comes up; England and the Papacy are natural allies.
+  - The Papacy plays Papal Bull against a reformer on its first impulses of Turn 1.
+  - New World: the Hapsburgs colonise, England conquers, England and France explore.
+- England's "Publish treatise" is no longer offered before Cranmer is on the map (18).
+
 v0.3.79
 - Undo takes back a card you played from your own hand, for CP or as an event, with the rest of your impulse up to
   that point (Mark: "undo needs to be able to take back a card play unless hidden information (e.g. another player's

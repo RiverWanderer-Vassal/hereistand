@@ -495,6 +495,15 @@ Status on 10 December 2026:
 - Not yet tried against the live Fair Play service: undoing a hidden card's play puts its slot back from the game
   state (HH power), the card having been seen by the others.
 
+## Bots: measuring strength (v0.3.80)
+- Seeded all-bot games: `TEST_PROPS="-Dbot.six=true -Dbot.ms=240000 -Dbot.seed=N" ./build.sh` plays one game per
+  Vassal version (out/bot-game6.txt holds the last). Run them in a copy of the repo so the main clone can still build.
+  Compare mean VP per power and counts (assaults, Response cards, deals, Six Wives events) on the same seeds.
+- v0.3.80 follows the strategy notes (Policy: buildPlace, assaultScore, respondScore, zoneRate, GUARD; Bot: KEEP and
+  keepBack, Six Wives, Papal Bull, New World weights). Seeds 1-6, mean VP, v0.3.76 (11 games) then the v0.3.80 draft
+  (4 games): Ottoman 17/19, Hapsburg 21/22, England 13/22, France 19/20, Papacy 19/13, Protestant 10/16. The Papacy
+  fell, so v0.3.80 burns books more readily and keeps Papal Bull for CP after Turn 1; re-measure it.
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.
