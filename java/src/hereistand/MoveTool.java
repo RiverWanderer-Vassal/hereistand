@@ -46,6 +46,12 @@ final class MoveTool {
 
   /** Whether the menu of a piece in this space should offer the checklist: the active power may move from it now. */
   static String mover(Data.Space s) {
+    if (s != null && Engine.enforced() && "Winter".equals(Engine.prop("Phase"))) {
+      // winter (19.3): the power going home, its turn, from this computer, its pieces in the space
+      final String pw = Winter.next();
+      if (pw.isEmpty() || !Engine.mine(pw) || Winter.pieces(pw, s).isEmpty()) return null;
+      return pw;
+    }
     if (s != null && Engine.enforced() && "Spring Deployment".equals(Engine.prop("Phase"))) {
       // spring deployment (10): the deploying power's capital, its turn, from this computer
       final String pw = Spring.next();
@@ -65,17 +71,20 @@ final class MoveTool {
 
   /** The checklist of the mover's units and leaders in the space; Move then lights the legal destinations. */
   static void choose(Data.Space s, String mover) {
-    final boolean spring = "Spring Deployment".equals(Engine.prop("Phase"));
-    final List<GamePiece> st = spring ? Land.army(s, mover, null) : Land.army(s, mover, false);
+    final boolean spring = "Spring Deployment".equals(Engine.prop("Phase")), winter = "Winter".equals(Engine.prop("Phase"));
+    final List<GamePiece> st = winter ? Winter.pieces(mover, s) : spring ? Land.army(s, mover, null) : Land.army(s, mover, false);
     if (st.isEmpty()) return;
-    final List<GamePiece> best = Land.formation(st);
+    final List<GamePiece> best = winter ? st : Land.formation(st);
     final Component owner = GameModule.getGameModule().getPlayerWindow();
-    final JDialog d = new JDialog(javax.swing.SwingUtilities.getWindowAncestor(owner), (spring ? "Spring deployment from " : "Move from ") + s.name,
+    final JDialog d = new JDialog(javax.swing.SwingUtilities.getWindowAncestor(owner), (winter ? "Winter: home from " : spring ? "Spring deployment from " : "Move from ") + s.name,
       java.awt.Dialog.ModalityType.APPLICATION_MODAL);
     final JPanel p = new JPanel();
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
     p.setBorder(BorderFactory.createEmptyBorder(10, 12, 6, 12));
-    p.add(new JLabel("<html><body style='width:280px'>" + (spring
+    p.add(new JLabel("<html><body style='width:280px'>" + (winter
+      ? "Tick the units and leaders to send home (19.3), then Send and click one of the lit spaces: a capital, or the nearest"
+        + " fortified space with room. What you leave goes home by the rules when you choose Done."
+      : spring
       ? "Tick the units and leaders to deploy (10), then Deploy and click one of the lit spaces."
       : "Tick the units and leaders to move (13.1 step 1), then Move and click one of the lit spaces.") + "</body></html>"));
     final List<JCheckBox> boxes = new ArrayList<>();
@@ -89,7 +98,7 @@ final class MoveTool {
     why.setForeground(new Color(160, 30, 30));
     p.add(why);
     final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-    final JButton move = new JButton(spring ? "Deploy" : "Move");
+    final JButton move = new JButton(winter ? "Send" : spring ? "Deploy" : "Move");
     final JButton cancel = new JButton("Cancel");
     buttons.add(move);
     buttons.add(cancel);
@@ -98,15 +107,16 @@ final class MoveTool {
       final List<GamePiece> f = new ArrayList<>();
       for (JCheckBox b : boxes) if (b.isSelected()) f.add((GamePiece) b.getClientProperty("piece"));
       final java.util.Map<String, Integer> to = new LinkedHashMap<>();
-      if (spring) for (String n : Spring.targets(mover, s, f).keySet()) to.put(n, 1);
+      if (winter) { if (Winter.block(mover, s, f).isEmpty()) to.putAll(Winter.targets(mover, s, f)); }
+      else if (spring) for (String n : Spring.targets(mover, s, f).keySet()) to.put(n, 1);
       else to.putAll(destinations(mover, s, f));
       if (to.isEmpty()) {
-        why.setText("<html><body style='width:280px'>" + (spring ? Spring.block(mover, s, f) : firstBlock(mover, s, f)) + "</body></html>");
+        why.setText("<html><body style='width:280px'>" + (winter ? Winter.block(mover, s, f) : spring ? Spring.block(mover, s, f) : firstBlock(mover, s, f)) + "</body></html>");
         d.pack();
         return;
       }
       d.dispose();
-      arm(s, Land.ids(f), to, spring ? "deploy" : "move");
+      arm(s, Land.ids(f), to, winter ? "winter" : spring ? "deploy" : "move");
     });
     final JPanel all = new JPanel(new java.awt.BorderLayout());
     all.add(p, java.awt.BorderLayout.CENTER);
@@ -156,7 +166,7 @@ final class MoveTool {
     m.getView().addKeyListener(picker.keys);
     m.getView().requestFocusInWindow();
     m.repaint();
-    GameModule.getGameModule().warn("Click a lit space to " + ("deploy".equals(act) ? "deploy" : "move") + " there (" + String.join(", ", to.keySet()) + "); click elsewhere or press Esc to cancel.");
+    GameModule.getGameModule().warn("Click a lit space to " + ("deploy".equals(act) ? "deploy" : "winter".equals(act) ? "send them" : "move") + " there (" + String.join(", ", to.keySet()) + "); click elsewhere or press Esc to cancel.");
   }
 
   static void disarm() {

@@ -1,3 +1,15 @@
+v0.3.88
+- Winter: you now choose how your land units go home (19.3). Powers go in impulse order; on your turn the "Your
+  choice" window says so, and you click a stack (or drag it) to tick the units and leaders to send, then click a lit
+  space: a capital you control, or, for units that may not stay where they are, the nearest fortified space you
+  control with room (4 units). Attrition is taken on the way if no friendly path free of unrest exists. "Done" sends
+  whatever you left by the rules, as before. A bot's power goes home by the rules at once.
+- Army leaders: a leader goes with units you send, or alone to a capital once its space is left without units; a
+  leader left behind when its space empties now goes to a capital by the rules too (19.3 step 3). Naval leaders are no
+  longer moved with land units.
+- Alliances, replacements (1 regular in each capital you control that is not in unrest, 19.5), piracy markers,
+  debaters and Mandatory Events now follow once every power's units are home.
+
 v0.3.87
 - Spring Preparations (card 102) now works for every power but the Protestant: it is offered in the Spring
   Deployment Phase as "First play 102 Spring Preparations as an event" before the power deploys, and adds a regular

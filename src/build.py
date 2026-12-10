@@ -485,6 +485,8 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Maurice', '', 'The side Maurice of Saxony is on when off the map (card 60)'),
                         ('Treachery', '', 'The space of a Treachery! assault under way (card 105)'),
                         ('Deployed', '', 'Powers that have spring deployed or declined this turn (10)'),
+                        ('WinterDone', '', 'Powers whose land units have gone home this Winter, or all (19.3)'),
+                        ('WinterLeft', '', 'Spaces left without units this Winter, whose army leaders then go home (19.3)'),
                         ('SpringPrep', '', 'The power that played Spring Preparations this turn (card 102)'),
                         ('DSeg', '', 'The Diplomacy Phase segment under way (9.1 to 9.6; six powers)'),
                         ('DTurn', '', 'The power whose turn it is in the Diplomacy segment (9)'),

@@ -524,6 +524,14 @@ Status on 10 December 2026:
   offered in Spring Deployment. Now Actions.springBlock (card text: not the Protestant, own capital controlled; before
   the power deploys) is the one test, Spring.choices offers it, and the regular goes to each controlled capital.
 
+- v0.3.88 (Mark, 2026-12-10: "leaders don't return to capital! No opportunity to adjust the units"): Winter land
+  return is power by power (props WinterDone, WinterLeft). Winter.begin/advance/next/choices/targets/block/act;
+  MoveTool, HisMover drags and Prompt handle phase "Winter"; act "winter" from|to|ids or "done". Bots and powers with
+  nothing away go by Winter.land. "next" in Winter finishes the rest by the rules (no dead end). 19.4-19.8 run in
+  Winter.rest() once all are home. Rule reading: leaders return only with units or when their space is vacated
+  (19.3 step 3); units in a friendly fortress may optionally go to a capital (step 1). 19.5 replacements were already
+  done (logged "1 X regular joins in <capital>").
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.

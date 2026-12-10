@@ -14,9 +14,11 @@ import java.util.Map;
 import java.util.regex.Matcher;
 
 /**
- * The Winter Phase's returning home, alliances and replacements (19.3 to 19.5), done by the rules code (Mark's test
- * report, 2026-12-10: "Wintering rules not enforced"). Where the rules leave the owner a choice, the code takes the one
- * that keeps the most units and says so in the log: a stack that must move goes to the nearest fortified space its power
+ * The Winter Phase's returning home, alliances and replacements (19.3 to 19.5). Land units go home power by power in
+ * impulse order (Mark, 2026-12-10: "No opportunity to adjust the units"): the owner clicks a stack to send units and
+ * leaders to a capital or to the nearest friendly fortress with room (the lit spaces), then "Done" sends the rest home
+ * by the rules; a bot's power goes straight to the rules. For what is left, where the rules leave the owner a choice,
+ * the code takes the one that keeps the most units and says so in the log: a stack that must move goes to the nearest fortified space its power
  * controls with room (4 land units, capitals unlimited) along a path that avoids attrition if there is one, else to a
  * capital so reached, else to the nearest space anyway and takes attrition (half, rounded up, mercenaries first).
  * Units already in a fortified space their power controls stay (the return to the capital is optional), apart from the
@@ -194,7 +196,7 @@ final class Winter {
       final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
       for (GamePiece g : Religion.at(s)) {
         if (!printed.equals(printed(g))) continue;
-        if (Land.isUnit(g)) units.add(g); else if (Land.isLeader(g)) leaders.add(g);
+        if (Land.isUnit(g)) units.add(g); else if (Land.isLeader(g) && !Naval.isNavalLeader(g)) leaders.add(g);
       }
       if (units.isEmpty() && leaders.isEmpty()) continue;
       final boolean home = homes.contains(s) && pw.equals(Engine.control(s));
@@ -202,12 +204,213 @@ final class Winter {
       final boolean stays = s.fortified() && pw.equals(Engine.control(s));
       int n = Land.units(units);
       int keep = 0;
-      if (stays) {                                                              // step 1: the excess over 4 goes to a capital
+      // an army leader whose space was left empty this winter goes to a capital (19.3 step 3)
+      final boolean leftEmpty = units.isEmpty() && left().contains(s.name);
+      if (stays && !leftEmpty) {                                                // step 1: the excess over 4 goes to a capital
         final int others = landUnits(s) - n;
         keep = Math.max(0, Math.min(n, LIMIT - others));
         if (keep == n) continue;
       }
       c = c.append(send(printed, pw, s, units, leaders, n - keep, keep, homes, room, stays));
+    }
+    return c;
+  }
+
+  // ------------------------------------------------------------------ the owner's choices, power by power (19.3)
+
+  private static final String DONE = "WinterDone", LEFT = "WinterLeft";
+
+  private static List<String> list(String prop) {
+    final List<String> out = new ArrayList<>();
+    for (String x : Engine.prop(prop).split(",")) if (!x.isBlank()) out.add(x);
+    return out;
+  }
+
+  private static List<String> left() { return list(LEFT); }
+
+  /** The power whose land units go home now, or "" (none, or not the Winter Phase). */
+  static String next() {
+    if (!"Winter".equals(Engine.phase()) || "all".equals(Engine.prop(DONE))) return "";
+    final List<String> done = list(DONE);
+    for (String p : Engine.players()) if (Land.ORDER.contains(p) && !done.contains(p)) return p;
+    return "";
+  }
+
+  /** The printed powers whose units this power brings home: itself and the minor powers allied to it (22.3). */
+  private static List<String> groups(String pw) {
+    final List<String> out = new ArrayList<>(List.of(pw));
+    for (String m : Minor.MINORS) if (pw.equals(Minor.ally(m))) out.add(m);
+    return out;
+  }
+
+  /** This power's (and its minor allies') land units and army leaders in the space. */
+  static List<GamePiece> pieces(String pw, Data.Space s) {
+    final List<String> gs = groups(pw);
+    final List<GamePiece> out = new ArrayList<>();
+    for (GamePiece g : Religion.at(s)) {
+      if (!(Land.isUnit(g) || (Land.isLeader(g) && !Naval.isNavalLeader(g)))) continue;
+      if (gs.contains(printed(g))) out.add(g);
+    }
+    return out;
+  }
+
+  /** Whether the power has land units or leaders anywhere but a capital (or minor key) it controls. */
+  private static boolean anyAway(String pw) {
+    for (Data.Space s : Data.SPACES.values()) {
+      for (GamePiece g : pieces(pw, s)) {
+        final String pr = printed(g);
+        if (!(homes(pr).contains(s) && side(pr).equals(Engine.control(s)))) return true;
+      }
+    }
+    return false;
+  }
+
+  /** The land phase starts: the first power to choose, powers with nothing away and bots' powers by the rules. */
+  static Command begin() {
+    return Engine.set(DONE, "").append(Engine.set(LEFT, "")).append(advance());
+  }
+
+  /** Powers with nothing to choose (or a bot's) go home by the rules; when every power is done, 19.4 to 19.8. */
+  private static Command advance() {
+    Command c = new NullCommand();
+    for (String p = next(); !p.isEmpty(); p = next()) {
+      if (anyAway(p) && !Bot.plays(p)) {
+        return c.append(Setup.say("Winter: " + Data.The(p) + " returns its land units home: click a stack to send units and leaders"
+          + " to a capital or the nearest fortified space with room, then Done; the rest go home by the rules (19.3)."));
+      }
+      c = c.append(finishPower(p));
+    }
+    return c;
+  }
+
+  /** What is left of this power's units goes home by the rules; it is done. */
+  private static Command finishPower(String pw) {
+    Command c = new NullCommand();
+    for (String g : groups(pw)) c = c.append(land(g));
+    final List<String> done = list(DONE);
+    done.add(pw);
+    return c.append(Engine.set(DONE, String.join(",", done)));
+  }
+
+  /** Every power's land units home by the rules (the phase ended early), then 19.4 to 19.8. */
+  static Command finishAll() {
+    Command c = new NullCommand();
+    for (String p = next(); !p.isEmpty(); p = next()) c = c.append(finishPower(p));
+    return c;
+  }
+
+  /** The rest of the Winter Phase, once the land units are home (19.4 to 19.8). */
+  static Command rest() {
+    if (!"Winter".equals(Engine.phase()) || "all".equals(Engine.prop(DONE))) return new NullCommand();
+    return Engine.set(DONE, "all").append(alliances()).append(replacements()).append(Piracy.winter())
+      .append(Debate.uncommitAll()).append(Rulers.winter());
+  }
+
+  /** The choices for the power going home now: Done (the units it moves are moved from the map). */
+  static List<String[]> choices() {
+    final List<String[]> out = new ArrayList<>();
+    final String pw = next();
+    if (pw.isEmpty() || !Engine.mayAct(pw)) return out;
+    out.add(new String[] {"Winter: " + pw + " done, the rest go home by the rules (19.3)", "winter", "done"});
+    return out;
+  }
+
+  /** Why these pieces can't go home from the space now, or "" (19.3). */
+  static String block(String pw, Data.Space s, List<GamePiece> f) {
+    if (!pw.equals(next())) return "It is " + (next().isEmpty() ? "no one" : next()) + "'s turn to return land units home (19.3).";
+    final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
+    String pr = null;
+    for (GamePiece g : f) {
+      if (!pieces(pw, s).contains(g)) return Engine.name(g) + " is not " + Data.the(pw) + "'s to bring home (19.3).";
+      if (Land.isUnit(g)) {
+        if (pr != null && !pr.equals(printed(g))) return "Send a minor power's units apart from the major power's: they winter in different places (19.3).";
+        pr = printed(g);
+        units.add(g);
+      } else leaders.add(g);
+    }
+    if (f.isEmpty()) return "Tick the units or leaders to send home.";
+    if (pr == null) pr = printed(leaders.get(0));
+    final List<Data.Space> homes = homes(pr);
+    if (homes.contains(s) && side(pr).equals(Engine.control(s))) return "Units in their own capital stay there (19.3).";
+    if (units.isEmpty()) {
+      int rest = 0;
+      for (GamePiece g : pieces(pw, s)) if (Land.isUnit(g)) rest += Land.strength(g);
+      if (rest > 0) return "An army leader goes home with units, or alone once its space is left without them (19.3 step 3).";
+    }
+    if (targets(pw, s, f).isEmpty()) return "No capital or fortified space under " + Data.the(side(pr)) + "'s control can take them (19.3).";
+    return "";
+  }
+
+  /** Where these pieces may go: a capital (or minor key) its power controls, and, when they may not stay, the nearest
+   *  fortified spaces their power controls with room for them (4 land units; 19.3 steps 1 and 2, exceptions 1 to 4). */
+  static Map<String, Integer> targets(String pw, Data.Space s, List<GamePiece> f) {
+    final Map<String, Integer> out = new LinkedHashMap<>();
+    if (f.isEmpty()) return out;
+    String pr = null;
+    int n = 0;
+    for (GamePiece g : f) if (Land.isUnit(g)) { pr = printed(g); n += Land.strength(g); }
+    if (pr == null) pr = printed(f.get(0));
+    final String side = side(pr);
+    final List<Data.Space> homes = homes(pr);
+    if (homes.contains(s) && side.equals(Engine.control(s))) return out;
+    for (Data.Space h : homes) if (side.equals(Engine.control(h))) out.put(h.name, 1);   // never an enemy-held capital
+    final boolean stays = s.fortified() && side.equals(Engine.control(s));
+    if (!stays && n > 0) {
+      final Map<String, Integer> dist = distances(s);
+      final List<Data.Space> forts = new ArrayList<>();
+      for (Data.Space t : Data.SPACES.values()) {
+        if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+        if (landUnits(t) + n <= LIMIT) forts.add(t);
+      }
+      if ("Scotland".equals(pr)) forts.clear();                                 // Scottish units: Edinburgh or Stirling only
+      forts.sort((a, b) -> Integer.compare(dist.get(a.name), dist.get(b.name)));
+      if (!forts.isEmpty()) {
+        final int near = dist.get(forts.get(0).name);
+        for (Data.Space t : forts) if (dist.get(t.name) == near) out.put(t.name, 1);
+      }
+    }
+    return out;
+  }
+
+  /** act("winter", "done") or act("winter", from, to, ids): the owner sends pieces home (19.3). */
+  static Command act(String... a) {
+    final String pw = next();
+    if (pw.isEmpty()) return Engine.refuse("Land units go home in the Winter Phase (19.3).");
+    if (!Engine.mayAct(pw)) return Engine.refuse(Data.The(pw) + " returns its land units home now (19.3).");
+    if (a.length > 0 && "done".equals(a[0])) {
+      return Setup.say("Winter: " + Data.The(pw) + " has sent home the units it chose; the rest go home by the rules (19.3).")
+        .append(finishPower(pw)).append(advance()).append(next().isEmpty() ? rest() : new NullCommand());
+    }
+    if (a.length < 3) return Engine.refuse("Winter: name the space, the destination and the pieces (19.3).");
+    final Data.Space s = Data.SPACES.get(a[0]), to = Data.SPACES.get(a[1]);
+    final List<GamePiece> f = Land.byIds(a[2]);
+    if (s == null || to == null) return Engine.refuse("No such space.");
+    final String why = block(pw, s, f);
+    if (!why.isEmpty()) return Engine.refuse(why);
+    if (!targets(pw, s, f).containsKey(to.name)) return Engine.refuse(to.name + " is not a capital or the nearest fortified space with room for them (19.3).");
+    final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
+    String pr = null;
+    for (GamePiece g : f) if (Land.isUnit(g)) { units.add(g); pr = printed(g); } else leaders.add(g);
+    if (pr == null) pr = printed(leaders.get(0));
+    final String side = side(pr);
+    Command c = new NullCommand();
+    final List<String> tokens = tokens(units);
+    tokens.sort((x, y) -> Integer.compare(rank(y), rank(x)));                  // mercenaries are lost first
+    final boolean ok = safe(side, s, to);
+    final int lost = ok ? 0 : (tokens.size() + 1) / 2;
+    for (GamePiece g : units) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+    c = c.append(place(new ArrayList<>(tokens.subList(lost, tokens.size())), to));
+    for (GamePiece l : leaders) c = c.append(Land.place(l, to));
+    final List<String> names = new ArrayList<>();
+    for (GamePiece l : leaders) names.add(Engine.name(l));
+    if (!tokens.isEmpty()) names.add(0, tokens.size() + " " + Diplo.adj(pr) + " unit" + (tokens.size() > 1 ? "s" : ""));
+    c = c.append(Setup.say("Winter: " + Data.The(pw) + " sends " + String.join(", ", names) + " from " + s.name + " to " + to.name
+      + (ok ? "" : "; no friendly path free of unrest, so " + lost + " " + (lost > 1 ? "are" : "is") + " lost to attrition") + " (19.3)."));
+    boolean empty = true;
+    for (GamePiece g : pieces(pw, s)) if (Land.isUnit(g)) empty = false;
+    if (empty && !units.isEmpty()) {
+      final List<String> l = left();
+      if (!l.contains(s.name)) { l.add(s.name); c = c.append(Engine.set(LEFT, String.join(",", l))); }
     }
     return c;
   }

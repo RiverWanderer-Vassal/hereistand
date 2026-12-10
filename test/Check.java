@@ -453,6 +453,40 @@ public class Check extends VassalTest {
     final String sixth = act(act, "pass");
     logged("Free play pass", sixth, "Rules check: Ottoman may not pass");
     logged("six passes end the Action Phase", sixth, "Winter Phase (19)");
+    { // Winter (19.3): land units go home power by power; the owner sends stacks home, then Done; then 19.4 to 19.8
+      final Class<?> winterC = Class.forName("hereistand.Winter", true, cl), dataSpace = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Field spName = dataSpace.getDeclaredField("name");
+      spName.setAccessible(true);
+      final java.lang.reflect.Method wNext = winterC.getDeclaredMethod("next"), wPieces = winterC.getDeclaredMethod("pieces", String.class, dataSpace),
+        wTargets = winterC.getDeclaredMethod("targets", String.class, dataSpace, List.class);
+      wNext.setAccessible(true); wPieces.setAccessible(true); wTargets.setAccessible(true);
+      final java.lang.reflect.Method idsM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("ids", List.class);
+      idsM.setAccessible(true);
+      final java.lang.reflect.Field wSpacesF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+      wSpacesF.setAccessible(true);
+      String winterLog = sixth;
+      boolean sent = false;
+      for (int guard = 0; guard < 8 && !String.valueOf(wNext.invoke(null)).isEmpty(); guard++) {
+        final String pw = String.valueOf(wNext.invoke(null));
+        if (!sent) {
+          for (Object sp : ((java.util.Map<?, ?>) wSpacesF.get(null)).values()) {
+            final List<?> ps = (List<?>) wPieces.invoke(null, pw, sp);
+            if (ps.isEmpty()) continue;
+            final java.util.Map<?, ?> to = (java.util.Map<?, ?>) wTargets.invoke(null, pw, sp, ps);
+            if (to.isEmpty()) continue;
+            final String from = String.valueOf(spName.get(sp)), dest = String.valueOf(to.keySet().iterator().next());
+            logged("Winter: " + pw + " sends a stack home by choice (19.3)", act(act, "winter", from, dest, String.valueOf(idsM.invoke(null, ps))), "Winter: ");
+            expect("Winter: nothing left of " + pw + " in " + from, ((List<?>) wPieces.invoke(null, pw, sp)).isEmpty(), true);
+            sent = true;
+            break;
+          }
+        }
+        winterLog += act(act, "winter", "done");
+      }
+      expect("Winter: every power's land units home", String.valueOf(wNext.invoke(null)), "");
+      expect("Winter: the rest of the phase follows (19.4 to 19.8)", String.valueOf(propM.invoke(null, "WinterDone")), "all");
+      logged("Winter: 1 regular in each capital (19.5)", winterLog, "regular joins in ");
+    }
     int stillCommitted = 0;
     for (Object d : (List<?>) inGame.invoke(null)) if ((Boolean) committedM.invoke(null, d)) stillCommitted++;
     expect("Winter: every debater uncommitted again (19)", stillCommitted, 0);
@@ -919,7 +953,7 @@ public class Check extends VassalTest {
     // logs: a move names both places; flip and remove are logged
     final GamePiece reg = find("Ottoman regular (1)");
     for (GamePiece p : all()) {
-      if ("Ottoman regular (1)".equals(p.getProperty("BasicName"))) {
+      if ("Ottoman regular (1)".equals(p.getProperty("BasicName")) && !"Salonika".equals(loc(p))) {
         final String from = loc(p);
         final String to = "Salonika";
         final String moved = move(p, salonika());

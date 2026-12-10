@@ -291,6 +291,7 @@ final class Guide {
       for (VASSAL.counters.GamePiece c : Diplo.cards(Diplo.next())) d.add(item(Engine.name(c), "diplo", Engine.name(c)));
       m.add(d);
     }
+    for (String[] f : Winter.choices()) m.add(item(f[0], f[1], java.util.Arrays.copyOfRange(f, 2, f.length)));   // 19.3
     if (!Spring.choices().isEmpty()) {
       final javax.swing.JMenu sd = new javax.swing.JMenu(Spring.title());
       // by capital, then the destinations (split by language zone when long)
