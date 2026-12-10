@@ -3,6 +3,7 @@ package hereistand;
 import VASSAL.build.GameModule;
 import VASSAL.build.module.Map;
 import VASSAL.build.module.map.Drawable;
+import VASSAL.command.Command;
 import VASSAL.counters.GamePiece;
 
 import javax.swing.BorderFactory;
@@ -87,12 +88,27 @@ final class MoveTool {
       : spring
       ? "Tick the units and leaders to deploy (10), then Deploy and click one of the lit spaces."
       : "Tick the units and leaders to move (13.1 step 1), then Move and click one of the lit spaces.") + "</body></html>"));
+    // leaders ticked one by one; units by number for each kind, the counters broken down to suit (Mark, 2026-12-10:
+    // "a simple UI to vary the number of units selected to move")
     final List<JCheckBox> boxes = new ArrayList<>();
     for (GamePiece g : st) {
+      if (Land.isUnit(g)) continue;
       final JCheckBox b = new JCheckBox(Engine.name(g), best.contains(g));
       b.putClientProperty("piece", g);
       boxes.add(b);
       p.add(b);
+    }
+    final java.util.LinkedHashMap<String, Integer> have = Land.want(st, 999), chosen = new java.util.LinkedHashMap<>();
+    for (GamePiece g : best) if (Land.isUnit(g)) chosen.merge(Engine.name(g).replaceFirst(" \\(\\d\\)$", ""), Land.strength(g), Integer::sum);
+    final java.util.Map<String, javax.swing.JSpinner> spins = new LinkedHashMap<>();
+    for (java.util.Map.Entry<String, Integer> e : have.entrySet()) {
+      final javax.swing.JSpinner sp = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel((int) chosen.getOrDefault(e.getKey(), 0), 0, (int) e.getValue(), 1));
+      final JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+      row.add(sp);
+      row.add(new JLabel("of " + e.getValue() + " " + e.getKey().replaceFirst("^\\w+ ", "") + (e.getValue() > 1 ? "s" : "")));
+      row.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+      spins.put(e.getKey(), sp);
+      p.add(row);
     }
     final JLabel why = new JLabel(" ");
     why.setForeground(new Color(160, 30, 30));
@@ -104,8 +120,26 @@ final class MoveTool {
     buttons.add(cancel);
     cancel.addActionListener(e -> d.dispose());
     move.addActionListener(e -> {
-      final List<GamePiece> f = new ArrayList<>();
-      for (JCheckBox b : boxes) if (b.isSelected()) f.add((GamePiece) b.getClientProperty("piece"));
+      final List<GamePiece> ls = new ArrayList<>();
+      for (JCheckBox b : boxes) if (b.isSelected()) ls.add((GamePiece) b.getClientProperty("piece"));
+      final java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
+      for (java.util.Map.Entry<String, javax.swing.JSpinner> en : spins.entrySet()) {
+        final int n = (Integer) en.getValue().getValue();
+        if (n > 0) counts.put(en.getKey(), n);
+      }
+      // break the counters down now (the same units, other counters), so the lit spaces are worked out for these pieces
+      final Command[] split = new Command[1];
+      final String ids = Land.resolve(Land.spec(s, ls, counts), split);
+      if (ids == null) {
+        why.setText("<html><body style='width:280px'>The counter mix can't make up that many units here (5.2).</body></html>");
+        d.pack();
+        return;
+      }
+      if (!split[0].isNull()) {
+        GameModule.getGameModule().sendAndLog(split[0]);
+        Steps.STEPS.record(split[0], "counters made up again", Steps.side(null), false);
+      }
+      final List<GamePiece> f = Land.byIds(ids);
       final java.util.Map<String, Integer> to = new LinkedHashMap<>();
       if (winter) { if (Winter.block(mover, s, f).isEmpty()) to.putAll(Winter.targets(mover, s, f)); }
       else if (spring) for (String n : Spring.targets(mover, s, f).keySet()) to.put(n, 1);

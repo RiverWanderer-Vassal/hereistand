@@ -2165,6 +2165,53 @@ public class Check extends VassalTest {
     expect("France playing its own card is not a reveal (it can be undone)", hm.invoke(null, play, "France"), false);
     expect("a card out of France's hand by another power is a reveal", hm.invoke(null, play, "Ottoman"), true);
     expect("a card into a hand is a reveal", hm.invoke(null, take, "France"), true);
+    // Mark, 2026-12-10: "heartily sick of the undo button not working": a bot's "no" (no interception, no Response
+    // card) shows nothing, so it doesn't stop Undo: it goes back with the person's step; a real answer still stops it
+    final Class<?> eng = act.getDeclaringClass();
+    final java.lang.reflect.Field sideO = eng.getDeclaredField("sideOverride"), la = eng.getDeclaredField("lastAction"),
+      lg = eng.getDeclaredField("lastArgs"), lactor = eng.getDeclaredField("lastActor");
+    sideO.setAccessible(true); la.setAccessible(true); lg.setAccessible(true); lactor.setAccessible(true);
+    final java.lang.reflect.Method rec = stepsC.getDeclaredMethod("record", VASSAL.command.Command.class, boolean.class), und = stepsC.getDeclaredMethod("undo");
+    rec.setAccessible(true); und.setAccessible(true);
+    final Object sideWas = sideO.get(null);
+    final java.lang.reflect.Field botSideF = eng.getDeclaredField("botSide");
+    botSideF.setAccessible(true);
+    final Object botWas = botSideF.get(null);
+    try {
+      botSideF.set(null, null);
+      sideO.set(null, "France");
+      final String mode0 = String.valueOf(prop.invoke(null, "Mode"));
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { call(steps, "clear"); run.invoke(null, "mode", new String[] { "Free".equals(mode0) ? "Enforced" : "Free" }); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final java.util.function.BiConsumer<String, String> botSays = (a, arg) -> {
+        try {
+          la.set(null, a); lg.set(null, new String[] {arg}); lactor.set(null, "Hapsburg"); rolled.set(null, false);
+          final java.lang.reflect.Method setM = eng.getDeclaredMethod("set", String.class, String.class);
+          setM.setAccessible(true);
+          final VASSAL.command.Command c = (VASSAL.command.Command) setM.invoke(null, "WinterLeft", "test-" + arg);
+          rec.invoke(null, c, true);
+        } catch (Exception e) { throw new RuntimeException(e); }
+      };
+      botSays.accept("intercept", "none");
+      expect("Undo: a bot's \"does not intercept\" doesn't stop Undo of the person's step", call(steps, "canUndo"), true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { und.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("Undo takes back the bot's \"no\" and the person's step together", String.valueOf(prop.invoke(null, "Mode")), mode0);
+      expect("nothing left to undo", call(steps, "size"), 0);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { run.invoke(null, "mode", new String[] { "Free".equals(mode0) ? "Enforced" : "Free" }); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      botSays.accept("intercept", "Paris");
+      expect("Undo: a bot's real answer (an interception) still stops it", call(steps, "canUndo"), false);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { run.invoke(null, "mode", new String[] { mode0 }); call(steps, "clear"); } catch (Exception e) { throw new RuntimeException(e); } });
+    } finally {
+      sideO.set(null, sideWas); lactor.set(null, null); botSideF.set(null, botWas);
+      final java.lang.reflect.Method setM = eng.getDeclaredMethod("set", String.class, String.class);
+      setM.setAccessible(true);
+      ((VASSAL.command.Command) setM.invoke(null, "WinterLeft", "")).execute();
+    }
   }
 
   /** v0.5 bots: a new Two-Player game, the Papacy and Protestant bots playing each other, must get through turns with
@@ -2335,6 +2382,20 @@ public class Check extends VassalTest {
     optsM.setAccessible(true);
     int n = 0;
     final StringBuilder log = new StringBuilder();
+    // undo audit (Mark, 2026-12-10: "heartily sick of the undo button not working for no good reason"): with a person
+    // playing, every step is recorded as the game records it; when the person's turn comes, why Undo is refused is
+    // tallied in out/undo.txt, and a person's own step that showed nothing hidden must stay undoable
+    final Class<?> stepsC = Class.forName("hereistand.Steps", true, cl);
+    final java.lang.reflect.Method recM = stepsC.getDeclaredMethod("record", VASSAL.command.Command.class, boolean.class), refM = stepsC.getDeclaredMethod("refused");
+    recM.setAccessible(true); refM.setAccessible(true);
+    final java.lang.reflect.Field stepsF = stepsC.getDeclaredField("STEPS");
+    stepsF.setAccessible(true);
+    final Object steps = stepsF.get(null);
+    final java.lang.reflect.Method canUndoM = steps.getClass().getMethod("canUndo"), clearM = steps.getClass().getMethod("clear");
+    clearM.invoke(steps);
+    final java.util.Map<String, Integer> undoWhy = new java.util.TreeMap<>();
+    int personSteps = 0, personUndoable = 0;
+    final boolean[] personStep = {false};
     // by hand: -Dbot.tour=true writes out/tour.txt, what the person is offered the first time each kind of step comes
     final StringBuilder tour = Boolean.getBoolean("bot.tour") && !human.isEmpty() ? new StringBuilder() : null;
     String err = "";
@@ -2342,6 +2403,7 @@ public class Check extends VassalTest {
     while (n < 20000 && System.currentTimeMillis() < until) {
       final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
       final String[] e1 = {""};
+      personStep[0] = false;
       javax.swing.SwingUtilities.invokeAndWait(() -> {
         try { c[0] = (VASSAL.command.Command) step.invoke(null); }
         catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
@@ -2352,7 +2414,12 @@ public class Check extends VassalTest {
           try {
             final java.util.List<?> o = (java.util.List<?>) optsM.invoke(null);
             if (tour != null) tour(prop, o, tour);
+            if (!o.isEmpty() && !(Boolean) canUndoM.invoke(steps)) {
+              final Object why = refM.invoke(null);
+              if (why != null) undoWhy.merge(String.valueOf(why).replaceAll("[0-9]+", "N").replaceAll("\u201c.*\u201d", "\u201c<step>\u201d") + " | " + String.valueOf(why).replaceAll(".*\u201c(.{0,60}).*", "$1"), 1, Integer::sum);
+            }
             if (!o.isEmpty()) c[0] = (VASSAL.command.Command) bestM.invoke(null, human, o);
+            personStep[0] = c[0] != null;
             if (c[0] == null) {
               final VASSAL.command.Command x = (VASSAL.command.Command) act.invoke(null, "next", new String[0]);
               final java.lang.reflect.Field rf = act.getDeclaringClass().getDeclaredField("refused");
@@ -2366,11 +2433,23 @@ public class Check extends VassalTest {
         err = e1[0];
       }
       if (c[0] == null || !err.isEmpty()) break;
+      if (!human.isEmpty()) {
+        final boolean mine = personStep[0];
+        recM.invoke(null, c[0], !mine);
+        if (mine) { personSteps++; if ((Boolean) canUndoM.invoke(steps)) personUndoable++; }
+      }
       n++;
       final StringBuilder one = new StringBuilder();
       chat(c[0], one);
       log.append(one);
       if ("Over".equals(String.valueOf(prop.invoke(null, "Phase")))) break;
+    }
+    if (!human.isEmpty()) {
+      final StringBuilder u = new StringBuilder("Undo audit, " + human + " played by a person: " + personSteps + " own steps, "
+        + personUndoable + " undoable right after.\nWhy Undo was refused when the person's turn came (count | reason | step):\n");
+      for (java.util.Map.Entry<String, Integer> e : undoWhy.entrySet()) u.append(e.getValue()).append(" | ").append(e.getKey()).append('\n');
+      java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "undo.txt"), u.toString());
+      System.out.println("  " + u.toString().split("\n")[0]);
     }
     java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "bot-game6.txt"), log.toString());
     if (tour != null) java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "tour.txt"), tour.toString());
@@ -2500,6 +2579,22 @@ public class Check extends VassalTest {
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { gm.sendAndLog((VASSAL.command.Command) tidy.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); } });
       final int[] made = count.get();
       expect("two loose regulars in Paris join the stack: same units, fewer counters (" + loose[0] + " -> " + made[0] + ")", made[1] == loose[1] && made[0] < loose[0], true);
+      { // any number of units can move: the counters are broken down (Mark, 2026-12-10: "break the units down!!!")
+        final java.lang.reflect.Method res = landC.getDeclaredMethod("resolve", String.class, VASSAL.command.Command[].class),
+          byIdsM = landC.getDeclaredMethod("byIds", String.class), unitsM = landC.getDeclaredMethod("units", List.class);
+        res.setAccessible(true); byIdsM.setAccessible(true); unitsM.setAccessible(true);
+        for (int want : new int[] {3, 5}) {   // Paris holds 6 regulars here (a 4 and a 2)
+          final int[] got = {-1};
+          javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+            final VASSAL.command.Command[] x = new VASSAL.command.Command[1];
+            final String ids = (String) res.invoke(null, "@Paris||France regular:" + want, x);
+            gm.sendAndLog(x[0]);
+            got[0] = ids == null ? -1 : (Integer) unitsM.invoke(null, byIdsM.invoke(null, ids));
+          } catch (Exception e) { throw new RuntimeException(e); } });
+          expect("Paris: exactly " + want + " regulars picked to move, counters broken down as needed", got[0], want);
+          expect("Paris: every regular still there after the break-down", count.get()[1], made[1]);
+        }
+      }
     }
     { // the bots aim Reformation attempts where they can land (Policy.zoneRate; 18.3): the German zone, not the Spanish
       final java.lang.reflect.Method zr = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("zoneRate", String.class, boolean.class, int.class);

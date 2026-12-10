@@ -26,6 +26,14 @@ final class Steps {
    *  another power, Halley's Comet, Luther's 95 Theses. A card played in the player's own impulse ("cp", "event",
    *  "diplo") is not one: it can be taken back. */
   private static final Set<String> REVEAL = Set.of("worms", "combat", "respond", "halley", "theses");
+  /** Answers that only say "no" (no interception, no Response card, no Janissaries, no Professional Rowers, no Siege
+   *  Artillery): they show nothing hidden, so they don't stop Undo (Mark, 2026-12-10: "heartily sick of the undo
+   *  button not working for no good reason"). A bot's "no" is taken back together with the step it answered, and the
+   *  bot answers again; a person's own "no" (the Foul Weather auto-pass) is simply their step. */
+  private static final Set<String> DECLINES = Set.of("intercept|none", "respond|pass", "janissaries|pass", "rowers|pass", "artillery|pass");
+  /** Step counts (STEPS.size() after the step) of bots' "no" answers recorded as part of the person's step. */
+  private static final java.util.Set<Integer> TAGS = new java.util.HashSet<>();
+
   /** Plays of a card from the impulse power's own hand. */
   private static final Set<String> PLAYS = Set.of("cp", "event", "diplo");
 
@@ -46,7 +54,23 @@ final class Steps {
     final String action = Engine.lastAction;
     final Object side = Engine.lastActor != null ? Engine.lastActor : byBot ? "bot" : side(null);
     final String own = PLAYS.contains(action) ? Engine.prop("Impulse") : null;
-    STEPS.record(c, label(c, action), side, Engine.rolled || REVEAL.contains(action) || handMove(c, own) || HisHands.reveals(c, own != null));
+    final String[] a = Engine.lastArgs;
+    final boolean decline = DECLINES.contains(action + "|" + (a.length > 0 ? a[0] : ""));
+    final boolean revealed = Engine.rolled || (REVEAL.contains(action) && !decline) || handMove(c, own) || HisHands.reveals(c, own != null);
+    TAGS.removeIf(n -> n > STEPS.size());
+    if (byBot && decline && !revealed && Engine.lastActor != null) {
+      final int n = STEPS.size();
+      STEPS.record(c, label(c, action), side(null), false);   // the person's step and the bot's "no" go back together
+      if (STEPS.size() > n) TAGS.add(STEPS.size());   // an empty step isn't recorded, so nothing to tag
+      return;
+    }
+    STEPS.record(c, label(c, action), side, revealed);
+  }
+
+  /** Undo: a bot's "no" answers on top go back first, then the step they answered. */
+  static void undo() {
+    while (TAGS.contains(STEPS.size()) && STEPS.canUndo()) { TAGS.remove(STEPS.size()); STEPS.requestUndo(); }
+    if (STEPS.canUndo()) STEPS.requestUndo();
   }
 
   /** A free drag on the map (no rules step): the player's own; a card from a hand is a reveal. */
@@ -93,7 +117,7 @@ final class Steps {
     @Override public boolean canUndo() { return STEPS.canUndo(); }
     @Override public String undoWhyNot() { return STEPS.undoWhyNot(); }
     @Override public void requestUndo() {
-      if (STEPS.canUndo()) { STEPS.requestUndo(); return; }
+      if (STEPS.canUndo()) { undo(); return; }
       final String why = refused();
       if (why != null) GameModule.getGameModule().getChatter().show("- Undo: " + why);
     }

@@ -426,20 +426,25 @@ final class Guide {
           if (st.isEmpty()) continue;
           final javax.swing.JMenu f = new javax.swing.JMenu((mover.equals(pw) ? "" : mover + " in ") + from.name + " (" + Land.names(st) + ")");
           final java.util.List<VASSAL.counters.GamePiece> best = Land.formation(st);
+          // the most units the leaders may command (13.1), and 5 by sea (16.3), counters broken down as needed
+          final java.util.List<VASSAL.counters.GamePiece> ldrs = new java.util.ArrayList<>();
+          for (VASSAL.counters.GamePiece g : best) if (Land.isLeader(g)) ldrs.add(g);
+          final int lim = Land.formationLimit(ldrs);
+          final String bestArg = Land.formationArg(from, st, ldrs, lim), carryArg = Land.formationArg(from, st, ldrs, Math.min(5, lim));
           for (String n : from.adjacent) {
             final Data.Space to = Data.SPACES.get(n);
             if (!Land.moveBlock(mover, from, to, best).isEmpty()) continue;
             final int cost = from.passes.contains(n) ? 2 : 1;
             if (cost > Actions.cp()) continue;
-            f.add(item("to " + n + (cost == 2 ? " over the pass" : "") + ": " + Land.names(best), "move", from.name, n, Land.ids(best)));
+            f.add(item("to " + n + (cost == 2 ? " over the pass" : "") + ": " + Land.argNames(bestArg), "move", from.name, n, bestArg));
           }
           // naval transport (16.3) from a port, over sea zones holding this power's ships
           final java.util.List<VASSAL.counters.GamePiece> carry = Land.transportFormation(st);
           for (java.util.Map.Entry<String, String> r : Land.transportRoutes(mover, from, Actions.cp()).entrySet()) {
             final java.util.List<String> seas = java.util.Arrays.asList(r.getValue().split(","));
             if (!Land.transportBlock(mover, from, seas, Data.SPACES.get(r.getKey()), carry, Actions.cp()).isEmpty()) continue;
-            f.add(item("by sea to " + r.getKey() + " across " + String.join(", ", seas) + " (" + (seas.size() + 1) + " CP): " + Land.names(carry),
-                       "transport", from.name, r.getValue(), r.getKey(), Land.ids(carry)));
+            f.add(item("by sea to " + r.getKey() + " across " + String.join(", ", seas) + " (" + (seas.size() + 1) + " CP): " + Land.argNames(carryArg),
+                       "transport", from.name, r.getValue(), r.getKey(), carryArg));
           }
           if (f.getItemCount() > 0) mv.add(f);
         }

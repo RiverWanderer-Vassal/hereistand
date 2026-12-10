@@ -126,6 +126,94 @@ final class Land {
     return String.join(",", out);
   }
 
+  // ------------------------------------------------------------------ any number of units (counters broken down)
+
+  /** How many units of each type ("France regular") move when up to max of the stack's units go: regulars first,
+   *  then cavalry, then mercenaries (the cheapest stay). */
+  static java.util.LinkedHashMap<String, Integer> want(List<GamePiece> stack, int max) {
+    final java.util.LinkedHashMap<String, Integer> have = new java.util.LinkedHashMap<>(), out = new java.util.LinkedHashMap<>();
+    for (String k : List.of("regular", "cavalry", "mercenary")) {
+      for (GamePiece g : stack) {
+        final Matcher m = UNIT.matcher(Engine.name(g));
+        if (m.matches() && k.equals(m.group(2))) have.merge(m.group(1) + " " + k, Integer.parseInt(m.group(3)), Integer::sum);
+      }
+    }
+    int left = max;
+    for (java.util.Map.Entry<String, Integer> e : have.entrySet()) {
+      final int n = Math.min(left, e.getValue());
+      if (n > 0) out.put(e.getKey(), n);
+      left -= n;
+    }
+    return out;
+  }
+
+  /** A formation named by leaders and unit counts, for a menu item: "@from|leader ids|type:n,type:n". Guide.run breaks
+   *  the counters down (Counters.split) and moves exactly those (Mark, 2026-12-10). */
+  static String spec(Data.Space from, List<GamePiece> leaders, java.util.Map<String, Integer> counts) {
+    final List<String> parts = new ArrayList<>();
+    for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) parts.add(e.getKey() + ":" + e.getValue());
+    return "@" + from.name + "|" + ids(leaders) + "|" + String.join(",", parts);
+  }
+
+  /** The leaders and the most units (up to max) of a stack, as whole counters when they add up, else as a spec. */
+  static String formationArg(Data.Space from, List<GamePiece> stack, List<GamePiece> leaders, int max) {
+    final java.util.LinkedHashMap<String, Integer> w = want(stack, max);
+    final List<GamePiece> whole = new ArrayList<>(leaders);
+    for (java.util.Map.Entry<String, Integer> e : w.entrySet()) {
+      final List<GamePiece> of = new ArrayList<>();
+      for (GamePiece g : stack) if (isUnit(g) && Engine.name(g).startsWith(e.getKey() + " (")) of.add(g);
+      final List<GamePiece> sub = exact(of, e.getValue());
+      if (sub == null) return spec(from, leaders, w);
+      whole.addAll(sub);
+    }
+    return ids(whole);
+  }
+
+  private static List<GamePiece> exact(List<GamePiece> of, int n) {
+    final int k = of.size();
+    if (k > 16) return null;
+    for (int mask = 0; mask < (1 << k); mask++) {
+      int sum = 0;
+      for (int i = 0; i < k; i++) if ((mask & (1 << i)) != 0) sum += strength(of.get(i));
+      if (sum != n) continue;
+      final List<GamePiece> out = new ArrayList<>();
+      for (int i = 0; i < k; i++) if ((mask & (1 << i)) != 0) out.add(of.get(i));
+      return out;
+    }
+    return null;
+  }
+
+  /** The names for a formation argument (ids or a spec), for a menu. */
+  static String argNames(String arg) {
+    if (!arg.startsWith("@")) return names(byIds(arg));
+    final String[] f = arg.substring(1).split("\\|", -1);
+    final List<GamePiece> ls = byIds(f[1]);
+    int n = 0;
+    for (String part : f[2].split(",")) if (!part.isEmpty()) n += Integer.parseInt(part.substring(part.lastIndexOf(':') + 1));
+    final List<String> out = new ArrayList<>();
+    for (GamePiece l : ls) out.add(Engine.name(l));
+    if (n > 0) out.add(n + " unit" + (n > 1 ? "s" : ""));
+    return out.isEmpty() ? "no one" : String.join(", ", out);
+  }
+
+  /** Breaks the counters down for a spec: the command (already executed) in c[0]; the piece ids to move, or null. */
+  static String resolve(String arg, Command[] c) {
+    c[0] = new VASSAL.command.NullCommand();
+    if (!arg.startsWith("@")) return arg;
+    final String[] f = arg.substring(1).split("\\|", -1);
+    final Data.Space s = Data.SPACES.get(f[0]);
+    if (s == null) return null;
+    final List<GamePiece> out = new ArrayList<>(byIds(f[1]));
+    for (String part : f[2].split(",")) {
+      if (part.isEmpty()) continue;
+      final int i = part.lastIndexOf(':');
+      final Command x = Counters.split(part.substring(0, i), s, Integer.parseInt(part.substring(i + 1)), out);
+      if (x == null) return null;
+      c[0] = c[0].append(x);
+    }
+    return ids(out);
+  }
+
   static String names(List<GamePiece> ps) {
     final List<String> out = new ArrayList<>();
     int n = 0;
