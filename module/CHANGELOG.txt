@@ -1,3 +1,8 @@
+v0.3.81
+- Papacy bot: Jesuit universities go where they defend or win back the most (Catholic spaces with Protestant
+  neighbours, 18.4), and the Papacy no longer holds cards back late in the turn (every CP goes to the religious
+  struggle).
+
 v0.3.80
 - Stronger bots (the strategy notes for each power):
   - Response cards: a bot plays Foul Weather or Gout against an enemy's assault on its space, or a move onto its ground

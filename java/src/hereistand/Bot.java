@@ -275,8 +275,8 @@ final class Bot {
   private static Data.Card card(String name) { return Data.CARDS.get(name); }
 
   /** Cards each power keeps back late in the turn (strategy notes: the Ottoman and the Protestant hold 2, France 1;
-   *  the others 1), for a Combat or Response card in the enemy's impulse and a stronger hand next turn. */
-  private static final java.util.Map<String, Integer> KEEP = java.util.Map.of("Ottoman", 2, "Protestant", 2);
+   *  the others 1, but the Papacy none: it has few cards and every CP goes to the religious struggle), for a Combat or Response card in the enemy's impulse and a stronger hand next turn. */
+  private static final java.util.Map<String, Integer> KEEP = java.util.Map.of("Ottoman", 2, "Protestant", 2, "Papacy", 0);
 
   /** Whether the power should pass now rather than play its weakest card: the rules let it pass (11: no Home card or
    *  Mandatory Event left, no more cards than its ruler's admin rating) and it holds no more than it keeps back. A pass
@@ -467,7 +467,7 @@ final class Bot {
       case "Call theological debate": return (prot ? 50 : 46) + z;
       case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
       case "Build Saint Peter's": return 55;
-      case "Found Jesuit university": return 62;
+      case "Found Jesuit university": return 50 + Policy.jesuitPlace(where);   // where the Reformation presses (18.4)
       case "Assault or foreign war": return Policy.assaultScore(side, where);   // with the odds only (15.1)
       // new units with the army that will use them: near the front or a target, or in a capital short of its guard
       case "Raise regular troop": return ("Ottoman".equals(side) ? 24 : 22) + Policy.buildPlace(side, where);
