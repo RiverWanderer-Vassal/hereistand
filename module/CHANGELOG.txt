@@ -1,3 +1,13 @@
+v0.3.89
+- Stacks now break down: you can move any number of a stack's units, not just whole counters. The move window has a
+  number box for each unit type ("3 of 9 regulars"), filled with the most the leaders may command; the counters are
+  made up again for the units that go and those that stay. The menus offer the best formation (up to 5 units by sea,
+  4.4/11.5), split the same way.
+- Undo no longer stops because a bot answered "no" just after your step (no interception, no Response card, no
+  Janissaries or Rowers or Artillery): that answer showed nothing, so it goes back with your step. Your own automatic
+  pass for Foul Weather no longer counts as showing anything either. Undo still stops after dice, cards drawn or
+  looked at, a real answer from another power or another power's own step, and says which.
+
 v0.3.88
 - Playing a card as an event now asks you to confirm first (OK or Cancel), from the card's menu, the Turn menu and the
   "Your choice" window. Bots don't ask.

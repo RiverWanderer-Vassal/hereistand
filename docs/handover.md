@@ -532,6 +532,22 @@ Status on 10 December 2026:
   (19.3 step 3); units in a friendly fortress may optionally go to a capital (step 1). 19.5 replacements were already
   done (logged "1 X regular joins in <capital>").
 
+## Undo audit and stack break-down (v0.3.89)
+- Mark, 2026-12-10: "heartily sick of the undo button not working". Audit (seeded game, France played by a person,
+  `-Dbot.human=France`, botGame6 writes out/undo.txt): 278 own steps, 230 undoable right after; every refusal was
+  "The last step was your opponent's", from bots answering 0.6 s (Bot.PACE) after the person's step: passes,
+  "does not intercept", end of impulse. vbase.undo rules: undo walks back over your own unrevealed steps only.
+- Fix (Steps.record): a bot's decline (Steps.DECLINES: intercept none, respond/janissaries/rowers/artillery pass)
+  that revealed nothing is recorded as the person's step and tagged (TAGS); Steps.undo() takes the tagged steps back
+  first, then the person's step. A real answer stays the bot's side and stops Undo with the reason. The person's own
+  Foul Weather auto-pass is no longer a reveal. Empty commands aren't recorded by VassalSteps, so no tag then.
+- Mark, same day: "break the units down ... offered to move 5 units". Counters.split(type, space, n, moving) remakes
+  a stack so n units are on their own counters; Land.formationArg gives the menus either ids or a spec
+  "@from|leaders|type:n,..." which Engine.act resolves (Land.resolve) before the rules run and undoes on refusal.
+  MoveTool has a spinner per unit type. Transport by sea: min(5, command limit) (11.5).
+- Piracy (16.4), checked for Mark: one attempt per sea zone, at most 4 a turn; any number of corsairs, even one; no
+  naval leader needed; the corsairs must be in the sea zone (not in port). Piracy.block matches.
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.

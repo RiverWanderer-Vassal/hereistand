@@ -186,6 +186,67 @@ final class Counters {
     return out;
   }
 
+  /**
+   * Remakes the stack of this type in the space so that exactly n of its units are on counters of their own, which
+   * go into {@code moving} (Mark, 2026-12-10: "break the units down!!!"); the rest stay on the fewest counters. Whole
+   * counters that already add up to n are used as they are. Returns the command, or null when the counter mix can't
+   * make it (5.2).
+   */
+  static Command split(String type, Data.Space s, int n, List<GamePiece> moving) {
+    final List<GamePiece> here = stack(type, s);
+    final int total = Land.units(here);
+    if (n <= 0) return new NullCommand();
+    if (n >= total) { moving.addAll(here); return new NullCommand(); }
+    final List<GamePiece> sub = subset(here, n);
+    if (sub != null) { moving.addAll(sub); return new NullCommand(); }
+    final String pw = power(type);
+    Command c = new NullCommand();
+    if (MINOR.containsKey(pw)) {
+      final List<Integer> go = minorChange(pw, n, minorInUse(pw, here), type);
+      if (go == null) return null;
+      final List<Integer> others = new ArrayList<>(minorInUse(pw, here));
+      others.addAll(go);
+      final List<Integer> stay = minorChange(pw, total - n, others, type);
+      if (stay == null) return null;
+      for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+      for (int d : stay) { final GamePiece g = Religion.clone(type + " (" + d + ")"); if (g != null) c = c.append(Land.place(g, s)); }
+      for (int d : go) { final GamePiece g = Religion.clone(type + " (" + d + ")"); if (g != null) { c = c.append(Land.place(g, s)); moving.add(g); } }
+      return c;
+    }
+    if (!LAND.containsKey(pw)) return null;
+    final int[] free = free(pw, here);
+    final int[] go = change(n, free, type);
+    if (go == null) return null;
+    final int[] left = free.clone();
+    for (int i = 0; i < 4; i++) left[i] -= go[i];
+    final int[] stay = change(total - n, left, type);
+    if (stay == null) return null;
+    for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+    c = c.append(place(type, stay, s));
+    for (int d : DENOMS) {
+      for (int i = 0; i < go[idx(d)]; i++) {
+        final GamePiece g = Religion.clone(type + " (" + d + ")");
+        if (g != null) { c = c.append(Land.place(g, s)); moving.add(g); }
+      }
+    }
+    return c;
+  }
+
+  /** Whole counters of the stack adding up to exactly n, or null. */
+  private static List<GamePiece> subset(List<GamePiece> here, int n) {
+    final int k = here.size();
+    if (k > 16) return null;
+    for (int mask = 1; mask < (1 << k); mask++) {
+      int sum = 0;
+      for (int i = 0; i < k; i++) if ((mask & (1 << i)) != 0) sum += Land.strength(here.get(i));
+      if (sum != n) continue;
+      final List<GamePiece> out = new ArrayList<>();
+      for (int i = 0; i < k; i++) if ((mask & (1 << i)) != 0) out.add(here.get(i));
+      return out;
+    }
+    return null;
+  }
+
   /** How to make up `total` from the free counters, biggest first: counts per denomination index, or null. */
   static int[] change(int total, int[] free, String type) {
     final int[] use = new int[4];
