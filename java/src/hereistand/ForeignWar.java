@@ -111,8 +111,8 @@ final class ForeignWar {
     }
     c = c.append(next(n));
     if (strength(n) < need(n) && !unitChoices(n).isEmpty()) {
-      c = c.append(Setup.say("How: " + Data.the(f[1]) + " right-clicks one of its land units and chooses \u201c1 regular from <its space>\u201d"
-                             + " (or uses the turn bar), once for each unit (21.7)."));
+      c = c.append(Setup.say("How: " + Data.the(f[1]) + " right-clicks one of its land units and chooses how many to send from"
+                             + " its space (or uses the \u201cYour choice\u201d window) (21.7)."));
     }
     return c;
   }
@@ -142,6 +142,13 @@ final class ForeignWar {
       }
     }
     return out;
+  }
+
+  /** Units of a type in a space (counters' strengths added). */
+  static int have(Data.Space s, String type) {
+    int u = 0;
+    if (s != null) for (GamePiece g : Religion.at(s)) if (type.equals(type(g))) u += Land.strength(g);
+    return u;
   }
 
   static String type(GamePiece g) {
@@ -205,9 +212,18 @@ final class ForeignWar {
     if (!isStep(st)) return false;
     final int n = Integer.parseInt(st[3]);
     switch (st[0]) {
-      case "fwunits":
-        for (String k : unitChoices(n)) { final String[] f = k.split("\\|"); out.add(new String[] {"1 " + f[1].substring(f[1].indexOf(' ') + 1) + " from " + f[0], "estep", "unit", f[0], f[1]}); }
+      case "fwunits": {
+        // Mark, 2026-12-10 (moving units): send several of a space's units in one go, not one click each
+        final int left = Integer.parseInt(st[2]);
+        for (String k : unitChoices(n)) {
+          final String[] f = k.split("\\|");
+          final String kind = f[1].substring(f[1].indexOf(' ') + 1);
+          out.add(new String[] {"1 " + kind + " from " + f[0], "estep", "unit", f[0], f[1]});
+          final int most = Math.min(left, have(Data.SPACES.get(f[0]), f[1]));
+          if (most > 1) out.add(new String[] {most + " " + ("regular".equals(kind) ? "regulars" : "mercenary".equals(kind) ? "mercenaries" : kind) + " from " + f[0], "estep", "unit", f[0], f[1], String.valueOf(most)});
+        }
         return true;
+      }
       case "fwleader":
         for (GamePiece g : leaders(n)) out.add(new String[] {Engine.name(g), "estep", "leader", Engine.name(g)});
         out.add(new String[] {"No leader", "estep", "none"});
@@ -231,8 +247,12 @@ final class ForeignWar {
           return Engine.refuse("Choose one of " + Data.the(power(n)) + "'s land units in a space not under siege (21.7).");
         }
         final Data.Space s = Data.SPACES.get(a[1]);
-        Command c = moveOne(s, a[2], card)
-                    .append(Setup.say(CARDS.get(n)[0] + ": 1 " + a[2] + " leaves " + s.name + " for the foreign war (21.7)."));
+        int k = 1;
+        try { if (a.length > 3) k = Integer.parseInt(a[3]); } catch (NumberFormatException e) { k = 0; }
+        if (k < 1 || k > Integer.parseInt(st[2]) || k > have(s, a[2])) return Engine.refuse("Send between 1 and " + Math.min(Integer.parseInt(st[2]), have(s, a[2])) + " of those units (21.7).");
+        Command c = new NullCommand();
+        for (int i = 0; i < k; i++) c = c.append(moveOne(s, a[2], card));
+        c = c.append(Setup.say(CARDS.get(n)[0] + ": " + k + " " + a[2] + " leave" + (k == 1 ? "s " : " ") + s.name + " for the foreign war (21.7)."));
         return c.append(next(n));
       }
       case "fwleader": {

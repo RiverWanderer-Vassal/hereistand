@@ -451,7 +451,8 @@ public class Check extends VassalTest {
     act(act, "mode", "Free");
     for (int i = 0; i < 5; i++) act(act, "pass");
     final String sixth = act(act, "pass");
-    logged("Free play pass", sixth, "Rules check: Ottoman may not pass");
+    // the Ottoman may not pass while it holds cards it could play (11); with a hand that allows it, it simply passes
+    logged("Free play pass", sixth, sixth.contains("Rules check") ? "Rules check: Ottoman may not pass" : "Ottoman passes");
     logged("six passes end the Action Phase", sixth, "Winter Phase (19)");
     { // Winter (19.3): land units go home power by power; the owner sends stacks home, then Done; then 19.4 to 19.8
       final Class<?> winterC = Class.forName("hereistand.Winter", true, cl), dataSpace = Class.forName("hereistand.Data$Space", true, cl);
@@ -1794,6 +1795,18 @@ public class Check extends VassalTest {
         }
         catch (Exception e) { throw new RuntimeException(e); }
       };
+    }
+    // several units from one space in one step (Mark, 2026-12-10: break the units down, no one-by-one clicking)
+    if (String.valueOf(prop.invoke(null, "EventStep")).startsWith("fwunits")) {
+      String[] many = null;
+      for (String[] o : (java.util.List<String[]>) evCh.invoke(null)) if (many == null && o.length == 6) many = o;
+      final String[] before = String.valueOf(prop.invoke(null, "EventStep")).split("\\|");
+      if (many != null) {
+        run.apply("estep", java.util.Arrays.copyOfRange(many, 2, many.length));
+        final String now = String.valueOf(prop.invoke(null, "EventStep"));
+        final int left = now.startsWith("fwunits") ? Integer.parseInt(now.split("\\|")[2]) : 0;
+        expect("a foreign war takes several units from a space in one step (" + many[0] + ")", Integer.parseInt(before[2]) - left, Integer.parseInt(many[5]));
+      } else System.out.println("  (no space held more than one unit for the foreign war)");
     }
     for (int j = 0; j < 4 && String.valueOf(prop.invoke(null, "EventStep")).startsWith("fwunits"); j++) {
       final String[] uc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);

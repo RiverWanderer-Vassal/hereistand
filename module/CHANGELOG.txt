@@ -1,3 +1,7 @@
+v0.3.91
+- Foreign wars (Revolt in Egypt, Revolt in Ireland, War in Persia): you can send several units from a space in one
+  step ("3 regulars from Belgrade") instead of one click per unit (21.7).
+
 v0.3.90
 - Control markers never need dragging: the rules place and flip them. After you move units into a space you may now
   take control of (12.2, 1 CP), a menu by the space offers "Control unfortified space" at once ("Not now" to skip).
