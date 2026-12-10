@@ -380,7 +380,10 @@ final class Guide {
               if (pm.getItemCount() > 0) sp.add(pm);
               break;
             }
-            case "Publish treatise": sp.add("England".equals(pw) ? item(label + ": English", "spend", a, "English") : zones(label, a, Actions.LANGUAGES)); break;
+            case "Publish treatise":   // England only once Cranmer is on the map (18)
+              if (!"England".equals(pw)) sp.add(zones(label, a, Actions.LANGUAGES));
+              else if (Actions.treatiseBlock(pw, "English").isEmpty()) sp.add(item(label + ": English", "spend", a, "English"));
+              break;
             case "Burn books": sp.add(zones(label, a, Actions.LANGUAGES)); break;
             case "Call theological debate": {
               final javax.swing.JMenu d = new javax.swing.JMenu(label);
