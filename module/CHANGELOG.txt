@@ -1,3 +1,11 @@
+v0.3.83
+- A card's event now comes above its CP play, both in the card's right-click menu and in the Turn menu (events
+  first, then "play a card for CP"). An event that can't be played now stays greyed below, with the reason on hover.
+- Stacks use the fewest counters: at the end of each impulse every stack of land units is made up again from the
+  counter mix with the biggest pieces that are free (for example four 1s become one 4), and a new unit joins a stack
+  the same way when that uses fewer counters (5.2).
+- Pieces are deselected once a step has used them (a move, a build, a click-to-move or a menu step).
+
 v0.3.82
 - Ottoman bot: piracy. Once corsairs are in play it takes them out of port to a sea zone with enemy ports (a Naval
   Move, 16.1) and initiates piracy there (16.4). Before, its corsairs stayed in port, so it never raided.
