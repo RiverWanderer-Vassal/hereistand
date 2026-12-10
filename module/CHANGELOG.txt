@@ -1,3 +1,8 @@
+v0.3.93
+- Winter: before the Schmalkaldic League the Protestant's regulars (placed when an electorate turns Protestant) now
+  stay in their electorate, as the Protestant may not move military units yet (21.6). Before, they were eliminated in
+  the first Winter for having no fortified space under Protestant control to go to.
+
 v0.3.92
 - Counter Reformation attempts from an event played by another power (Erasmus, Defender of the Faith, Mary Defies
   Council) are now placed by the Papacy, as 18.4 says ("the Papal power picks a target space"); before, the power that

@@ -479,6 +479,13 @@ public class Check extends VassalTest {
       idsM.setAccessible(true);
       final java.lang.reflect.Field wSpacesF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
       wSpacesF.setAccessible(true);
+      // before the Schmalkaldic League the Protestant's regulars may not move (21.6): they winter in their electorate
+      final Object witt = ((java.util.Map<?, ?>) wSpacesF.get(null)).get("Wittenberg");
+      final java.lang.reflect.Method dUnits = Class.forName("hereistand.Diplo", true, cl).getDeclaredMethod("units", String.class, int.class, dataSpace);
+      dUnits.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { dUnits.invoke(null, "Protestant regular", 2, witt); } catch (Exception e) { throw new RuntimeException(e); } });
+      final int prot0 = ((List<?>) wPieces.invoke(null, "Protestant", witt)).size();
+      expect("Winter: Protestant regulars placed in Wittenberg before the League", prot0 > 0, true);
       String winterLog = sixth;
       boolean sent = false;
       for (int guard = 0; guard < 8 && !String.valueOf(wNext.invoke(null)).isEmpty(); guard++) {
@@ -499,6 +506,7 @@ public class Check extends VassalTest {
         winterLog += act(act, "winter", "done");
       }
       expect("Winter: every power's land units home", String.valueOf(wNext.invoke(null)), "");
+      expect("Winter: before the League the Protestant's regulars stay in their electorate (21.6)", ((List<?>) wPieces.invoke(null, "Protestant", witt)).size(), prot0);
       expect("Winter: the rest of the phase follows (19.4 to 19.8)", String.valueOf(propM.invoke(null, "WinterDone")), "all");
       logged("Winter: 1 regular in each capital (19.5)", winterLog, "regular joins in ");
     }

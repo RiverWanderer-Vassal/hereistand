@@ -183,7 +183,15 @@ final class Winter {
     return c;
   }
 
+  /** Before the Schmalkaldic League the Protestant can not move military units (21.6): its regulars stay in the
+   *  electorates they were placed in, through the Winter too (at the League, those in Catholic electorates are
+   *  displaced, 21.6, so they must still be there). */
+  static boolean frozen(String printed) {
+    return "Protestant".equals(printed) && !"true".equals(Engine.prop("Schmalkaldic"));
+  }
+
   private static Command land(String printed) {
+    if (frozen(printed)) return new NullCommand();
     Command c = new NullCommand();
     final String pw = side(printed);
     final List<Data.Space> homes = homes(printed);
@@ -259,6 +267,7 @@ final class Winter {
     for (Data.Space s : Data.SPACES.values()) {
       for (GamePiece g : pieces(pw, s)) {
         final String pr = printed(g);
+        if (frozen(pr)) continue;
         if (!(homes(pr).contains(s) && side(pr).equals(Engine.control(s)))) return true;
       }
     }
@@ -332,6 +341,7 @@ final class Winter {
     if (pr == null) pr = printed(leaders.get(0));
     final List<Data.Space> homes = homes(pr);
     if (homes.contains(s) && side(pr).equals(Engine.control(s))) return "Units in their own capital stay there (19.3).";
+    if (frozen(pr)) return "Before the Schmalkaldic League the Protestant's units do not move: they stay in their electorate (21.6).";
     if (units.isEmpty()) {
       int rest = 0;
       for (GamePiece g : pieces(pw, s)) if (Land.isUnit(g)) rest += Land.strength(g);
