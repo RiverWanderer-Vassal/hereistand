@@ -178,7 +178,9 @@ final class Bonus {
   /** The power taking the action: the impulse power, or the Protestant/Papacy for attempts outside the Action Phase. */
   static String actor() {
     final String[] p = Religion.pending();
+    if (p != null && "Counter Reformation".equals(p[0])) return "Papacy";   // "the Papal power picks a target space" (18.4), whoever played the event (Erasmus...)
     if (!"Action".equals(Engine.phase()) && p != null) return "Reformation".equals(p[0]) ? "Protestant" : "Papacy";
+    if (p != null && "Reformation".equals(p[0]) && !List.of("Protestant", "England").contains(Actions.active())) return "Protestant";   // 18.3: the attempting power
     return Actions.active();
   }
 
