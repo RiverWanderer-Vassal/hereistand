@@ -310,6 +310,16 @@ final class Policy {
     return sum / n;
   }
 
+  /** Where a Jesuit university helps most (18.4: 2 Papal dice in its space, 1 in each neighbour): a Catholic space with
+   *  Protestant neighbours it defends, and Protestant neighbours it can win back; 0 to 16. */
+  static double jesuitPlace(String where) {
+    final Data.Space s = Data.SPACES.get(where);
+    if (s == null) return 0;
+    int prot = 0;
+    for (Data.Space a : Religion.counting(s)) if (Religion.protestant(a)) prot++;
+    return Math.min(16, 4 * prot) + ("German".equals(s.language) ? 2 : 0);
+  }
+
   // ------------------------------------------------------------------ Response cards (6.1)
 
   /** Whether the power is set against the other: at war, or the other is the runaway VP leader. */
