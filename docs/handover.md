@@ -506,6 +506,8 @@ Status on 10 December 2026:
 - Seeds 1-6, mean VP: v0.3.80 (5 games) Papacy 12.6, Protestant 15.0; v0.3.81 (Policy.jesuitPlace, Papacy keeps no
   cards back; 5 games) Ottoman 14, Hapsburg 22, England 21, France 19, Papacy 14, Protestant 15. Next for the Papacy:
   debaters (strongest first), Florence by way of Modena; the Ottoman is now lowest.
+- v0.3.82: the Ottoman's corsairs sail for piracy (Policy.corsairsToSail, navalAdd, pirateSea; Bot scores "Naval
+  move" and "naval add/go"). Seeds 1-3 (3 games): Ottoman 14 -> 18, about 5 piracy actions a game.
 
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the

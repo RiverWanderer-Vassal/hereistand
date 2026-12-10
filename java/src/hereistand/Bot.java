@@ -321,6 +321,7 @@ final class Bot {
       case "bonus": return 40;                                                   // a debater's bonus is free (18.2)
       case "move": return move(side, a1, a2, o.length > 5 ? o[5] : "");
       case "transport": return 4;
+      case "naval": return "add".equals(a1) && o.length > 7 ? Policy.navalAdd(side, a2, o[5], o[7]) : "go".equals(a1) ? 15 : 5;
       case "intercept": return "none".equals(a1) ? 10 : 6;
       case "avoid": return 6;
       case "withdraw": return 8;
@@ -480,6 +481,8 @@ final class Bot {
         return s != null && Land.atWar(side, Engine.control(s)) ? 38 : 10;   // take an enemy's space (12.2)
       }
       case "Build naval squadron": return 8;
+      // corsairs out to sea for piracy (16.1, 16.4; strategy notes: piracy is the Ottoman's VP once Barbary Pirates is in)
+      case "Naval move": return "Ottoman".equals(side) && Policy.corsairsToSail() ? 39 : 3;
       // the New World (strategy notes): the Hapsburgs colonise and aim for 5 VP or more; England conquers while the
       // Aztecs are left and explores every turn; French explorers are strong
       case "Conquer": return "England".equals(side) || "Hapsburg".equals(side) ? 28 : 24;   // VP now and cards later (20.3, 20.4)
