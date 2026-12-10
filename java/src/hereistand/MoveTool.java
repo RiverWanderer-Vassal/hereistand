@@ -236,7 +236,12 @@ final class MoveTool {
       final String which = ids, act = action;
       final boolean ok = to != null && lit.containsKey(to.name);
       disarm();
-      if (ok) Guide.run(act, f.name, to.name, which);
+      if (!ok) return;
+      Guide.run(act, f.name, to.name, which);
+      // Mark, 2026-12-10: control should be easy: once the units are there, offer taking control of the space at once
+      // (12.2, 1 CP), by the space, instead of the player looking for the marker
+      if ("move".equals(act) && HisMenu.controlStep(to) != null)
+        javax.swing.SwingUtilities.invokeLater(() -> HisMenu.spaceMenu(to, map.mapToComponent(new Point(to.x, to.y))));
     }
   }
 

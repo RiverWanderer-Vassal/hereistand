@@ -1,3 +1,10 @@
+v0.3.90
+- Control markers never need dragging: the rules place and flip them. After you move units into a space you may now
+  take control of (12.2, 1 CP), a menu by the space offers "Control unfortified space" at once ("Not now" to skip).
+  A left click on a control marker or on an empty space opens that space's steps (take control, remove unrest...).
+  If you do drag a control marker onto a space you may take control of, that is the same step; anywhere else the
+  marker stays and the message says why.
+
 v0.3.89
 - Stacks now break down: you can move any number of a stack's units, not just whole counters. The move window has a
   number box for each unit type ("3 of 9 regulars"), filled with the most the leaders may command; the counters are
