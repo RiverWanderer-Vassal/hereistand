@@ -229,6 +229,17 @@ public class Check extends VassalTest {
     final String[] lon = ((List<String[]>) springChoices.invoke(null)).get(0);
     logged("England spring deploys (10)", act(act, "deploy", lon[2], lon[3], lon[4]), "England spring deploys ");
     expect("one deployment a power (10)", String.valueOf(propM.invoke(null, "Deployed")), "Ottoman,Hapsburg,England");
+    { // Spring Preparations (card 102): any power but the Protestant, in its own capital, offered before it deploys (6.1)
+      final java.lang.reflect.Method mapS = engine.getDeclaredMethod("map", String.class), findS = engine.getDeclaredMethod("findCard", int.class);
+      mapS.setAccessible(true); findS.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { ((Map) mapS.invoke(null, "France hand")).placeOrMerge((GamePiece) findS.invoke(null, 102), new java.awt.Point(300, 300)); }
+        catch (Exception e) { throw new RuntimeException(e); } });
+      final boolean offered = ((List<String[]>) springChoices.invoke(null)).stream().anyMatch(f -> "event".equals(f[1]) && "102 Spring Preparations".equals(f[2]));
+      expect("France is offered Spring Preparations before it deploys (card 102)", offered, true);
+      logged("France plays Spring Preparations: a regular in Paris (card 102)", act(act, "event", "102 Spring Preparations"), "regular added to Paris");
+      act(act, "deploy", "none");
+    }
     logged("Action Phase", act(act, "next"), "Ottoman impulse (11)");
     expect("Action Phase can't end before every power passes", act(act, "next") + refusedF.get(null),
            "The Action Phase goes on until every power has passed in consecutive impulses (11): Ottoman to play.");
@@ -404,7 +415,7 @@ public class Check extends VassalTest {
     final String toDijon = act(act, "move", "Besançon", "Dijon");
     logged("an interception is offered (13.2)", toDijon, "France may intercept into Dijon (13.2).");
     final String inter = settle(act, act(act, "intercept", "Paris"));
-    logged("an interception roll (13.2)", inter, "France tries to intercept from Paris with Francis I, Montmorency, 4 units: rolls ");
+    logged("an interception roll (13.2)", inter, "France tries to intercept from Paris with Francis I, Montmorency, 5 units: rolls ");
     System.out.println("  Interception: " + inter.replace("\n", " / "));
     setP.accept("Land", "");
     // a siege and an assault (15): Charles V's army goes to Navarre, then over the pass to Bordeaux

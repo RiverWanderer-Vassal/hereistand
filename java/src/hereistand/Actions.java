@@ -190,6 +190,20 @@ final class Actions {
     return Minor.MINORS.contains(target) ? c : c.append(Naval.atWar(pw, target));
   }
 
+  /** Why this power can't play Spring Preparations (102) or Venetian Informant (109) as its event now, in the Spring
+   *  Deployment Phase, or "" (6.1; the one test for the menus and the play). */
+  static String springBlock(String pw, int num) {
+    if (num == 102) {
+      // any power but the Protestant that controls its own capital (card 102; the Hapsburgs: either of theirs)
+      if ("Protestant".equals(pw) || Spring.capitals(pw).stream().noneMatch(s -> pw.equals(Engine.control(s))))
+        return "Spring Preparations is not playable by the Protestant or by a power that does not control its own capital (card 102).";
+      if (Spring.done().contains(pw)) return pw + " has already deployed this spring: Spring Preparations comes before its deployment (card 102).";
+      if (pw.equals(Engine.prop("SpringPrep"))) return "Spring Preparations is already in effect for " + pw + " (card 102).";
+      return "";
+    }
+    return Engine.prop("Deployed").isEmpty() ? "" : "Venetian Informant is played before any power deploys (card " + num + ").";
+  }
+
   /** Spring Preparations and Venetian Informant are events only in the Spring Deployment Phase, before any
    *  deployment (6.1 table); in the Two-Player game only the Papacy spring deploys (Two-Player 10). */
   static Command springEvent(String card, int num) {
@@ -197,10 +211,8 @@ final class Actions {
     String pw = "";
     for (String p : Engine.players()) if (inHand(p, card) != null && Engine.mayAct(p)) pw = p;
     if (pw.isEmpty()) return Engine.refuse(card + " is not in your hand.");
-    if (num == 102 && ("Protestant".equals(pw) || !pw.equals(Engine.control(Data.SPACES.get("Rome"))))) {
-      return Engine.refuse("Spring Preparations is not playable by the Protestant or by a power that does not control its capital (card 102).");
-    }
-    if (!Engine.prop("Deployed").isEmpty()) return Engine.refuse(card + " is played before any power deploys (card " + num + ").");
+    final String why = springBlock(pw, num);
+    if (!why.isEmpty()) return Engine.refuse(why);
     final GamePiece p = inHand(pw, card);
     Command c = Setup.say(pw + " plays " + card + " as an event in the Spring Deployment Phase (6.1).").append(discard(p)).append(Events.record(pw, num));
     final Command e = Military.start(num, pw, Engine.rng());

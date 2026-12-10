@@ -1,3 +1,9 @@
+v0.3.87
+- Spring Preparations (card 102) now works for every power but the Protestant: it is offered in the Spring
+  Deployment Phase as "First play 102 Spring Preparations as an event" before the power deploys, and adds a regular
+  to the power's own capital (to each of the Hapsburg capitals it controls). Before, only the Papacy could play it,
+  the regular always went to Rome, and the menus never offered it.
+
 v0.3.86
 - Papacy bot: builds St Peter's more, and most when the next CP finishes a VP (1 VP for every 5 CP, at most 5 VP;
   18). It had spent only 9 to 24 CP a game there, mostly burning books instead.
