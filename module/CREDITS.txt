@@ -1,0 +1,8 @@
+Here I Stand, 500th Anniversary Edition (GMT Games, 2017; rules and scenario book 2023 printing)
+Game design: Ed Beach
+Publisher: GMT Games
+Module: Mark (RiverWanderer-Vassal), built with Claude
+Art: map, counters and cards from the community module Here I Stand 500th v3.5.0 (Vassal Library), under GMT's
+  permission for Vassal modules
+Card list and card FAQ: the Here I Stand card manifest, https://rozzwell.com/hismanifest/
+Sounds: none

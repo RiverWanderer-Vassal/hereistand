@@ -1,0 +1,369 @@
+package hereistand;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What each power's bot wants in a six-power game (plan v0.8): its natural enemies and allies, when it sues for peace,
+ * what a deal is worth to it, and its own best events. From the rules (9, 21) and the per-power strategy notes Mark
+ * pointed to (project files hereistand/bot-notes, paraphrased; not shipped): the Ottoman and France are natural allies
+ * against the Hapsburgs, the Hapsburgs and the Papacy against France and the Reformation; England keeps out of a war
+ * with France and the Hapsburgs at once and goes for Scotland; France plays Patron of the Arts while Francis lives.
+ * Bot.score calls this.
+ * <p>Spite (Mark, 2026-12-09: a runner-up place is fine if the rivals who tried to profit at the bot's expense do worse):
+ * a bot keeps a grudge against a power that declared war on it, broke its word, took its home spaces or excommunicated
+ * its ruler. It won't ally with, pay or make an easy peace with that power, and when it is out of the running it goes
+ * to war against the one it holds the worst grudge against. Deception (Mark, 2026-12-09: bots may deceive): in the
+ * Negotiation Segment a bot may promise peace, which is not binding (9.1), to the power it means to attack.
+ */
+final class Policy {
+  private Policy() { }
+
+  /** The wars a power starts on its own (9.6): its natural enemies, majors and minors. */
+  private static final Map<String, Set<String>> ENEMIES = Map.of(
+    "Ottoman", Set.of("Hapsburg", "Hungary"),
+    "Hapsburg", Set.of("France"),
+    "France", Set.of("Hapsburg"),
+    "England", Set.of("Scotland"),
+    "Papacy", Set.of(),
+    "Protestant", Set.of());
+
+  /** Natural allies (an alliance for the turn is worth something to both). */
+  private static final List<Set<String>> ALLIES = List.of(Set.of("Ottoman", "France"), Set.of("Hapsburg", "Papacy"));
+
+  static boolean allies(String a, String b) { return ALLIES.stream().anyMatch(s -> s.contains(a) && s.contains(b)); }
+
+  /** Majors the power is at war with now. */
+  static int majorWars(String pw) {
+    int n = 0;
+    for (String o : Data.MAJORS) if (!o.equals(pw) && Land.atWar(pw, o)) n++;
+    return n;
+  }
+
+  /** Whether the power declares war on the target now: a natural enemy, or a major it holds a grudge against (more
+   *  readily once it is out of the running), and no more than one other major war. */
+  static boolean wantsWar(String pw, String target) {
+    if (Data.MAJORS.contains(target) && majorWars(pw) >= 2) return false;
+    if (ENEMIES.getOrDefault(pw, Set.of()).contains(target)) return true;
+    if (!Data.MAJORS.contains(target)) return false;
+    // all against the leader, natural allies too, from turn 3: a Domination Victory needs only a 5 VP lead from the
+    // end of turn 4 (23.3), so a 3 VP lead is already the danger
+    if (target.equals(leader()) && Engine.turn() >= 3 && VP.total(target) - VP.total(pw) >= 3) return true;
+    if (allies(pw, target)) return false;
+    final int g = grudge(pw, target);
+    return g >= 6 || (g >= 3 && outOfRunning(pw) && target.equals(worstGrudge(pw)));
+  }
+
+  /** The power well ahead (3 VP or more over the next), or "": the others turn on it (a domination or standard
+   *  victory is near, 23.3). */
+  static String leader() {
+    String top = "";
+    int a = -99, b = -99;
+    for (String o : Data.MAJORS) {
+      final int v = VP.total(o);
+      if (v > a) { b = a; a = v; top = o; } else if (v > b) b = v;
+    }
+    return a - b >= 3 ? top : "";
+  }
+
+  // ------------------------------------------------------------------ spite
+
+  /** How much the power holds against the other: 3 for each declaration of war on it (and 3 more for each broken
+   *  promise of peace), the home spaces the other holds (key 3, others 1), and 3 while the Papacy keeps its ruler
+   *  excommunicated. */
+  static int grudge(String pw, String other) {
+    if (pw.equals(other) || other == null || other.isEmpty()) return 0;
+    int n = lost(pw, other);
+    for (String e : Segments.list("Grudges")) if (e.equals(pw + ">" + other)) n += 3;
+    if ("Papacy".equals(other) && Data.MAJORS.contains(pw) && !"Papacy".equals(pw) && Segments.excommunicated(pw)) n += 3;
+    return n;
+  }
+
+  /** The major the power holds the worst grudge against, or "". */
+  static String worstGrudge(String pw) {
+    String w = "";
+    int top = 0;
+    for (String o : Data.MAJORS) {
+      final int g = grudge(pw, o);
+      if (g > top) { top = g; w = o; }
+    }
+    return w;
+  }
+
+  /** Whether the power is well behind the leader (8 VP or more), so spoiling its exploiters is worth more than its own VP. */
+  static boolean outOfRunning(String pw) {
+    int top = 0;
+    for (String o : Data.MAJORS) top = Math.max(top, VP.total(o));
+    return top - VP.total(pw) >= 8;
+  }
+
+  // ------------------------------------------------------------------ deception (9.1: only the deal items bind)
+
+  /** What the bot says in the Negotiation Segment: a promise of peace to the power it means to attack (a lie, about
+   *  two times in three), and its word to its natural ally (kept: it never declares war on an ally). Nothing binds. */
+  static List<String[]> promises(String pw, java.util.Random r) {
+    final List<String[]> out = new ArrayList<>();
+    for (String o : Data.MAJORS) {
+      if (o.equals(pw) || Land.atWar(pw, o)) continue;
+      if (wantsWar(pw, o) && r.nextInt(3) < 2) out.add(new String[] {o, "we have no quarrel with you this turn."});
+      else if (allies(pw, o)) out.add(new String[] {o, "you have nothing to fear from us."});
+    }
+    return out;
+  }
+
+  /** Home spaces of a power that another controls. */
+  static int lost(String pw, String to) {
+    int n = 0;
+    for (Data.Space s : Data.SPACES.values()) if (pw.equals(s.home) && to.equals(Engine.control(s))) n += s.key() ? 3 : 1;
+    return n;
+  }
+
+  /** Whether the power is losing the war with the other: it has lost more home ground than it took. */
+  static boolean losing(String pw, String other) { return other != null && !other.isEmpty() && lost(pw, other) > lost(other, pw); }
+
+  /** Offers the bot floats as the Diplomacy Phase begins, before the Negotiation Segment (Mark, 2026-12-09: an offer
+   *  made beforehand and then not made, or not accepted, in the round is a non-binding promise too). Each is {listener,
+   *  "offer:ITEM" or "accept:ITEM", words}. An alliance to a natural ally and peace when losing are meant; peace to a
+   *  power it is beating (one time in three) and acceptance of an alliance from the power it means to attack (one time
+   *  in two) are lies. */
+  static List<String[]> floats(String pw, java.util.Random r) {
+    final List<String[]> out = new ArrayList<>();
+    if (Engine.turn() == 1) return out;
+    for (String o : Data.MAJORS) {
+      if (o.equals(pw)) continue;
+      final boolean we = Deals.mayPropose(pw, o);
+      if (Land.atWar(pw, o)) {
+        if (losing(pw, o) || r.nextInt(3) == 0) {
+          out.add(we ? new String[] {o, "offer:peace", "we will offer you peace in the Negotiation Segment."}
+                     : new String[] {o, "accept:peace", "we will accept peace if you offer it in the Negotiation Segment."});
+        }
+      } else if (!Land.allied(pw, o) && allies(pw, o) && grudge(pw, o) < 3) {
+        out.add(we ? new String[] {o, "offer:ally", "we will offer you an alliance in the Negotiation Segment."}
+                   : new String[] {o, "accept:ally", "we will accept an alliance if you offer it in the Negotiation Segment."});
+      } else if (wantsWar(pw, o) && !allies(pw, o) && !we && r.nextInt(2) == 0) {
+        out.add(new String[] {o, "accept:ally", "we will accept an alliance if you offer it in the Negotiation Segment."});
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the front (Spring Deployment, 10)
+
+  /** Steps over land (connections and passes, 2.5) from the space to the nearest space an enemy at war controls or
+   *  holds land units in; 99 when none within 6. */
+  static int toFront(String pw, String from) {
+    final java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(List.of(from));
+    final Map<String, Integer> d = new java.util.HashMap<>(Map.of(from, 0));
+    while (!q.isEmpty()) {
+      final String n = q.poll();
+      final Data.Space s = Data.SPACES.get(n);
+      if (s == null) continue;
+      if (enemyAt(pw, s)) return d.get(n);
+      if (d.get(n) >= 6) continue;
+      final List<String> next = new ArrayList<>(s.adjacent);
+      next.addAll(s.passes);
+      for (String m : next) if (!d.containsKey(m)) { d.put(m, d.get(n) + 1); q.add(m); }
+    }
+    return 99;
+  }
+
+  private static boolean enemyAt(String pw, Data.Space s) {
+    final String c = Engine.control(s);
+    if (c != null && !c.isEmpty() && !c.equals(pw) && Land.atWar(pw, c)) return true;
+    for (String o : Land.powersIn(s, null)) if (!o.equals(pw) && Land.atWar(pw, o) && Land.units(Land.army(s, o, null)) > 0) return true;
+    return false;
+  }
+
+  /** A spring deployment to this space: worth it when it brings the capital's army nearer a war, and the capital is not
+   *  itself the front (2 steps or less from an enemy: keep the army home). Below 10 (no deployment) otherwise. */
+  static double deployScore(String pw, String fromName, String toName) {
+    if (toFront(pw, fromName) <= 2) return 4;
+    final int now = toFront(pw, fromName), then = toFront(pw, toName);
+    final double t = towardTarget(pw, fromName, toName);
+    if ((then >= now || then == 99) && t <= 0) return 4;
+    return 12 + Math.max(0, Math.min(now, 8) - then) + t;
+  }
+
+  // ------------------------------------------------------------------ targets (the strategy notes, per power)
+
+  /** The spaces each power campaigns for when it is at war with their holder: the Ottoman up the Danube to Vienna and
+   *  Rhodes, the Hapsburgs Metz and Milan, France Milan and Genoa, England the Scottish keys, the Papacy Florence by way
+   *  of Modena, the Protestant the electorates (after the League). */
+  static final Map<String, List<String>> TARGETS = Map.of(
+    "Ottoman", List.of("Belgrade", "Buda", "Vienna", "Rhodes"),
+    "Hapsburg", List.of("Metz", "Milan", "Florence"),
+    "France", List.of("Milan", "Genoa", "Florence"),
+    "England", List.of("Edinburgh", "Stirling", "Calais"),
+    "Papacy", List.of("Modena", "Florence", "Ravenna"),
+    "Protestant", List.of("Augsburg", "Mainz", "Trier", "Cologne", "Brandenburg", "Wittenberg"));
+
+  /** The targets the power may campaign for now: held by a power it is at war with. */
+  static List<String> openTargets(String pw) {
+    final List<String> out = new ArrayList<>();
+    for (String t : TARGETS.getOrDefault(pw, List.of())) {
+      final Data.Space s = Data.SPACES.get(t);
+      if (s == null) continue;
+      final String c = Engine.control(s);
+      if (c != null && !c.isEmpty() && !c.equals(pw) && Land.atWar(pw, c)) out.add(t);
+    }
+    // at war with the VP leader: its keys too, wherever they are (each is VP and cards to it, 23.2, 6.2)
+    final String lead = leader();
+    if (!lead.isEmpty() && !lead.equals(pw) && Land.atWar(pw, lead)) {
+      for (Data.Space s : Data.SPACES.values()) if (s.key() && lead.equals(Engine.control(s)) && !out.contains(s.name)) out.add(s.name);
+    }
+    return out;
+  }
+
+  /** Land steps (connections and passes) from the space to the nearest of the spaces; 99 when none within 8. */
+  static int steps(String from, List<String> to) {
+    if (to.isEmpty()) return 99;
+    final java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(List.of(from));
+    final Map<String, Integer> d = new java.util.HashMap<>(Map.of(from, 0));
+    while (!q.isEmpty()) {
+      final String n = q.poll();
+      if (to.contains(n)) return d.get(n);
+      final Data.Space s = Data.SPACES.get(n);
+      if (s == null || d.get(n) >= 8) continue;
+      final List<String> next = new ArrayList<>(s.adjacent);
+      next.addAll(s.passes);
+      for (String m : next) if (!d.containsKey(m)) { d.put(m, d.get(n) + 1); q.add(m); }
+    }
+    return 99;
+  }
+
+  /** What a move or deployment from one space to another adds for the power's targets: 12 into a target, 5 for a step
+   *  nearer one, 0 otherwise. */
+  static double towardTarget(String pw, String from, String to) {
+    final List<String> t = openTargets(pw);
+    if (t.isEmpty()) return 0;
+    if (t.contains(to)) return 12;
+    final int a = steps(from, t), b = steps(to, t);
+    return b < a && b < 99 ? 5 : 0;
+  }
+
+  // ------------------------------------------------------------------ deals (9.1)
+
+  /** What a space is worth to hold. */
+  private static int spaceValue(String name) {
+    final Data.Space s = Data.SPACES.get(name);
+    if (s == null) return 1;
+    return s.key() ? 6 : "electorate".equals(s.type) ? 4 : s.home.isEmpty() ? 1 : 2;
+  }
+
+  /** What one deal item is worth to the power, between a and b (the power is one of them). */
+  static int itemValue(String pw, String a, String b, String it) {
+    final String other = pw.equals(a) ? b : a;
+    final String[] f = it.split(":");
+    switch (f[0]) {
+      case "peace": return (lost(pw, other) - lost(other, pw)) * 2 + (majorWars(pw) >= 2 ? 3 : -1) - (losing(pw, other) ? 0 : grudge(pw, other) / 2 + (other.equals(leader()) ? 3 : 0));
+      case "ally": return grudge(pw, other) >= 3 ? -grudge(pw, other) : other.equals(leader()) ? -3 : allies(pw, other) ? 4 : -1;
+      case "yield": return (f[2].equals(pw) ? -1 : 1) * spaceValue(f[1]);
+      case "cards": return (f[2].equals(pw) ? -2 - grudge(pw, other) / 2 : 2) * Integer.parseInt(f[1]);
+      case "mercs": return (f[3].equals(pw) ? -1 - grudge(pw, other) / 2 : 1) * Integer.parseInt(f[1]);
+      case "loan": return f[3].equals(pw) ? -1 - grudge(pw, other) : 1;
+      case "rescind": return "Papacy".equals(pw) ? -2 : 5;
+      case "divorce": return "England".equals(pw) ? 6 : "Papacy".equals(pw) ? -1 : 0;
+      case "leader": return 3;
+      default: return 0;
+    }
+  }
+
+  static int value(String pw, String a, String b, List<String> items) {
+    int v = 0;
+    for (String it : items) if (!it.isEmpty()) v += itemValue(pw, a, b, it);
+    return v;
+  }
+
+  /** The deal announced by the proposer, to this power: what it is worth to it (confirm when 0 or more). */
+  static int dealFor(String pw, String proposer) {
+    for (String[] e : Deals.announced()) {
+      if (!e[0].equals(proposer) || !e[1].equals(pw)) continue;
+      final List<String> items = Arrays.asList(e[2].split(","));
+      return Deals.check(proposer, pw, items).isEmpty() ? value(pw, proposer, pw, items) : -1;
+    }
+    return -1;
+  }
+
+  /** What a bot offers on its own: these first; cards only as a sweetener (a space or a loan never, yet). */
+  private static final Set<String> OFFERS = Set.of("peace", "ally", "divorce", "rescind");
+
+  /** Partners each power has offered a deal this turn: one offer to each partner a turn. */
+  private static final java.util.Map<String, Set<String>> offered = new java.util.HashMap<>();
+
+  private static Set<String> offeredNow(String pw) {
+    return offered.computeIfAbsent(Engine.turn() + "|" + pw, k -> new java.util.HashSet<>());
+  }
+
+  /** Adding this item to the draft with that partner: worth it when the bot gains, or when it buys the partner's yes. */
+  static double draftScore(String pw, String partner, String it) {
+    if (it == null || offeredNow(pw).contains(partner)) return -5;
+    final String kind = it.split(":")[0];
+    if (!OFFERS.contains(kind) && !"cards".equals(kind)) return -5;
+    final List<String> cur = partner.equals(Deals.draftPartner()) ? Deals.draft() : new ArrayList<>();
+    if (!Deals.draftPartner().isEmpty() && !partner.equals(Deals.draftPartner())) return -5;
+    final List<String> next = new ArrayList<>(cur);
+    next.add(it);
+    if (!Deals.check(pw, partner, next).isEmpty()) return -5;                    // a deal the rules would refuse (9.1)
+    final int selfNow = value(pw, pw, partner, cur), selfNext = value(pw, pw, partner, next);
+    final int theirNow = value(partner, pw, partner, cur), theirNext = value(partner, pw, partner, next);
+    if (OFFERS.contains(kind)) {
+      if (selfNext > selfNow && theirNext >= 0) return 20;                       // good for us, and they should say yes
+      if (selfNext > selfNow && cur.isEmpty() && selfNext >= 4) return 16;          // worth a sweetener after
+      return -5;
+    }
+    if (theirNow < 0 && theirNext > theirNow && selfNext > 0 && !it.endsWith(":" + partner)) return 18;   // a sweetener from us
+    return -5;
+  }
+
+  /** Announcing the draft: when it is good for the bot and the partner should take it (then no other offer to it this turn). */
+  static double proposeScore(String pw) {
+    final String b = Deals.draftPartner();
+    if (b.isEmpty()) return -5;
+    final List<String> d = Deals.draft();
+    return value(pw, pw, b, d) > 0 && value(b, pw, b, d) >= 0 && Deals.check(pw, b, d).isEmpty() ? 25 : -5;
+  }
+
+  /** The bot announced a deal to this partner (Bot, after the act): no other offer to it this turn. */
+  static void offeredTo(String pw, String partner) { offeredNow(pw).add(partner); }
+
+  /** Setting a draft aside: when it can't be announced. */
+  static double clearScore(String pw) { return Deals.draftPartner().isEmpty() || proposeScore0(pw) > 0 ? -5 : 15; }
+
+  private static double proposeScore0(String pw) {
+    final String b = Deals.draftPartner();
+    final List<String> d = Deals.draft();
+    return value(pw, pw, b, d) > 0 && value(b, pw, b, d) >= 0 && Deals.check(pw, b, d).isEmpty() ? 1 : -1;
+  }
+
+  // ------------------------------------------------------------------ events (six-power cards, as card text says)
+
+  static double sixEvent(String pw, int n) {
+    final int turn = Engine.turn();
+    final boolean nw = Set.of("Hapsburg", "England", "France").contains(pw);
+    switch (n) {
+      case 1: return "Ottoman".equals(pw) ? 70 : 0;                                        // Janissaries: about 8 CP of regulars
+      case 2: return "Hapsburg".equals(pw) ? 40 : 0;                                       // Holy Roman Emperor: Charles where needed
+      case 3: return "England".equals(pw) ? 50 : 0;                                        // Six Wives: a war or a marriage
+      case 4: return "France".equals(pw) && "Francis I".equals(Engine.ruler("France").name) ? 80 : 0;   // Patron of the Arts: chateaux VP
+      case 9: return "Ottoman".equals(pw) ? 90 : 0;                                        // Barbary Pirates: piracy opens
+      case 42: return "Ottoman".equals(pw) ? 55 : 0;                                       // Roxelana
+      case 66: return "Ottoman".equals(pw) ? 55 : 0;                                       // Akinji Raiders
+      case 83: return "Ottoman".equals(pw) ? 40 : 0;                                       // John Zapolya
+      case 48: case 50: case 53: case 54: return nw ? 42 : 0;                              // New World cards
+      case 101: return "Hapsburg".equals(pw) ? 50 : 0;                                     // Smallpox
+      case 69: case 97: return "France".equals(pw) ? 42 : 0;                               // Auld Alliance, Scots Raid
+      case 93: return "France".equals(pw) ? 40 : 0;                                        // Revolt in Ireland
+      case 92: case 110: return "Ottoman".equals(pw) ? 0 : Land.atWar(pw, "Ottoman") ? 45 : 20;   // Revolt in Egypt, War in Persia
+      case 94: return "France".equals(pw) ? 45 : 0;                                        // Revolt of the Communeros
+      case 80: return Set.of("Hapsburg", "England").contains(pw) ? 40 : 0;                 // Gabelle Revolt
+      case 113: return "Hapsburg".equals(pw) ? 55 : 0;                                     // Imperial Coronation
+      case 114: return Set.of("France", "Ottoman").contains(pw) ? 40 : 0;                  // La Foret's Embassy
+      case 115: case 116: return "England".equals(pw) ? 45 : 0;                            // Thomas Cromwell, Rough Wooing
+      case 105: return 35;                                                                 // Treachery!
+      default: return turn > 0 ? 6 : 6;
+    }
+  }
+}

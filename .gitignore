@@ -1,0 +1,8 @@
+out/
+dist/
+*.class
+__pycache__/
+*.pyc
+.DS_Store
+# art you may not commit (publisher scans): keep it outside git and point ART_DIR at it
+art-private/

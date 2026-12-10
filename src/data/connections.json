@@ -1,0 +1,1150 @@
+{
+ "_source": "Land connections and passes read from the map picture (tools/read_connections.py: 198 connections) and checked against the open-source Saito Here I Stand data; the 22 it adds (16 passes, 6 short lines) were each checked by eye on the map. Ports: the anchor badges on the map (rule 2.5), one per sea zone, matched to sea zones as in the Saito data; Stirling has no anchor on the 500th map, so it is not a port. Sea zone adjacency (rule 2.5: 14 sea zones, broken blue boundaries): Saito data, checked on the map.",
+ "connections": [
+  [
+   "Agram",
+   "Belgrade"
+  ],
+  [
+   "Agram",
+   "Graz"
+  ],
+  [
+   "Agram",
+   "Mohacs"
+  ],
+  [
+   "Agram",
+   "Trieste"
+  ],
+  [
+   "Amsterdam",
+   "Antwerp"
+  ],
+  [
+   "Amsterdam",
+   "Münster"
+  ],
+  [
+   "Ancona",
+   "Cerignola"
+  ],
+  [
+   "Ancona",
+   "Ravenna"
+  ],
+  [
+   "Ancona",
+   "Rome"
+  ],
+  [
+   "Antwerp",
+   "Brussels"
+  ],
+  [
+   "Antwerp",
+   "Calais"
+  ],
+  [
+   "Antwerp",
+   "Liege"
+  ],
+  [
+   "Athens",
+   "Coron"
+  ],
+  [
+   "Athens",
+   "Larissa"
+  ],
+  [
+   "Athens",
+   "Lepanto"
+  ],
+  [
+   "Augsburg",
+   "Nuremberg"
+  ],
+  [
+   "Augsburg",
+   "Regensburg"
+  ],
+  [
+   "Augsburg",
+   "Salzburg"
+  ],
+  [
+   "Augsburg",
+   "Worms"
+  ],
+  [
+   "Avignon",
+   "Lyon"
+  ],
+  [
+   "Avignon",
+   "Marseille"
+  ],
+  [
+   "Avignon",
+   "Toulouse"
+  ],
+  [
+   "Barcelona",
+   "Valencia"
+  ],
+  [
+   "Barcelona",
+   "Zaragoza"
+  ],
+  [
+   "Basel",
+   "Besançon"
+  ],
+  [
+   "Basel",
+   "Geneva"
+  ],
+  [
+   "Basel",
+   "Strasburg"
+  ],
+  [
+   "Basel",
+   "Zürich"
+  ],
+  [
+   "Belgrade",
+   "Mohacs"
+  ],
+  [
+   "Belgrade",
+   "Nezh"
+  ],
+  [
+   "Belgrade",
+   "Nicopolis"
+  ],
+  [
+   "Belgrade",
+   "Szegedin"
+  ],
+  [
+   "Berwick",
+   "Carlisle"
+  ],
+  [
+   "Berwick",
+   "Edinburgh"
+  ],
+  [
+   "Berwick",
+   "York"
+  ],
+  [
+   "Besançon",
+   "Dijon"
+  ],
+  [
+   "Besançon",
+   "Geneva"
+  ],
+  [
+   "Besançon",
+   "Metz"
+  ],
+  [
+   "Besançon",
+   "Strasburg"
+  ],
+  [
+   "Bilbao",
+   "Corunna"
+  ],
+  [
+   "Bilbao",
+   "Navarre"
+  ],
+  [
+   "Bilbao",
+   "Valladolid"
+  ],
+  [
+   "Bilbao",
+   "Zaragoza"
+  ],
+  [
+   "Bordeaux",
+   "Limoges"
+  ],
+  [
+   "Bordeaux",
+   "Nantes"
+  ],
+  [
+   "Bordeaux",
+   "Toulouse"
+  ],
+  [
+   "Bordeaux",
+   "Tours"
+  ],
+  [
+   "Boulogne",
+   "Calais"
+  ],
+  [
+   "Boulogne",
+   "Paris"
+  ],
+  [
+   "Boulogne",
+   "Rouen"
+  ],
+  [
+   "Boulogne",
+   "St. Quentin"
+  ],
+  [
+   "Brandenburg",
+   "Breslau"
+  ],
+  [
+   "Brandenburg",
+   "Lübeck"
+  ],
+  [
+   "Brandenburg",
+   "Magdeburg"
+  ],
+  [
+   "Brandenburg",
+   "Stettin"
+  ],
+  [
+   "Brandenburg",
+   "Wittenberg"
+  ],
+  [
+   "Bremen",
+   "Brunswick"
+  ],
+  [
+   "Bremen",
+   "Hamburg"
+  ],
+  [
+   "Bremen",
+   "Münster"
+  ],
+  [
+   "Breslau",
+   "Brunn"
+  ],
+  [
+   "Breslau",
+   "Wittenberg"
+  ],
+  [
+   "Brest",
+   "Nantes"
+  ],
+  [
+   "Bristol",
+   "London"
+  ],
+  [
+   "Bristol",
+   "Plymouth"
+  ],
+  [
+   "Bristol",
+   "Portsmouth"
+  ],
+  [
+   "Bristol",
+   "Shrewsbury"
+  ],
+  [
+   "Bristol",
+   "Wales"
+  ],
+  [
+   "Brunn",
+   "Prague"
+  ],
+  [
+   "Brunn",
+   "Vienna"
+  ],
+  [
+   "Brunswick",
+   "Hamburg"
+  ],
+  [
+   "Brunswick",
+   "Kassel"
+  ],
+  [
+   "Brunswick",
+   "Magdeburg"
+  ],
+  [
+   "Brussels",
+   "Calais"
+  ],
+  [
+   "Brussels",
+   "Liege"
+  ],
+  [
+   "Brussels",
+   "St. Dizier"
+  ],
+  [
+   "Brussels",
+   "St. Quentin"
+  ],
+  [
+   "Bucharest",
+   "Nicopolis"
+  ],
+  [
+   "Bucharest",
+   "Varna"
+  ],
+  [
+   "Buda",
+   "Mohacs"
+  ],
+  [
+   "Buda",
+   "Pressburg"
+  ],
+  [
+   "Buda",
+   "Szegedin"
+  ],
+  [
+   "Carlisle",
+   "Glasgow"
+  ],
+  [
+   "Carlisle",
+   "Shrewsbury"
+  ],
+  [
+   "Carlisle",
+   "York"
+  ],
+  [
+   "Cartagena",
+   "Granada"
+  ],
+  [
+   "Cartagena",
+   "Valencia"
+  ],
+  [
+   "Cerignola",
+   "Rome"
+  ],
+  [
+   "Cerignola",
+   "Taranto"
+  ],
+  [
+   "Cologne",
+   "Liege"
+  ],
+  [
+   "Cologne",
+   "Mainz"
+  ],
+  [
+   "Cologne",
+   "Münster"
+  ],
+  [
+   "Corunna",
+   "Valladolid"
+  ],
+  [
+   "Córdoba",
+   "Granada"
+  ],
+  [
+   "Córdoba",
+   "Madrid"
+  ],
+  [
+   "Córdoba",
+   "Seville"
+  ],
+  [
+   "Dijon",
+   "Lyon"
+  ],
+  [
+   "Dijon",
+   "Orléans"
+  ],
+  [
+   "Dijon",
+   "Paris"
+  ],
+  [
+   "Dijon",
+   "St. Dizier"
+  ],
+  [
+   "Durazzo",
+   "Scutari"
+  ],
+  [
+   "Edinburgh",
+   "Glasgow"
+  ],
+  [
+   "Edinburgh",
+   "Stirling"
+  ],
+  [
+   "Edirne",
+   "Istanbul"
+  ],
+  [
+   "Edirne",
+   "Salonika"
+  ],
+  [
+   "Edirne",
+   "Sofia"
+  ],
+  [
+   "Edirne",
+   "Varna"
+  ],
+  [
+   "Erfurt",
+   "Kassel"
+  ],
+  [
+   "Erfurt",
+   "Leipzig"
+  ],
+  [
+   "Erfurt",
+   "Magdeburg"
+  ],
+  [
+   "Florence",
+   "Genoa"
+  ],
+  [
+   "Florence",
+   "Modena"
+  ],
+  [
+   "Florence",
+   "Siena"
+  ],
+  [
+   "Geneva",
+   "Grenoble"
+  ],
+  [
+   "Geneva",
+   "Lyon"
+  ],
+  [
+   "Genoa",
+   "Pavia"
+  ],
+  [
+   "Genoa",
+   "Siena"
+  ],
+  [
+   "Genoa",
+   "Turin"
+  ],
+  [
+   "Gibraltar",
+   "Granada"
+  ],
+  [
+   "Gibraltar",
+   "Seville"
+  ],
+  [
+   "Glasgow",
+   "Stirling"
+  ],
+  [
+   "Graz",
+   "Mohacs"
+  ],
+  [
+   "Graz",
+   "Trieste"
+  ],
+  [
+   "Graz",
+   "Vienna"
+  ],
+  [
+   "Grenoble",
+   "Lyon"
+  ],
+  [
+   "Hamburg",
+   "Lübeck"
+  ],
+  [
+   "Innsbruck",
+   "Salzburg"
+  ],
+  [
+   "Innsbruck",
+   "Zürich"
+  ],
+  [
+   "Istanbul",
+   "Varna"
+  ],
+  [
+   "Kassel",
+   "Mainz"
+  ],
+  [
+   "Kassel",
+   "Münster"
+  ],
+  [
+   "Kassel",
+   "Nuremberg"
+  ],
+  [
+   "Larissa",
+   "Lepanto"
+  ],
+  [
+   "Larissa",
+   "Salonika"
+  ],
+  [
+   "Leipzig",
+   "Nuremberg"
+  ],
+  [
+   "Leipzig",
+   "Prague"
+  ],
+  [
+   "Leipzig",
+   "Wittenberg"
+  ],
+  [
+   "Liege",
+   "Metz"
+  ],
+  [
+   "Liege",
+   "Trier"
+  ],
+  [
+   "Limoges",
+   "Lyon"
+  ],
+  [
+   "Limoges",
+   "Tours"
+  ],
+  [
+   "Lincoln",
+   "London"
+  ],
+  [
+   "Lincoln",
+   "York"
+  ],
+  [
+   "Linz",
+   "Prague"
+  ],
+  [
+   "Linz",
+   "Regensburg"
+  ],
+  [
+   "Linz",
+   "Salzburg"
+  ],
+  [
+   "Linz",
+   "Vienna"
+  ],
+  [
+   "London",
+   "Norwich"
+  ],
+  [
+   "London",
+   "Portsmouth"
+  ],
+  [
+   "London",
+   "Shrewsbury"
+  ],
+  [
+   "Lyon",
+   "Orléans"
+  ],
+  [
+   "Lübeck",
+   "Magdeburg"
+  ],
+  [
+   "Lübeck",
+   "Stettin"
+  ],
+  [
+   "Madrid",
+   "Valencia"
+  ],
+  [
+   "Madrid",
+   "Valladolid"
+  ],
+  [
+   "Madrid",
+   "Zaragoza"
+  ],
+  [
+   "Magdeburg",
+   "Wittenberg"
+  ],
+  [
+   "Mainz",
+   "Nuremberg"
+  ],
+  [
+   "Mainz",
+   "Trier"
+  ],
+  [
+   "Mainz",
+   "Worms"
+  ],
+  [
+   "Marseille",
+   "Nice"
+  ],
+  [
+   "Messina",
+   "Naples"
+  ],
+  [
+   "Messina",
+   "Palermo"
+  ],
+  [
+   "Messina",
+   "Taranto"
+  ],
+  [
+   "Metz",
+   "St. Dizier"
+  ],
+  [
+   "Metz",
+   "Strasburg"
+  ],
+  [
+   "Metz",
+   "Trier"
+  ],
+  [
+   "Milan",
+   "Modena"
+  ],
+  [
+   "Milan",
+   "Pavia"
+  ],
+  [
+   "Milan",
+   "Trent"
+  ],
+  [
+   "Milan",
+   "Turin"
+  ],
+  [
+   "Modena",
+   "Pavia"
+  ],
+  [
+   "Modena",
+   "Ravenna"
+  ],
+  [
+   "Modena",
+   "Trent"
+  ],
+  [
+   "Modena",
+   "Venice"
+  ],
+  [
+   "Nantes",
+   "Rouen"
+  ],
+  [
+   "Nantes",
+   "Tours"
+  ],
+  [
+   "Naples",
+   "Rome"
+  ],
+  [
+   "Naples",
+   "Taranto"
+  ],
+  [
+   "Navarre",
+   "Zaragoza"
+  ],
+  [
+   "Nezh",
+   "Sofia"
+  ],
+  [
+   "Nuremberg",
+   "Regensburg"
+  ],
+  [
+   "Nuremberg",
+   "Worms"
+  ],
+  [
+   "Orléans",
+   "Paris"
+  ],
+  [
+   "Orléans",
+   "Tours"
+  ],
+  [
+   "Paris",
+   "Rouen"
+  ],
+  [
+   "Paris",
+   "St. Dizier"
+  ],
+  [
+   "Paris",
+   "St. Quentin"
+  ],
+  [
+   "Pavia",
+   "Turin"
+  ],
+  [
+   "Plymouth",
+   "Portsmouth"
+  ],
+  [
+   "Prague",
+   "Wittenberg"
+  ],
+  [
+   "Pressburg",
+   "Vienna"
+  ],
+  [
+   "Ragusa",
+   "Scutari"
+  ],
+  [
+   "Ragusa",
+   "Zara"
+  ],
+  [
+   "Ravenna",
+   "Venice"
+  ],
+  [
+   "Regensburg",
+   "Salzburg"
+  ],
+  [
+   "Rome",
+   "Siena"
+  ],
+  [
+   "Rouen",
+   "Tours"
+  ],
+  [
+   "Shrewsbury",
+   "Wales"
+  ],
+  [
+   "Shrewsbury",
+   "York"
+  ],
+  [
+   "St. Dizier",
+   "St. Quentin"
+  ],
+  [
+   "Strasburg",
+   "Worms"
+  ],
+  [
+   "Trent",
+   "Venice"
+  ],
+  [
+   "Trieste",
+   "Venice"
+  ],
+  [
+   "Trieste",
+   "Zara"
+  ]
+ ],
+ "passes": [
+  [
+   "Agram",
+   "Zara"
+  ],
+  [
+   "Augsburg",
+   "Innsbruck"
+  ],
+  [
+   "Avignon",
+   "Barcelona"
+  ],
+  [
+   "Barcelona",
+   "Toulouse"
+  ],
+  [
+   "Belgrade",
+   "Ragusa"
+  ],
+  [
+   "Bordeaux",
+   "Navarre"
+  ],
+  [
+   "Durazzo",
+   "Larissa"
+  ],
+  [
+   "Geneva",
+   "Turin"
+  ],
+  [
+   "Genoa",
+   "Nice"
+  ],
+  [
+   "Graz",
+   "Salzburg"
+  ],
+  [
+   "Grenoble",
+   "Turin"
+  ],
+  [
+   "Innsbruck",
+   "Trent"
+  ],
+  [
+   "Nezh",
+   "Scutari"
+  ],
+  [
+   "Nicopolis",
+   "Sofia"
+  ],
+  [
+   "Nicopolis",
+   "Szegedin"
+  ],
+  [
+   "Salonika",
+   "Sofia"
+  ]
+ ],
+ "ports": {
+  "Glasgow": [
+   "Irish Sea"
+  ],
+  "Edinburgh": [
+   "North Sea"
+  ],
+  "Berwick": [
+   "North Sea"
+  ],
+  "Norwich": [
+   "North Sea"
+  ],
+  "Bristol": [
+   "Irish Sea"
+  ],
+  "London": [
+   "North Sea"
+  ],
+  "Plymouth": [
+   "English Channel"
+  ],
+  "Portsmouth": [
+   "English Channel"
+  ],
+  "Calais": [
+   "English Channel",
+   "North Sea"
+  ],
+  "Boulogne": [
+   "English Channel"
+  ],
+  "Rouen": [
+   "English Channel"
+  ],
+  "Nantes": [
+   "Bay of Biscay"
+  ],
+  "Brest": [
+   "Bay of Biscay",
+   "English Channel"
+  ],
+  "Bordeaux": [
+   "Bay of Biscay"
+  ],
+  "Marseille": [
+   "Gulf of Lyon"
+  ],
+  "Bremen": [
+   "North Sea"
+  ],
+  "Hamburg": [
+   "North Sea"
+  ],
+  "Lübeck": [
+   "Baltic Sea"
+  ],
+  "Stettin": [
+   "Baltic Sea"
+  ],
+  "Corunna": [
+   "Atlantic Ocean",
+   "Bay of Biscay"
+  ],
+  "Barcelona": [
+   "Gulf of Lyon"
+  ],
+  "Palma": [
+   "Barbary Coast",
+   "Gulf of Lyon"
+  ],
+  "Valencia": [
+   "Gulf of Lyon"
+  ],
+  "Cartagena": [
+   "Barbary Coast",
+   "Gulf of Lyon"
+  ],
+  "Seville": [
+   "Atlantic Ocean"
+  ],
+  "Gibraltar": [
+   "Atlantic Ocean",
+   "Barbary Coast"
+  ],
+  "Oran": [
+   "Barbary Coast"
+  ],
+  "Algiers": [
+   "Barbary Coast"
+  ],
+  "Tunis": [
+   "Barbary Coast",
+   "North African Coast"
+  ],
+  "Cagliari": [
+   "Barbary Coast",
+   "Tyrrhenian Sea"
+  ],
+  "Palermo": [
+   "Tyrrhenian Sea"
+  ],
+  "Messina": [
+   "Ionian Sea",
+   "Tyrrhenian Sea"
+  ],
+  "Taranto": [
+   "Ionian Sea"
+  ],
+  "Naples": [
+   "Tyrrhenian Sea"
+  ],
+  "Malta": [
+   "Ionian Sea",
+   "North African Coast"
+  ],
+  "Trieste": [
+   "Adriatic Sea"
+  ],
+  "Tripoli": [
+   "North African Coast"
+  ],
+  "Candia": [
+   "Aegean Sea",
+   "North African Coast"
+  ],
+  "Rhodes": [
+   "Aegean Sea",
+   "North African Coast"
+  ],
+  "Corfu": [
+   "Adriatic Sea",
+   "Ionian Sea"
+  ],
+  "Coron": [
+   "Aegean Sea",
+   "Ionian Sea"
+  ],
+  "Athens": [
+   "Aegean Sea"
+  ],
+  "Lepanto": [
+   "Ionian Sea"
+  ],
+  "Salonika": [
+   "Aegean Sea"
+  ],
+  "Durazzo": [
+   "Adriatic Sea"
+  ],
+  "Scutari": [
+   "Adriatic Sea"
+  ],
+  "Istanbul": [
+   "Aegean Sea",
+   "Black Sea"
+  ],
+  "Varna": [
+   "Black Sea"
+  ],
+  "Amsterdam": [
+   "North Sea"
+  ],
+  "Antwerp": [
+   "North Sea"
+  ],
+  "Nice": [
+   "Gulf of Lyon"
+  ],
+  "Bastia": [
+   "Gulf of Lyon",
+   "Tyrrhenian Sea"
+  ],
+  "Genoa": [
+   "Gulf of Lyon",
+   "Tyrrhenian Sea"
+  ],
+  "Rome": [
+   "Tyrrhenian Sea"
+  ],
+  "Ancona": [
+   "Adriatic Sea"
+  ],
+  "Ravenna": [
+   "Adriatic Sea"
+  ],
+  "Venice": [
+   "Adriatic Sea"
+  ],
+  "Ragusa": [
+   "Adriatic Sea"
+  ]
+ },
+ "sea_adjacency": [
+  [
+   "Adriatic Sea",
+   "Ionian Sea"
+  ],
+  [
+   "Aegean Sea",
+   "Black Sea"
+  ],
+  [
+   "Aegean Sea",
+   "Ionian Sea"
+  ],
+  [
+   "Aegean Sea",
+   "North African Coast"
+  ],
+  [
+   "Atlantic Ocean",
+   "Bay of Biscay"
+  ],
+  [
+   "Baltic Sea",
+   "North Sea"
+  ],
+  [
+   "Barbary Coast",
+   "Gulf of Lyon"
+  ],
+  [
+   "Barbary Coast",
+   "Ionian Sea"
+  ],
+  [
+   "Barbary Coast",
+   "North African Coast"
+  ],
+  [
+   "Barbary Coast",
+   "Tyrrhenian Sea"
+  ],
+  [
+   "Bay of Biscay",
+   "English Channel"
+  ],
+  [
+   "Bay of Biscay",
+   "Irish Sea"
+  ],
+  [
+   "English Channel",
+   "Irish Sea"
+  ],
+  [
+   "English Channel",
+   "North Sea"
+  ],
+  [
+   "Gulf of Lyon",
+   "Tyrrhenian Sea"
+  ],
+  [
+   "Ionian Sea",
+   "North African Coast"
+  ],
+  [
+   "Irish Sea",
+   "North Sea"
+  ]
+ ]
+}

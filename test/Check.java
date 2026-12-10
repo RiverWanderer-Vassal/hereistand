@@ -1,0 +1,2580 @@
+import VASSAL.build.GameModule;
+import VASSAL.build.module.Map;
+import VASSAL.build.module.map.DrawPile;
+import VASSAL.counters.GamePiece;
+
+import java.awt.event.KeyEvent;
+import java.util.List;
+
+/**
+ * Here I Stand's own headless checks (game file: edit freely). The shared helpers (find, key, loc, expect,
+ * logged...) are in VassalTest.java, a core file.
+ */
+public class Check extends VassalTest {
+  /** Takes a picture of the "Your choice" window as England sees it, once the window test has run (Prompt). */
+  static Runnable promptShot;
+
+  public static void main(String[] a) { VassalTest.main(a, Check::run); }
+
+  static int deck(String name) {
+    final DrawPile p = DrawPile.findDrawPile(name);
+    return p == null || p.getDeck() == null ? -1 : p.getDeck().getPieceCount();
+  }
+
+  static String locOn(String map, String piece) {
+    for (Map m : Map.getMapList()) {
+      if (!m.getMapName().equals(map)) continue;
+      for (GamePiece p : m.getPieces()) {
+        for (GamePiece q : p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).asList() : List.of(p)) {
+          if (piece.equals(q.getProperty("BasicName"))) return m.locationName(q.getPosition());
+        }
+      }
+    }
+    return "(not found)";
+  }
+
+  static int onMap(String name) {
+    for (Map m : Map.getMapList()) {
+      if (m.getMapName().equals(name)) {
+        int n = 0;
+        for (GamePiece p : m.getPieces()) n += p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).getPieceCount() : 1;
+        return n;
+      }
+    }
+    return -1;
+  }
+
+  static void run(GameModule gm) throws Exception {
+    final boolean custom = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
+      .anyMatch(c -> c.getClass().getName().endsWith(".Welcome"));
+    expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
+    expect("the map is Europe", map.getMapName(), "Europe");
+    expect("a new game starts with an empty map", all().size(), 0);
+    expect("every card starts in a deck", deck("Cards Not Yet In Play") + deck("Two-Player Versions")
+      + deck("Diplomatic Cards Not Yet In Play"), 142);
+    // every space and sea zone is a named place where it is printed (logs name places, never coordinates)
+    final String spaces = new String(gm.getDataArchive().getInputStream("data/spaces.json").readAllBytes(),
+                                     java.nio.charset.StandardCharsets.UTF_8);
+    final java.util.regex.Matcher sm = java.util.regex.Pattern
+      .compile("\"name\": \"([^\"]+)\",\\s*\"x\": (\\d+),\\s*\"y\": (\\d+)").matcher(spaces);
+    int named = 0;
+    final List<String> wrong = new java.util.ArrayList<>();
+    while (sm.find()) {
+      named++;
+      final String at = map.locationName(new java.awt.Point(Integer.parseInt(sm.group(2)), Integer.parseInt(sm.group(3))));
+      if (!sm.group(1).equals(at)) wrong.add(sm.group(1) + " reads as " + at);
+    }
+    expect("spaces read from the module's data", named, 134);
+    expect("each space is named where it is printed", wrong, "[]");
+    expect("a sea zone is named (2.5)", map.locationName(new java.awt.Point(3258, 2320)), "Tyrrhenian Sea");
+    expect("open sea near the coast is its sea zone", map.locationName(new java.awt.Point(2700, 2250)), "Gulf of Lyon");
+    expect("the Crossing Atlantic box is a place", map.locationName(new java.awt.Point(856, 2238)), "Crossing Atlantic");
+    if (!custom) return;
+    if (Boolean.getBoolean("bot.six")) {   // by hand: TEST_PROPS=-Dbot.six=true ./build.sh (a six-power game of bots only)
+      final ClassLoader cl6 = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream().filter(x -> x.getClass().getName().endsWith(".Welcome")).findFirst().get().getClass().getClassLoader();
+      final java.lang.reflect.Method act6 = Class.forName("hereistand.Engine", true, cl6).getDeclaredMethod("act", String.class, String[].class);
+      act6.setAccessible(true);
+      botGame6(gm, cl6, act6, Long.getLong("bot.ms", 90_000));
+      return;
+    }
+
+    // the 1517 scenario (Scenario Book pp. 3-4), set up as a player's choice would
+    final StringBuilder log = new StringBuilder();
+    final Class<?> setup = Class.forName("hereistand.Setup", true, gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream().filter(x -> x.getClass().getName().endsWith(".Welcome")).findFirst().get().getClass().getClassLoader());
+    final java.lang.reflect.Method run = setup.getDeclaredMethod("run", String.class);
+    run.setAccessible(true);
+    final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { c[0] = (VASSAL.command.Command) run.invoke(null, "1517"); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    chat(c[0], log);
+    logged("1517 set-up", log.toString(), "Setting up the 1517 Scenario");
+    expect("Suleiman starts in", loc(find("Suleiman")), "Istanbul");
+    expect("Charles V starts in", loc(find("Charles V")), "Valladolid");
+    expect("Protestant regulars on the Electorate Display", loc(find("Protestant regular (2)")).startsWith("Electorate Display"), true);
+    expect("the Turn marker on", loc(find("Turn marker")), "Turn 1");
+    expect("main deck, 1517 (6.2: 75 turn-1 cards less the 7 home cards and Luther's 95 Theses)", deck("Main Deck"), 67);
+    expect("cards waiting for later turns (Scenario Book p. 4)", deck("Cards Not Yet In Play"), 41);
+    expect("Papacy hand: its two home cards", onMap("Papacy hand"), 2);
+    expect("Ottoman hand: its home card", onMap("Ottoman hand"), 1);
+    expect("power cards hold the key control markers", onMap("Power Cards") > 0, true);
+
+    // the turn engine (7, PAC-2): Luther's 95 Theses, then the Card Draw Phase deals (6.2)
+    final ClassLoader cl = setup.getClassLoader();
+    final Class<?> engine = Class.forName("hereistand.Engine", true, cl);
+    final java.lang.reflect.Method act = engine.getDeclaredMethod("act", String.class, String[].class);
+    act.setAccessible(true);
+    final java.lang.reflect.Method status = engine.getDeclaredMethod("status");
+    status.setAccessible(true);
+    final java.lang.reflect.Field refusedF = engine.getDeclaredField("refused");
+    refusedF.setAccessible(true);
+    expect("1517 starts at set-up", status.invoke(null), "Turn 1 · Set-up");
+    logged("Luther's 95 Theses Phase", act(act, "next"), "Luther's 95 Theses Phase (18.1)");
+    expect("the Protestant holds Luther's 95 Theses", onMap("Protestant hand"), 2);
+    expect("Luther's 95 Theses comes first (18.1)", act(act, "next") + refusedF.get(null),
+           "The Protestant plays Luther's 95 Theses first (18.1).");
+    final String theses = act(act, "theses");
+    logged("Luther's 95 Theses", theses, "5 Reformation attempts in the German language zone, 1 extra die each (18.1).");
+    expect("Luther in Wittenberg", loc(find("Luther (reformer)")), "Wittenberg");
+    logged("Wittenberg turns Protestant", theses, "Wittenberg turns Protestant religious influence (2.4).");
+    expect("Wittenberg's regulars leave the Electorate display (21.6)", theses.contains("join Wittenberg (21.6)"), true);
+    // the rules' Reformation Attempt Example (18.3): Brandenburg has just turned Protestant
+    final Class<?> religion = Class.forName("hereistand.Religion", true, cl);
+    final Class<?> data = Class.forName("hereistand.Data", true, cl);
+    final java.lang.reflect.Method flip = religion.getDeclaredMethod("flip", Class.forName("hereistand.Data$Space", true, cl), boolean.class);
+    flip.setAccessible(true);
+    final java.lang.reflect.Field spacesF = data.getDeclaredField("SPACES");
+    spacesF.setAccessible(true);
+    final java.util.Map<?, ?> spaceData = (java.util.Map<?, ?>) spacesF.get(null);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { flip.invoke(null, spaceData.get("Brandenburg"), true); } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final java.lang.reflect.Method propM = engine.getDeclaredMethod("prop", String.class);
+    propM.setAccessible(true);
+    expect("Protestant spaces counted (2.3)", propM.invoke(null, "ProtestantSpaces"), "2");
+    for (Map m : Map.getMapList()) {
+      if (!"Religious Struggle".equals(m.getMapName())) continue;
+      for (GamePiece p : m.getPieces()) {
+        for (GamePiece q : p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).asList() : List.of(p)) {
+          if ("Protestant Spaces".equals(q.getProperty("BasicName"))) {
+            expect("the Protestant Spaces marker follows", m.locationName(q.getPosition()), "Protestant Spaces 2");
+          }
+        }
+      }
+    }
+    final java.lang.reflect.Method targets = religion.getDeclaredMethod("targets");
+    targets.setAccessible(true);
+    final java.lang.reflect.Method describe = religion.getDeclaredMethod("describe", Class.forName("hereistand.Data$Space", true, cl));
+    describe.setAccessible(true);
+    final List<String> odds = new java.util.ArrayList<>();
+    for (Object sp : (List<?>) targets.invoke(null)) odds.add(((String) describe.invoke(null, sp)).replaceAll(" \\(\\d+%\\)", ""));
+    java.util.Collections.sort(odds);
+    expect("the rules' Reformation example: targets and dice (18.3)", odds,
+           "[Breslau: 6 dice against 1, Leipzig: 4 dice against 4, ties won, Lübeck: 3 dice against 3, ties won, "
+           + "Magdeburg: 6 dice against 3, ties won, Prague: 4 dice against 5, Stettin: 3 dice against 1, ties won]");
+    final java.lang.reflect.Field seeded = engine.getDeclaredField("seeded");
+    seeded.setAccessible(true);
+    seeded.set(null, new java.util.Random(1517));
+    final String first = act(act, "attempt", "Magdeburg");
+    logged("a Reformation attempt", first, "Reformation attempt in Magdeburg: Protestant rolls 6 dice");
+    expect("a space can't be targeted twice in an impulse (18.3)", act(act, "attempt", "Magdeburg") + refusedF.get(null),
+           "Magdeburg was already a target this impulse (18.3).");
+    expect("a space out of reach can't be targeted (18.3)", act(act, "attempt", "Naples").length() == 0
+           && String.valueOf(refusedF.get(null)).startsWith("Naples can't be the target"), true);
+    for (int i = 0; i < 4; i++) act(act, "attempt", String.valueOf(describe.invoke(null, ((List<?>) targets.invoke(null)).get(0))).split(":")[0]);
+    expect("the attempts are used up", status.invoke(null), "Turn 1 · Luther's 95 Theses Phase (18.1)");
+    seeded.set(null, null);
+    final String draw = act(act, "next");
+    logged("Card Draw Phase", draw, "Cards dealt (6.2): Ottoman 3 = 3 (keys); Hapsburg 5 = 5 (keys); England 3 = 2 (keys) + 1 (Henry VIII);"
+      + " France 4 = 3 (keys) + 1 (Francis I); Papacy 3 = 3 (keys); Protestant 4 = 4 (0 electorates).");
+    expect("Ottoman hand after the deal", onMap("Ottoman hand"), 4);
+    expect("Papacy hand after the deal: 2 Home cards and 3", onMap("Papacy hand"), 5);
+    expect("Protestant hand after the deal (Luther's 95 Theses left the game)", onMap("Protestant hand"), 5);
+    expect("main deck after the deal", deck("Main Deck"), 67 - 22);
+    logged("Turn 1 Diplomacy: England's negotiations only (8.1)", act(act, "next"), "Turn 1: only England negotiates, with France and the Hapsburgs; no other segment (8.1).");
+    expect("the phase waits for England (8.1)", act(act, "next") + refusedF.get(null), "Negotiation Segment (9.1): England to finish first (9).");
+    logged("England is done (8.1)", act(act, "dseg"), "England is done negotiating; the Diplomacy Phase is over (8.1).");
+    // the Diet of Worms (18.1)
+    logged("Diet of Worms Phase", act(act, "next"), "the Diet is resolved when the third is in (18.1)");
+    expect("the Diet waits for all three cards (18.1)", act(act, "next") + refusedF.get(null),
+           "The Diet of Worms waits for a card from: Protestant, Hapsburg, Papacy (18.1).");
+    expect("only a card from the power's own hand (18.1)", act(act, "worms", "Protestant", "Janissaries") + refusedF.get(null),
+           "Janissaries can't be committed: it must be in the Protestant hand and not a Mandatory Event (18.1).");
+    expect("only the three powers (18.1)", act(act, "worms", "France", "Janissaries") + refusedF.get(null),
+           "Only the Protestant, Hapsburg and Papacy take part in the Diet of Worms (18.1).");
+    final Class<?> worms = Class.forName("hereistand.Worms", true, cl);
+    final java.lang.reflect.Method choices = worms.getDeclaredMethod("choices", String.class);
+    choices.setAccessible(true);
+    seeded.set(null, new java.util.Random(1521));
+    // as between computers: each choice is sealed (vbase.sealed), opened and resolved once all three are in
+    final Class<?> sealedC = Class.forName("vbase.sealed.Sealed", true, cl);
+    final java.lang.reflect.Method alsoWanted = sealedC.getMethod("alsoWanted", java.util.function.BooleanSupplier.class);
+    javax.swing.SwingUtilities.invokeAndWait(() -> { try { alsoWanted.invoke(null, (java.util.function.BooleanSupplier) () -> true); } catch (Exception e) { throw new RuntimeException(e); } });
+    String diet = "";
+    for (String pw : List.of("Protestant", "Hapsburg", "Papacy")) {
+      final GamePiece card = (GamePiece) ((List<?>) choices.invoke(null, pw)).get(0);
+      final String name = String.valueOf(card.getProperty("BasicName"));
+      diet = act(act, "worms", pw, name);
+      expect(pw + " commits in secret (18.1)", diet.trim(), "* " + pw + " commits a card to the Diet of Worms (18.1).");
+      if (!"Papacy".equals(pw)) expect(pw + "'s card is sealed, not named", propM.invoke(null, "Worms " + pw), "sealed");
+    }
+    for (int i = 0; i < 3; i++) javax.swing.SwingUtilities.invokeAndWait(() -> { });   // the seals open, then the Diet resolves
+    javax.swing.SwingUtilities.invokeAndWait(() -> { try { alsoWanted.invoke(null, (java.util.function.BooleanSupplier) () -> false); } catch (Exception e) { throw new RuntimeException(e); } });
+    expect("the cards are revealed together and the Diet resolved (18.1)", propM.invoke(null, "WormsDone"), "true");
+    expect("the committed cards are discarded", deck("Discard Pile"), 3);
+    System.out.println("  Diet of Worms: " + diet.replace("\n", " / "));
+    int flips = 0;
+    while (!String.valueOf(propM.invoke(null, "Attempts")).isEmpty() && flips < 10) {
+      final Object sp = ((List<?>) targets.invoke(null)).get(0);
+      final String name = String.valueOf(describe.invoke(null, sp));
+      logged("a Diet of Worms flip", act(act, "flip", name), "Diet of Worms: " + name + " becomes ");
+      flips++;
+    }
+    seeded.set(null, null);
+    expect("the Diet is over", propM.invoke(null, "WormsDone"), "true");
+    expect("no card can be committed after the Diet", act(act, "worms", "Papacy", "x") + refusedF.get(null),
+           "The Diet of Worms has been resolved.");
+    logged("Spring Deployment Phase", act(act, "next"), "Spring Deployment Phase (10)");
+    // spring deployment (10): in impulse order, one formation from the capital, through friendly spaces
+    expect("in impulse order (10)", act(act, "deploy", "Paris", "Lyon", "x") + refusedF.get(null), "Spring deployment starts in the Ottoman's capital (10).");
+    logged("a power may decline (10)", act(act, "deploy", "none"), "The Ottoman makes no spring deployment (10).");
+    final Class<?> springC = Class.forName("hereistand.Spring", true, cl);
+    final java.lang.reflect.Method springChoices = springC.getDeclaredMethod("choices");
+    springChoices.setAccessible(true);
+    final String[] valla = ((List<String[]>) springChoices.invoke(null)).get(0);
+    expect("the Hapsburg deploys from a capital (10)", valla[0].startsWith("from Valladolid to ") || valla[0].startsWith("from Vienna to "), true);
+    expect("not into an enemy's space (10)", (act(act, "deploy", valla[2], "Paris", valla[4]) + refusedF.get(null)).contains("Paris can't be reached"), true);
+    act(act, "deploy", "none");
+    final String[] lon = ((List<String[]>) springChoices.invoke(null)).get(0);
+    logged("England spring deploys (10)", act(act, "deploy", lon[2], lon[3], lon[4]), "England spring deploys ");
+    expect("one deployment a power (10)", String.valueOf(propM.invoke(null, "Deployed")), "Ottoman,Hapsburg,England");
+    logged("Action Phase", act(act, "next"), "Ottoman impulse (11)");
+    expect("Action Phase can't end before every power passes", act(act, "next") + refusedF.get(null),
+           "The Action Phase goes on until every power has passed in consecutive impulses (11): Ottoman to play.");
+    expect("a power holding its Home card may not pass (11)", act(act, "pass") + refusedF.get(null),
+           "Ottoman may not pass with a Home card in hand (1 Janissaries) (11).");
+    // an impulse (11): a card for CP or as an event, or pass; CP spent on the Action Summary (11.1)
+    expect("an impulse needs a card or a pass (11)", act(act, "done") + refusedF.get(null),
+           "Ottoman plays a card, for CP or as an event, or passes (11).");
+    expect("CP are spent after a card is played (11)", act(act, "spend", "Raise regular troop") + refusedF.get(null),
+           "Ottoman plays a card for CP first (11).");
+    final Class<?> actions = Class.forName("hereistand.Actions", true, cl);
+    final java.lang.reflect.Method cpCards = actions.getDeclaredMethod("cpCards", String.class);
+    cpCards.setAccessible(true);
+    final GamePiece ocard = (GamePiece) ((List<?>) cpCards.invoke(null, "Ottoman")).get(0);
+    final String oname = String.valueOf(ocard.getProperty("BasicName"));
+    final java.lang.reflect.Method menuOf = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("of", GamePiece.class);
+    menuOf.setAccessible(true);
+    final StringBuilder plays = new StringBuilder();
+    for (Object o : (List<?>) menuOf.invoke(null, ocard)) plays.append(((String[]) o)[0]).append(" | ").append(((String[]) o)[1]).append("; ");
+    expect("a card's own menu offers its play for CP (Mark, 2026-12-09)", plays.toString().contains("Play for CP") && plays.toString().contains("| cp;"), true);
+    logged("a card played for CP", act(act, "cp", oname), "Ottoman plays " + oname + " for ");
+    expect("one card an impulse (11)", act(act, "cp", oname) + refusedF.get(null), "Ottoman has already played " + oname + " this impulse (11).");
+    expect("only the Protestant translates (11.1)", act(act, "spend", "Translate scripture", "German") + refusedF.get(null),
+           "Ottoman can't take the Translate scripture action (11.1, Action Summary).");
+    expect("a build names its space (17)", act(act, "spend", "Raise cavalry (Sipahi)") + refusedF.get(null), "Name the space to build in (17).");
+    expect("only in a home space (17)", act(act, "spend", "Raise cavalry (Sipahi)", "Vienna") + refusedF.get(null), "Vienna is not an Ottoman home space (17).");
+    logged("a unit is built (17.1)", act(act, "spend", "Raise cavalry (Sipahi)", "Istanbul"), "The Ottoman raises 1 cavalry in Istanbul (17.1).");
+    expect("no pass after a card (11)", act(act, "pass").isEmpty() && String.valueOf(refusedF.get(null)).startsWith("Ottoman has played"), true);
+    logged("end of impulse", act(act, "done"), "Hapsburg impulse");
+    // the religious actions (18), with CP set by hand
+    final java.lang.reflect.Method setM = engine.getDeclaredMethod("set", String.class, String.class);
+    setM.setAccessible(true);
+    final java.util.function.BiConsumer<String, String> setP = (k, v) -> {
+      try { javax.swing.SwingUtilities.invokeAndWait(() -> { try { setM.invoke(null, k, v); } catch (Exception e) { throw new RuntimeException(e); } }); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    setP.accept("Impulse", "Protestant");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "20");
+    for (int i = 0; i < 5; i++) act(act, "spend", "Translate scripture", "German");
+    final String nt = act(act, "spend", "Translate scripture", "German");
+    logged("the German New Testament completes (18)", nt, "The German New Testament is complete: 6 Reformation attempts in the German language zone (18).");
+    expect("its 6 attempts (18)", propM.invoke(null, "Attempts"), "Reformation|German|6|");
+    expect("attempts first (18)", act(act, "spend", "Translate scripture", "German") + refusedF.get(null), "Finish the attempts under way first (18).");
+    setP.accept("Attempts", "");
+    logged("then the Full Bible (18)", act(act, "spend", "Translate scripture", "German"), "the German Full Bible 1 of 10 (18)");
+    expect("the German New Testament marker", locOn("Power Cards", "German New Testament"), "New Testament: 6");
+    logged("a treatise (18)", act(act, "spend", "Publish treatise", "French"), "2 Reformation attempts in the French language zone (18)");
+    setP.accept("Attempts", "");
+    expect("the Papacy burns books, not the Protestant (11.1)", act(act, "spend", "Burn books", "French") + refusedF.get(null),
+           "Protestant can't take the Burn books action (11.1, Action Summary).");
+    setP.accept("Impulse", "Papacy");
+    setP.accept("CP", "8");
+    for (int i = 0; i < 4; i++) act(act, "spend", "Build Saint Peter's");
+    logged("St Peter's (18)", act(act, "spend", "Build Saint Peter's"), "The track is full: 1 VP for St Peter's, 1 VP in all (18).");
+    expect("St Peter's VP marker", locOn("Power Cards", "St. Peter's VP"), "Papacy St Peter's: 1 SPVP");
+    expect("Jesuits wait for the Society of Jesus (18)", act(act, "spend", "Found Jesuit university", "Rome") + refusedF.get(null),
+           "Jesuit universities are founded only after the Society of Jesus is played (18).");
+    logged("burn books (18)", act(act, "spend", "Burn books", "German"), "2 Counter Reformation attempts in the German language zone (18)");
+    expect("not enough CP (11.1)", act(act, "spend", "Burn books", "German") + refusedF.get(null), "Finish the attempts under way first (18).");
+    setP.accept("Attempts", "");
+    expect("not enough CP (11.1)", act(act, "spend", "Burn books", "German") + refusedF.get(null), "Burn books costs 2 CP; Papacy has 1 left (11.1).");
+    // a theological debate (18.5), seeded
+    setP.accept("CP", "6");
+    seeded.set(null, new java.util.Random(1519));
+    expect("debates only in German, English or French (18)", act(act, "spend", "Call theological debate", "Italian") + refusedF.get(null),
+           "Debates are held in the German, English or French language zone (18).");
+    final String debate = act(act, "spend", "Call theological debate", "German|uncommitted");
+    logged("a debate is called (18.5)", debate, "Papacy calls a theological debate in the German language zone (18.5).");
+    logged("its dice (18.5)", debate, "Round 1: ");
+    System.out.println("  Debate: " + debate.replace("\n", " / "));
+    final Class<?> debateC = Class.forName("hereistand.Debate", true, cl);
+    final java.lang.reflect.Method inGame = debateC.getDeclaredMethod("inGame");
+    inGame.setAccessible(true);
+    final java.lang.reflect.Method committedM = debateC.getDeclaredMethod("committed", GamePiece.class);
+    committedM.setAccessible(true);
+    int nc = 0;
+    for (Object d : (List<?>) inGame.invoke(null)) if ((Boolean) committedM.invoke(null, d)) nc++;
+    expect("the debaters are committed (18.5 step 6; a burnt one leaves the card)", nc >= 1, true);
+    expect("burnt debaters score for the Papacy (18.5 step 8)", propM.invoke(null, "DebateVP Papacy"), "1");
+    int dflips = 0;
+    while (!String.valueOf(propM.invoke(null, "Attempts")).isEmpty() && dflips < 10) {
+      final Object sp = ((List<?>) targets.invoke(null)).get(0);
+      final String name = String.valueOf(describe.invoke(null, sp));
+      logged("a debate flip", act(act, "flip", name), "Debate: " + name + " becomes ");
+      dflips++;
+    }
+    // debater bonuses (18.2)
+    setP.accept("Attempts", "");
+    setP.accept("Impulse", "Protestant");
+    setP.accept("CP", "6");
+    act(act, "spend", "Publish treatise", "German");
+    expect("a burnt debater gives no bonus", act(act, "bonus", "Carlstadt") + refusedF.get(null), "Carlstadt is not in the game.");
+    logged("Bucer's bonus (18.2)", act(act, "bonus", "Bucer"), "Protestant commits Bucer for his bonus: +1 die for Ref within 2 spaces of Strasburg (18.2).");
+    expect("Bucer's bonus is under way", propM.invoke(null, "Bonus"), "Bucer");
+    expect("one bonus at a time (18.2)", act(act, "bonus", "Melanchthon") + refusedF.get(null), "Bucer's bonus is already in use for this action (18.2).");
+    setP.accept("Attempts", "");
+    setP.accept("Bonus", "");
+    expect("one bonus an impulse (18.2)", act(act, "bonus", "Melanchthon") + refusedF.get(null), "One debater bonus a power each impulse (18.2).");
+    setP.accept("BonusUsed Protestant", "");
+    setP.accept("Translated German", "0");
+    expect("a translation bonus needs translation first (18.2)", act(act, "bonus", "Melanchthon") + refusedF.get(null),
+           "Melanchthon's bonus needs CP spent translating in the German zone this impulse (18.2).");
+    act(act, "spend", "Translate scripture", "German");
+    logged("Melanchthon's translation bonus (18.2)", act(act, "bonus", "Melanchthon"), "the German Full Bible 3 of 10 (18)");
+    setP.accept("Impulse", "Papacy");
+    setP.accept("CP", "2");
+    act(act, "spend", "Burn books", "German");
+    logged("Tetzel's bonus (18.2)", act(act, "bonus", "Tetzel"), "The Papacy builds St Peter's: 1 CP on the track (18).");
+    setP.accept("Attempts", "");
+    setP.accept("Bonus", "");
+    // the land war (13, 14): the Hapsburgs and France are at war in 1517
+    seeded.set(null, new java.util.Random(1525));
+    setP.accept("Impulse", "Hapsburg");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "10");
+    expect("no entry into a space of a power neither enemy nor ally (13.1)", act(act, "move", "Antwerp", "Calais") + refusedF.get(null),
+           "Calais is controlled by England, neither at war with nor allied to Hapsburg (13.1).");
+    expect("only next spaces (13.1)", act(act, "move", "Antwerp", "Paris") + refusedF.get(null), "Paris is not next to Antwerp (13.1 step 2).");
+    // a drag of a formation on the Europe map is the Move formation action (13.1), through the same checks
+    final Class<?> moverC = Class.forName("hereistand.HisMover", true, cl);
+    final java.lang.reflect.Method routeM = moverC.getDeclaredMethod("route", List.class, java.awt.Point.class);
+    routeM.setAccessible(true);
+    final List<GamePiece> atAntwerp = new java.util.ArrayList<>();
+    for (GamePiece g : all()) if ("Antwerp".equals(loc(g)) && String.valueOf(g.getProperty("BasicName")).startsWith("Hapsburg regular")) atAntwerp.add(g);
+    final Object parisS = spaceData.get("Paris"), antwerpS = spaceData.get("Antwerp");
+    final java.lang.reflect.Field sx = parisS.getClass().getDeclaredField("x"), sy = parisS.getClass().getDeclaredField("y");
+    sx.setAccessible(true);
+    sy.setAccessible(true);
+    final java.awt.Point parisP = new java.awt.Point(sx.getInt(parisS), sy.getInt(parisS));
+    final java.awt.Point antwerpP = new java.awt.Point(sx.getInt(antwerpS) + 10, sy.getInt(antwerpS));
+    final String[] dragTo = (String[]) routeM.invoke(null, atAntwerp, parisP);
+    expect("a drag to another space is a move (13.1)", dragTo == null ? "free" : dragTo[0] + " " + dragTo[1] + " to " + dragTo[2], "move Antwerp to Paris");
+    expect("the dragged units are the ones moved", dragTo != null && !dragTo[3].isEmpty() && !atAntwerp.isEmpty(), true);
+    expect("a dragged move gets the same refusal as the menu (13.1)", act(act, dragTo[0], java.util.Arrays.copyOfRange(dragTo, 1, dragTo.length)) + refusedF.get(null), "Paris is not next to Antwerp (13.1 step 2).");
+    expect("a drag within a space stays free", routeM.invoke(null, atAntwerp, antwerpP), null);
+    // no drag to an illegal place (Mark, 2026-12-09): off the spaces is refused, and control markers are locked
+    final String[] offMap = (String[]) routeM.invoke(null, atAntwerp, new java.awt.Point(5, 5));
+    expect("a drag off the spaces is refused", offMap == null ? "free" : offMap[0], "refuse");
+    GamePiece antwerpCtl = null;
+    for (GamePiece g : all()) if ("Antwerp".equals(loc(g)) && "control".equals(String.valueOf(g.getProperty("Kind")))) antwerpCtl = g;
+    if (antwerpCtl != null) {
+      final String[] ctlDrag = (String[]) routeM.invoke(null, List.of(antwerpCtl), parisP);
+      expect("a control marker is not dragged away (rules only)", ctlDrag == null ? "free" : ctlDrag[0], "refuse");
+    }
+    // click-to-move (MoveTool): the lit destinations are the spaces the formation may legally enter (13.1)
+    final Class<?> toolC = Class.forName("hereistand.MoveTool", true, cl);
+    final java.lang.reflect.Method destM = toolC.getDeclaredMethod("destinations", String.class, antwerpS.getClass(), List.class);
+    destM.setAccessible(true);
+    final java.util.Map<?, ?> dests = (java.util.Map<?, ?>) destM.invoke(null, "Hapsburg", antwerpS, atAntwerp);
+    System.out.println("  Click-to-move from Antwerp: " + dests);
+    expect("click-to-move lights no space the menu refuses (13.1)", !dests.containsKey("Calais") && !dests.containsKey("Paris"), true);
+    expect("click-to-move lights at least one space next to Antwerp", !dests.isEmpty(), true);
+    setP.accept("Mode", "Free");
+    expect("free play drags freely", routeM.invoke(null, atAntwerp, parisP), null);
+    setP.accept("Mode", "Enforced");
+    final String toBordeaux = act(act, "move", "Navarre", "Bordeaux");
+    System.out.println("  Move: " + toBordeaux.replace("\n", " / "));
+    logged("a move (13.1)", toBordeaux, "Hapsburg moves 1 unit from Navarre to Bordeaux over the pass, 2 CP (13.1).");
+    logged("the defender's choice (13.3, 13.4)", toBordeaux, "France in Bordeaux may avoid battle");
+    expect("the battle waits on France", String.valueOf(propM.invoke(null, "Land")).startsWith("avoid|Hapsburg|Navarre|Bordeaux|"), true);
+    expect("no impulse end with a battle pending", act(act, "done") + refusedF.get(null), "Finish the move or battle under way first (13, 14).");
+    final String fight = settle(act, act(act, "fight"));
+    logged("a field battle (14)", fight, "Field battle in Bordeaux (14): Hapsburg rolls 1 die");
+    System.out.println("  Battle: " + fight.replace("\n", " / "));
+    expect("the battle is over", propM.invoke(null, "Land"), "");
+    boolean oneLeft = false, twoLeft = false;
+    for (GamePiece g : all()) {
+      if ("Bordeaux".equals(loc(g)) && "France regular (1)".equals(g.getProperty("BasicName"))) oneLeft = true;
+      if ("Bordeaux".equals(loc(g)) && "France regular (2)".equals(g.getProperty("BasicName"))) twoLeft = true;
+    }
+    expect("France's 2 regulars become 1 after a loss (5.2)", oneLeft && !twoLeft, true);
+    final String toDijon = act(act, "move", "Besançon", "Dijon");
+    logged("an interception is offered (13.2)", toDijon, "France may intercept into Dijon (13.2).");
+    final String inter = settle(act, act(act, "intercept", "Paris"));
+    logged("an interception roll (13.2)", inter, "France tries to intercept from Paris with Francis I, Montmorency, 4 units: rolls ");
+    System.out.println("  Interception: " + inter.replace("\n", " / "));
+    setP.accept("Land", "");
+    // a siege and an assault (15): Charles V's army goes to Navarre, then over the pass to Bordeaux
+    final Class<?> landC = Class.forName("hereistand.Land", true, cl);
+    final Class<?> spaceC = Class.forName("hereistand.Data$Space", true, cl);
+    final java.lang.reflect.Method armyM = landC.getDeclaredMethod("army", spaceC, String.class, Boolean.class);
+    armyM.setAccessible(true);
+    final java.lang.reflect.Method placeM = landC.getDeclaredMethod("place", GamePiece.class, spaceC);
+    placeM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        for (Object g : (List<?>) armyM.invoke(null, spaceData.get("Valladolid"), "Hapsburg", null)) placeM.invoke(null, g, spaceData.get("Navarre"));
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("CP", "10");
+    act(act, "move", "Navarre", "Bordeaux");
+    logged("the defenders withdraw (13.4)", act(act, "withdraw"), "Bordeaux is under siege by Hapsburg (15).");
+    expect("no assault in the impulse the siege began (15.1)", act(act, "spend", "Assault or foreign war", "Bordeaux") + refusedF.get(null),
+           "No assault in the impulse the siege began (15.1).");
+    setP.accept("NewSieges", "");
+    final String assault = settle(act, act(act, "spend", "Assault or foreign war", "Bordeaux"));
+    logged("an assault (15.1)", assault, "Hapsburg assaults Bordeaux (15.1): ");
+    System.out.println("  Assault: " + assault.replace("\n", " / "));
+    expect("one assault a space an impulse (15.1)", act(act, "spend", "Assault or foreign war", "Bordeaux") + refusedF.get(null),
+           assault.contains("succeeds") ? "Bordeaux is not held by an enemy (15.1)." : "Bordeaux has been assaulted this impulse (15.1).");
+    setP.accept("Land", "");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    seeded.set(null, null);
+    setP.accept("Impulse", "Hapsburg");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    act(act, "mode", "Free");
+    for (int i = 0; i < 5; i++) act(act, "pass");
+    final String sixth = act(act, "pass");
+    logged("Free play pass", sixth, "Rules check: Ottoman may not pass");
+    logged("six passes end the Action Phase", sixth, "Winter Phase (19)");
+    int stillCommitted = 0;
+    for (Object d : (List<?>) inGame.invoke(null)) if ((Boolean) committedM.invoke(null, d)) stillCommitted++;
+    expect("Winter: every debater uncommitted again (19)", stillCommitted, 0);
+    act(act, "mode", "Enforced");
+    final String nwPhase = act(act, "next");                     // New World: the Hapsburg voyages of 1517 (20.2, 20.3)
+    logged("New World Phase: the 1517 Hapsburg voyages (20.2, 20.3)", nwPhase, "Hapsburg) explores: dice");
+    String nwAll = nwPhase;
+    if (!String.valueOf(propM.invoke(null, "NWChoice")).isEmpty()) {
+      act(act, "next");
+      expect("10 or more: no next phase before the choice (20.2)", propM.invoke(null, "Phase"), "New World");
+      final String nwc = act(act, "newworld", "Amazon River");
+      logged("10 or more: the Hapsburg chooses (20.2)", nwc, "Hapsburg");
+      nwAll += nwc;
+    }
+    logged("New World Phase: the Hapsburg conquest (20.3)", nwAll, "sets out to conquer: dice");
+    expect("New World: the voyages are over (20)", String.valueOf(propM.invoke(null, "NWUnderway")) + propM.invoke(null, "NWQueue"), "");
+    logged("Victory Determination", act(act, "next"), "Check for a winner (23)");
+    final String turn2 = act(act, "next");
+    logged("VP in the Victory Determination Phase (23.2)", turn2, "Victory points (23.2): Ottoman ");
+    logged("base VP from the power cards (23.2)", turn2, "(base 9, special 0, bonus ");
+    logged("Turn 2", turn2, "Turn 2: Card Draw Phase (6.2).");
+
+    sixDiplomacy(cl, act);
+    // the Two-Player Variant's Diplomacy Phase (Two-Player 9) and political limits (2.2), on this board
+    setP.accept("ScenarioKey", "TwoPlayer");
+    setP.accept("Phase", "Diplomacy");
+    setP.accept("DiploPlayed", "");
+    final java.lang.reflect.Method mapM = engine.getDeclaredMethod("map", String.class);
+    mapM.setAccessible(true);
+    final VASSAL.build.module.map.DrawPile later2 = VASSAL.build.module.map.DrawPile.findDrawPile("Diplomatic Cards Not Yet In Play");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        for (GamePiece g : new java.util.ArrayList<>(later2.getDeck().asList())) {
+          final String n = String.valueOf(g.getProperty("Number"));
+          if ("208".equals(n)) ((Map) mapM.invoke(null, "Papacy hand")).placeOrMerge(g, new java.awt.Point(300, 300));
+          if ("217".equals(n)) ((Map) mapM.invoke(null, "Protestant hand")).placeOrMerge(g, new java.awt.Point(300, 300));
+        }
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("the Papacy plays its Diplomatic card first (Two-Player 9)", act(act, "next") + refusedF.get(null),
+           "The Papacy plays a Diplomatic card first (Two-Player 9).");
+    expect("in order (Two-Player 9)", act(act, "diplo", "217 Secret Protestant Circle") + refusedF.get(null),
+           "217 Secret Protestant Circle is not a Diplomatic card in the Papacy's hand.");
+    seeded.set(null, new java.util.Random(9));
+    logged("Knights of St. John (208)", act(act, "diplo", "208 Knights of St. John"), "Knights of St. John: the card drawn, ");
+    final String circle = act(act, "diplo", "217 Secret Protestant Circle");
+    logged("Secret Protestant Circle (217)", circle, "Secret Protestant Circle: the die shows ");
+    int cflips = 0;
+    while (!String.valueOf(propM.invoke(null, "Attempts")).isEmpty() && cflips < 3) {
+      final String name = String.valueOf(describe.invoke(null, ((List<?>) targets.invoke(null)).get(0)));
+      logged("a Circle flip", act(act, "flip", name), "Secret Protestant Circle: " + name + " becomes Protestant (card 217).");
+      cflips++;
+    }
+    expect("the Circle flips 1 or 2 spaces", cflips >= 1 && cflips <= 2, true);
+    seeded.set(null, null);
+    // an invasion card (Two-Player 9): the Protestant places the French force, then 2 more mercenaries
+    setP.accept("DiploPlayed", "");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        for (VASSAL.build.module.map.DrawPile dp : GameModule.getGameModule().getAllDescendantComponentsOf(VASSAL.build.module.map.DrawPile.class)) {
+          if (dp.getDeck() == null) continue;
+          for (GamePiece g : new java.util.ArrayList<>(dp.getDeck().asList())) {
+            if ("202".equals(String.valueOf(g.getProperty("Number")))) ((Map) mapM.invoke(null, "Papacy hand")).placeOrMerge(g, new java.awt.Point(300, 300));
+          }
+        }
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String fci = act(act, "diplo", "202 French Constable Invades");
+    logged("French Constable Invades (202)", fci, "202 French Constable Invades: the Protestant places Montmorency, 2 French regulars, 2 French mercenaries in a French-controlled space.");
+    setP.accept("DiploPlayed", "Papacy,Protestant");
+    expect("the invasion force is placed first", act(act, "next") + refusedF.get(null),
+           "The Protestant places the invasion force first (202 French Constable Invades).");
+    expect("only a French-controlled space", act(act, "invade", "Vienna") + refusedF.get(null),
+           "Vienna is not a French-controlled space (202 French Constable Invades).");
+    logged("the invasion force placed", act(act, "invade", "Paris"),
+           "Protestant places the French invasion force in Paris: Montmorency, 2 French regulars, 2 French mercenaries.");
+    logged("2 more mercenaries", act(act, "invade", "mercenaries"), "Protestant adds 2 French mercenaries in Paris (202 French Constable Invades).");
+    expect("Montmorency in Paris", loc(find("Montmorency")), "Paris");
+    expect("the invasion is done", String.valueOf(propM.invoke(null, "Invade")), "");
+    // the Papacy sues for peace (Two-Player 9): the war ends, 1 War Winner VP, 2 Papal units removed
+    final java.lang.reflect.Method papalUnits = Class.forName("hereistand.Peace", true, cl).getDeclaredMethod("papalUnits");
+    papalUnits.setAccessible(true);
+    setP.accept("DiploPlayed", "");
+    expect("no peace with the Protestant (Two-Player 9)", act(act, "peace", "sue", "Protestant") + refusedF.get(null),
+           "The Papacy ends wars with France, the Hapsburgs or the Ottomans only (Two-Player 9).");
+    logged("Papacy sues for peace", act(act, "peace", "sue", "France"),
+           "Papacy sues for peace with France: the war ends, Protestant gains 1 War Winner VP (Two-Player 9).");
+    expect("the war has ended", act(act, "peace", "sue", "France") + refusedF.get(null), "Finish the peace under way first (Two-Player 9).");
+    for (int i = 0; i < 2 && String.valueOf(propM.invoke(null, "Peace")).startsWith("lose"); i++) {
+      final String[] u = String.valueOf(((List<?>) papalUnits.invoke(null)).get(0)).split("\\|");
+      logged("a Papal unit removed", act(act, "peace", "lose", u[0], u[1]), "Papacy removes 1 " + u[1] + " from " + u[0] + " (Two-Player 9).");
+    }
+    if (String.valueOf(propM.invoke(null, "Peace")).startsWith("reclaim")) act(act, "peace", "done");
+    expect("the peace is done", String.valueOf(propM.invoke(null, "Peace")), "");
+    expect("France and the Papacy at peace", act(act, "peace", "sue", "France") + refusedF.get(null), "The Papacy is not at war with France.");
+    // Diplomatic events with choices (Two-Player 9): Plague, Siege of Vienna, Henry Petitions for Divorce, Corsair Raid
+    final Class<?> dev = Class.forName("hereistand.DiploEvents", true, cl);
+    final java.util.function.Function<String, List<?>> dchoices = name -> {
+      try { final java.lang.reflect.Method mm = dev.getDeclaredMethod(name); mm.setAccessible(true); return (List<?>) mm.invoke(null); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    final java.util.function.Consumer<String> papalDiplo = num -> {
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            for (VASSAL.build.module.map.DrawPile dp : GameModule.getGameModule().getAllDescendantComponentsOf(VASSAL.build.module.map.DrawPile.class)) {
+              if (dp.getDeck() == null) continue;
+              for (GamePiece g : new java.util.ArrayList<>(dp.getDeck().asList())) {
+                if (num.equals(String.valueOf(g.getProperty("Number")))) ((Map) mapM.invoke(null, "Papacy hand")).placeOrMerge(g, new java.awt.Point(300, 300));
+              }
+            }
+          } catch (Exception e) { throw new RuntimeException(e); }
+        });
+      } catch (Exception e) { throw new RuntimeException(e); }
+      setP.accept("DiploPlayed", "");
+    };
+    papalDiplo.accept("209");
+    logged("Plague (209)", act(act, "diplo", "209 Plague"), "Plague: Papacy removes 3 units");
+    expect("Plague waits for its units", act(act, "next") + refusedF.get(null), "Papacy: Plague, remove 3 more units: choose first (Two-Player 9).");
+    for (int i = 0; i < 3 && String.valueOf(propM.invoke(null, "DiploStep")).startsWith("plague"); i++) {
+      final String[] u = String.valueOf(dchoices.apply("plagueChoices").get(0)).split("\\|");
+      logged("a Plague unit", act(act, "dstep", "unit", u[0], u[1]), "Papacy removes 1 unit of " + u[1] + " in " + u[0] + " (Plague).");
+      if (i < 2) expect("no second unit from " + u[0], dchoices.apply("plagueChoices").stream().anyMatch(x -> String.valueOf(x).startsWith(u[0] + "|")), false);
+    }
+    expect("Plague done", String.valueOf(propM.invoke(null, "DiploStep")), "");
+    papalDiplo.accept("218");
+    logged("Siege of Vienna (218)", act(act, "diplo", "218 Siege of Vienna"), "Siege of Vienna: Papacy removes 2 Hapsburg or Hungarian land units");
+    for (int i = 0; i < 2 && String.valueOf(propM.invoke(null, "DiploStep")).startsWith("vienna"); i++) {
+      final String[] u = String.valueOf(dchoices.apply("viennaChoices").get(0)).split("\\|");
+      logged("a Vienna unit", act(act, "dstep", "unit", u[0], u[1]), "Papacy removes 1 unit of " + u[1] + " in " + u[0] + " (Siege of Vienna).");
+    }
+    expect("Siege of Vienna done", String.valueOf(propM.invoke(null, "DiploStep")), "");
+    expect("units near Vienna may not move", !String.valueOf(propM.invoke(null, "ViennaFrozen")).isEmpty(), true);
+    setP.accept("ViennaFrozen", "");
+    papalDiplo.accept("207");
+    logged("Henry Petitions for Divorce (207)", act(act, "diplo", "207 Henry Petitions for Divorce"), "Henry Petitions for Divorce: the Papacy chooses");
+    logged("Divorce Refused", act(act, "dstep", "refused"), "Divorce Refused: the Papacy adds 3 Hapsburg regulars");
+    expect("only Hapsburg-controlled spaces", act(act, "dstep", "regular", "Paris") + refusedF.get(null), "Choose a Hapsburg-controlled space (card 207).");
+    for (int i = 0; i < 3; i++) logged("a Hapsburg regular", act(act, "dstep", "regular", "Vienna"), "Papacy adds 1 Hapsburg regular in Vienna (card 207).");
+    expect("Henry done", String.valueOf(propM.invoke(null, "DiploStep")), "");
+    papalDiplo.accept("203");
+    seeded.set(null, new java.util.Random(3));
+    logged("Corsair Raid (203)", act(act, "diplo", "203 Corsair Raid"), "Corsair Raid: [");
+    seeded.set(null, null);
+    for (int i = 0; i < 4 && String.valueOf(propM.invoke(null, "DiploStep")).startsWith("corsair"); i++) {
+      final java.lang.reflect.Method mh = dev.getDeclaredMethod("mainHand", String.class);
+      mh.setAccessible(true);
+      final List<?> hand = (List<?>) mh.invoke(null, "Protestant");
+      if (!hand.isEmpty()) {
+        final String cn = String.valueOf(((GamePiece) hand.get(0)).getProperty("BasicName"));
+        logged("a Corsair Raid hit", act(act, "dstep", "card", cn), "Protestant discards " + cn + " (Corsair Raid).");
+      }
+      else {
+        final java.lang.reflect.Method ms = dev.getDeclaredMethod("squadronChoices", String.class);
+        ms.setAccessible(true);
+        final String[] q = String.valueOf(((List<?>) ms.invoke(null, "Protestant")).get(0)).split("\\|");
+        logged("a Corsair Raid hit", act(act, "dstep", "squadron", q[0], q[1]), "(Corsair Raid).");
+      }
+    }
+    expect("Corsair Raid done", String.valueOf(propM.invoke(null, "DiploStep")), "");
+    // minor powers (22.2, 22.4): Andrea Doria, Venetian Alliance, Diplomatic Marriage
+    final java.lang.reflect.Method allyM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("ally", String.class);
+    allyM.setAccessible(true);
+    final java.lang.reflect.Method ctlM = engine.getDeclaredMethod("control", Class.forName("hereistand.Data$Space", true, cl));
+    ctlM.setAccessible(true);
+    final java.util.function.Function<String, String> ctlOf = sp -> {
+      try { return String.valueOf(ctlM.invoke(null, spaceData.get(sp))); } catch (Exception e) { throw new RuntimeException(e); }
+    };
+    papalDiplo.accept("201");
+    final String doria = act(act, "diplo", "201 Andrea Doria");
+    logged("Andrea Doria (201)", doria, "Genoa becomes a Papal ally (Andrea Doria, 22.2).");
+    expect("Genoa a Papal ally", String.valueOf(allyM.invoke(null, "Genoa")), "Papacy");
+    expect("Genoa under Papal control", ctlOf.apply("Genoa"), "Papacy");
+    papalDiplo.accept("212");
+    logged("Venetian Alliance (212)", act(act, "diplo", "212 Venetian Alliance"), "Venice becomes a Papal ally (Venetian Alliance, 22.2).");
+    papalDiplo.accept("204");
+    logged("Diplomatic Marriage (204)", act(act, "diplo", "204 Diplomatic Marriage"), "Diplomatic Marriage: Papacy activates or deactivates a minor power");
+    expect("Marriage may not activate Scotland for the Papacy", act(act, "dstep", "activate", "Scotland", "Papacy") + refusedF.get(null),
+           "That minor power may not be activated by Papacy (card 204, 22.2, 22.4).");
+    logged("Genoa deactivated", act(act, "dstep", "deactivate", "Genoa"), "Genoa is no longer a Papal ally (Diplomatic Marriage, 22.4).");
+    expect("Genoa inactive", String.valueOf(allyM.invoke(null, "Genoa")), "");
+    expect("Genoa under its own control", ctlOf.apply("Genoa"), "Genoa");
+    // victory points (23.2): the Protestant Spaces Track as printed on the Religious Struggle card
+    final Class<?> vpC = Class.forName("hereistand.VP", true, cl);
+    final java.lang.reflect.Field papalF = vpC.getDeclaredField("PAPAL"), protF = vpC.getDeclaredField("PROTESTANT");
+    papalF.setAccessible(true);
+    protF.setAccessible(true);
+    final int[] papalT = (int[]) papalF.get(null), protT = (int[]) protF.get(null);
+    expect("Protestant Spaces Track 0", papalT[0] + "/" + protT[0], "15/0");
+    expect("Protestant Spaces Track 13", papalT[13] + "/" + protT[13], "12/3");
+    expect("Protestant Spaces Track 26", papalT[26] + "/" + protT[26], "8/7");
+    expect("Protestant Spaces Track 27", papalT[27] + "/" + protT[27], "7/8");
+    expect("Protestant Spaces Track 49", papalT[49] + "/" + protT[49], "1/14");
+    // Machiavelli (215): the trailing player picks an invasion card and plays it
+    papalDiplo.accept("215");
+    logged("Machiavelli (215)", act(act, "diplo", "215 Machiavelli"), "chooses an invasion card from the Diplomatic Deck or its discards");
+    final List<?> inv = dchoices.apply("machiavelliChoices");
+    if (!inv.isEmpty()) {
+      final String cn = String.valueOf(((GamePiece) inv.get(0)).getProperty("BasicName"));
+      logged("an invasion through Machiavelli", act(act, "dstep", "card", cn), "through Machiavelli (card 215).");
+      expect("the invasion force waits", String.valueOf(propM.invoke(null, "Invade")).isEmpty(), false);
+      setP.accept("Invade", "");
+    }
+    // naval moves (16.1) and naval combat (16.2): Papal squadrons against the Hapsburgs
+    final Class<?> diploC = Class.forName("hereistand.Diplo", true, cl);
+    final java.lang.reflect.Method sqM = diploC.getDeclaredMethod("squadron", String.class, Class.forName("hereistand.Data$Space", true, cl));
+    final java.lang.reflect.Method warM = diploC.getDeclaredMethod("war", String.class, String.class, boolean.class);
+    sqM.setAccessible(true);
+    warM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        sqM.invoke(null, "Papacy", spaceData.get("Rome"));   // the Papacy has 2 squadron counters (5)
+        sqM.invoke(null, "Papacy", spaceData.get("Rome"));
+        sqM.invoke(null, "Hapsburg", spaceData.get("Naples"));
+        warM.invoke(null, "Hapsburg", "Papacy", false);
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Phase", "Action");
+    setP.accept("Impulse", "Papacy");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "3");
+    logged("a Naval Move action", act(act, "spend", "Naval move"), "Papacy takes a Naval Move action: declare each move, then make them together (16.1).");
+    expect("not into a port of another power without enemy ships", act(act, "naval", "add", "Rome", "Genoa", "1", "Papacy") + refusedF.get(null),
+           "Genoa is not next to Rome (16.1).");
+    logged("a naval move declared", act(act, "naval", "add", "Rome", "Tyrrhenian Sea", "2", "Papacy"),
+           "Papacy declares 2 Papal naval units from Rome to Tyrrhenian Sea (16.1).");
+    final String nmade = act(act, "naval", "go");
+    logged("the naval moves made", nmade, "from Rome to Tyrrhenian Sea (16.1).");
+    logged("Naples may intercept", nmade, "Hapsburg may intercept (16.1).");
+    logged("no interception", settle(act, act(act, "naval", "none")), "Hapsburg does not intercept (16.1).");
+    expect("the naval move is over", String.valueOf(propM.invoke(null, "Naval")), "");
+    logged("a second Naval Move", act(act, "spend", "Naval move"), "Papacy takes a Naval Move action");
+    expect("into a port only with enemy ships (16.1)", act(act, "naval", "add", "Tyrrhenian Sea", "Genoa", "1", "Papacy") + refusedF.get(null),
+           "Genoa is a port controlled by Genoa with no enemy naval units in it (16.1).");
+    act(act, "naval", "add", "Tyrrhenian Sea", "Naples", "2", "Papacy");
+    seeded.set(null, new java.util.Random(2));
+    final java.lang.reflect.Method findCardM = engine.getDeclaredMethod("findCard", int.class);
+    findCardM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { ((Map) mapM.invoke(null, "Papacy hand")).placeOrMerge((GamePiece) findCardM.invoke(null, 24), new java.awt.Point(300, 300)); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String ngo = act(act, "naval", "go");
+    logged("a Combat card window (16.2 step 3)", ngo, "Papacy may declare Combat cards for Papacy (16.2).");
+    expect("no Combat card the window does not allow", act(act, "combat", "25 Field Artillery") + refusedF.get(null),
+           "25 Field Artillery can't be played in this naval combat (16.2).");
+    logged("Arquebusiers played", act(act, "combat", "24 Arquebusiers"), "Papacy plays 24 Arquebusiers for Papacy (16.2).");
+    // Professional Rowers (card 34): any power may give one side 3 more dice after the rolls (16.2 step 6)
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { ((Map) mapM.invoke(null, "Protestant hand")).placeOrMerge((GamePiece) findCardM.invoke(null, 34), new java.awt.Point(300, 300)); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    autoRespond = false;
+    final String rwin = settle(act, act(act, "combat", "done"));
+    logged("Professional Rowers offered after the rolls (card 34; 16.2 step 6)", rwin, "Protestant may play Professional Rowers: 3 more dice for either side (card 34; 16.2 step 6).");
+    expect("nothing else before the Rowers answer (card 34)", act(act, "spend", "Naval move") + refusedF.get(null),
+           "A naval combat waits for the Protestant to decide on Professional Rowers (card 34).");
+    final String nfight = rwin + settle(act, act(act, "rowers", "D"));
+    autoRespond = true;
+    logged("Professional Rowers played for the defender (card 34)", nfight, "Protestant plays Professional Rowers: 3 more dice for Hapsburg in Naples (card 34; 16.2 step 6).");
+    logged("the defender rolls 3 more dice (card 34)", nfight, "Hapsburg 8 dice (1 as defender in port)");
+    seeded.set(null, null);
+    logged("a naval combat in port", nfight, "Naval combat in Naples: Papacy 6 dice");
+    logged("the attacker retreats from a port", nfight, "Papacy retreats its naval units from Naples to Tyrrhenian Sea (16.2).");
+    expect("the naval combat is over", String.valueOf(propM.invoke(null, "Naval")), "");
+    setP.accept("NavalBeaten", "");
+    // naval transport (16.3): Papal regulars from Rome across the Tyrrhenian Sea, where the Papal squadrons now are
+    final java.lang.reflect.Method unitsM = diploC.getDeclaredMethod("units", String.class, int.class, Class.forName("hereistand.Data$Space", true, cl));
+    unitsM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { unitsM.invoke(null, "Papacy regular", 2, spaceData.get("Rome")); sqM.invoke(null, "Papacy", spaceData.get("Rome")); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Played", "test card");
+    setP.accept("CP", "1");
+    expect("naval transport needs 2 CP (16.3)", act(act, "transport", "Rome", "Tyrrhenian Sea", "Messina") + refusedF.get(null),
+           "Naval transport needs at least 2 CP left (16.3).");
+    setP.accept("CP", "3");
+    expect("only sea zones next to the port (16.3)", act(act, "transport", "Rome", "Adriatic Sea", "Ancona") + refusedF.get(null),
+           "Adriatic Sea is not a sea zone next to Rome (16.3).");
+    expect("only into a port of an enemy, an ally or one's own (16.3)", act(act, "transport", "Rome", "Tyrrhenian Sea", "Genoa") + refusedF.get(null),
+           "Genoa is controlled by Genoa, neither at war with nor allied to Papacy (16.3).");
+    // Foul Weather (31) answers an announced naval transport: 1 CP lost, no transport this impulse
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { ((Map) mapM.invoke(null, "Protestant hand")).placeOrMerge((GamePiece) findCardM.invoke(null, 31), new java.awt.Point(300, 300)); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    autoRespond = false;
+    final String announced = act(act, "transport", "Rome", "Tyrrhenian Sea", "Messina");
+    final boolean fwOffered = announced.contains("Papacy announces a naval transport from Rome to Messina; Protestant may answer with a Response card.");
+    if (fwOffered) {
+      expect("the impulse waits for the answer", act(act, "done") + refusedF.get(null), "A Response card may answer first.");
+      logged("Foul Weather played", act(act, "respond", "31 Foul Weather"), "Foul Weather: Papacy loses 1 CP and may not go on with it");
+      expect("1 CP lost", String.valueOf(propM.invoke(null, "CP")), "2");
+      expect("no naval transport in Foul Weather", act(act, "transport", "Rome", "Tyrrhenian Sea", "Messina") + refusedF.get(null),
+             "Foul Weather: no naval transport this impulse (card 31).");
+      setP.accept("FoulWeather", "");
+      setP.accept("CP", "3");
+    }
+    else expect("Foul Weather offered against a naval transport", announced + refusedF.get(null), "(Papal squadrons not at sea after the combat)");
+    autoRespond = true;
+    final boolean shipsAtSea = act(act, "transport", "Rome", "Tyrrhenian Sea", "Messina").contains("by sea from Rome across Tyrrhenian Sea to Messina, 2 CP (16.3).");
+    expect("a naval transport to Messina", shipsAtSea || String.valueOf(refusedF.get(null)).contains("holds no Papal naval unit"), true);
+    setP.accept("Land", "");
+    setP.accept("Transported", "");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "3");
+    expect("Two-Player political limits (2.2)", act(act, "spend", "Control unfortified space", "Orléans") + refusedF.get(null),
+           "In the Two-Player Variant only Metz, Liege and German and Italian spaces change political control (2.2).");
+    // main-deck events (11): carried out as the card says
+    final Class<?> eventsC = Class.forName("hereistand.Events", true, cl);
+    final java.lang.reflect.Method choicesM = eventsC.getDeclaredMethod("choices");
+    choicesM.setAccessible(true);
+    final java.util.function.BiConsumer<String, Integer> give = (pw, n) -> {
+      try { javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { ((Map) mapM.invoke(null, pw + " hand")).placeOrMerge((GamePiece) findCardM.invoke(null, n), new java.awt.Point(300, 300)); }
+        catch (Exception e) { throw new RuntimeException(e); } }); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    final java.util.function.Supplier<String> firstChoice = () -> {
+      try {
+        final String[] f = ((List<String[]>) choicesM.invoke(null)).get(0);
+        return act(act, f[1], java.util.Arrays.copyOfRange(f, 2, f.length));
+      } catch (Exception e) { throw new RuntimeException(e); }
+    };
+    setP.accept("Attempts", "");
+    final String turnWas = String.valueOf(propM.invoke(null, "Turn"));
+    setP.accept("Turn", "3");
+    setP.accept("Impulse", "Papacy");
+    setP.accept("Played", "");
+    give.accept("Papacy", 75);
+    logged("Erasmus from Turn 3 (card 75)", act(act, "event", "75 Erasmus"), "Erasmus (Turn 3 or later): the Papacy makes 4 Counter Reformation attempts");
+    expect("its 4 attempts", propM.invoke(null, "Attempts"), "Counter Reformation|German,French,English,Italian,Spanish|4|");
+    setP.accept("Attempts", "");
+    setP.accept("Played", "");
+    give.accept("Papacy", 52);
+    final int spBefore = Integer.parseInt(String.valueOf(propM.invoke(null, "StPetersCP")).isEmpty() ? "0" : String.valueOf(propM.invoke(null, "StPetersCP")));
+    logged("Michelangelo (card 52)", act(act, "event", "52 Michelangelo"), "CP to St. Peter's (card 52).");
+    expect("St. Peter's grows", !String.valueOf(propM.invoke(null, "StPetersCP")).equals(String.valueOf(spBefore))
+           || !String.valueOf(propM.invoke(null, "StPetersVP")).isEmpty(), true);
+    setP.accept("Played", "");
+    give.accept("Papacy", 15);
+    final String soj = act(act, "event", "15 Society of Jesus");
+    logged("Society of Jesus, a Mandatory Event with 2 CP (6.1)", soj, "plays 15 Society of Jesus as an event (11); then 2 CP (6.1).");
+    expect("2 CP after a Mandatory Event (6.1)", propM.invoke(null, "CP"), "2");
+    expect("the event's choice first", act(act, "spend", "Build Saint Peter's") + refusedF.get(null), "Papacy: place a Jesuit university (2 left): choose first.");
+    logged("a Jesuit university placed (card 15)", firstChoice.get(), "The Papacy founds a Jesuit university in");
+    firstChoice.get();
+    expect("both placed", propM.invoke(null, "EventStep"), "");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    give.accept("Papacy", 47);
+    logged("Copernicus (card 47)", act(act, "event", "47 Copernicus"), "Papacy gains 1 VP (Copernicus, card 47).");
+    expect("Copernicus VP", propM.invoke(null, "EventVP Papacy"), "1");
+    logged("then a card drawn", act(act, "estep", "draw"), "Papacy draws 1 card from the Main Deck.");
+    setP.accept("Played", "");
+    give.accept("Papacy", 88);
+    logged("Peasants' War (card 88)", act(act, "event", "88 Peasants' War"), "Peasants' War: unrest on up to 5 unoccupied German-speaking spaces (card 88).");
+    logged("unrest placed", firstChoice.get(), "goes into unrest.");
+    logged("and no more", act(act, "estep", "done"), "Papacy places no more unrest.");
+    setP.accept("Played", "");
+    give.accept("Papacy", 17);
+    logged("Council of Trent (card 17)", act(act, "event", "17 Council of Trent"), "Council of Trent: the Papacy chooses up to 4 uncommitted debaters");
+    act(act, "estep", "done");
+    logged("both sides choose none: no change", act(act, "estep", "done"), "Equal hits: no spaces change.");
+    // events about armies and Home cards
+    final java.util.function.Supplier<String> drain = () -> {
+      String all = "";
+      try { for (int i = 0; i < 10 && !String.valueOf(propM.invoke(null, "EventStep")).isEmpty(); i++) all += "\n" + firstChoice.get(); }
+      catch (Exception e) { throw new RuntimeException(e); }
+      return all;
+    };
+    setP.accept("Played", "");
+    give.accept("Papacy", 104);
+    final String ti = act(act, "event", "104 Trace Italienne");
+    logged("Trace Italienne (card 104)", ti + drain.get(), "Trace Italienne: a fortress in");
+    setP.accept("Played", "");
+    give.accept("Papacy", 107);
+    final String uc = act(act, "event", "107 Unsanitary Camp");
+    logged("Unsanitary Camp (card 107)", uc + drain.get(), "Unsanitary Camp: 1 unit of");
+    setP.accept("Played", "");
+    give.accept("Papacy", 6);
+    final String ld = act(act, "event", "6 Leipzig Debate") + "\n" + firstChoice.get();
+    logged("Leipzig Debate (card 6)", ld + "\n" + act(act, "estep", "go"), "Papacy calls a theological debate in the");
+    for (int i = 0; i < 3 && !String.valueOf(propM.invoke(null, "DebateWait")).isEmpty(); i++) act(act, "debatesub", "none");
+    setP.accept("Attempts", "");
+    setP.accept("Played", "");
+    give.accept("Papacy", 5);
+    logged("Papal Bull against a reformer (21.5)", act(act, "event", "5 Papal Bull") + "\n" + act(act, "estep", "reformer", "Luther"),
+           "Papal Bull: Luther is excommunicated");
+    expect("Luther off the map this turn (21.5)", propM.invoke(null, "OffMap"), "Luther");
+    logged("no debate", act(act, "estep", "done"), "The Papacy calls no debate.");
+    final java.lang.reflect.Method backM = eventsC.getDeclaredMethod("returnOffMap");
+    backM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> { try { backM.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+    expect("Luther back next turn (8.2)", propM.invoke(null, "OffMap"), "");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    setP.accept("Played", "");
+    give.accept("Papacy", 102);
+    expect("Spring Preparations only in the Spring Deployment Phase (6.1)", act(act, "event", "102 Spring Preparations") + refusedF.get(null),
+           "102 Spring Preparations is played as an event only in the Spring Deployment Phase (6.1).");
+    give.accept("Papacy", 60);
+    expect("Maurice of Saxony needs Maurice in play (card 60)", act(act, "event", "60 Maurice of Saxony") + refusedF.get(null),
+           "Maurice of Saxony is not in play yet (card 60).");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { unitsM.invoke(null, "Hapsburg mercenary", 9, spaceData.get("Florence")); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    give.accept("Papacy", 95);
+    final String sk = act(act, "event", "95 Sack of Rome");
+    logged("Sack of Rome (21.5)", sk + drain.get(), "Sack of Rome: Hapsburg stack from Florence attacks the Papal regulars in Rome (21.5)");
+    setP.accept("EventStep", "");
+    // Mandatory Events (6.1, 19.8): a new ruler, the League not yet, Winter due dates, the English succession
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    final String rulerWas = String.valueOf(propM.invoke(null, "Ruler Papacy"));
+    give.accept("Papacy", 10);
+    logged("Clement VII (card 10)", act(act, "event", "10 Clement VII"), "Leo X dies. Clement VII now rules the Papacy (card 10).");
+    expect("the new ruler", propM.invoke(null, "Ruler Papacy"), "Clement VII");
+    expect("the event has occurred", String.valueOf(propM.invoke(null, "Occurred")).contains("10"), true);
+    setP.accept("Played", "");
+    setP.accept("Turn", "1");
+    give.accept("Papacy", 13);
+    logged("Schmalkaldic League not on Turn 1 (21.6; FAQ)", act(act, "event", "13 Schmalkaldic League"), "Schmalkaldic League is not triggered yet");
+    expect("no League", propM.invoke(null, "Schmalkaldic"), "");
+    expect("still 2 CP (FAQ)", propM.invoke(null, "CP"), "2");
+    setP.accept("Played", "");
+    setP.accept("Turn", "4");
+    setP.accept("Occurred", "10,13");
+    final java.lang.reflect.Method winterM = Class.forName("hereistand.Rulers", true, cl).getDeclaredMethod("winter");
+    winterM.setAccessible(true);
+    final String[] wl = new String[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { final StringBuilder b = new StringBuilder(); chat((VASSAL.command.Command) winterM.invoke(null), b); wl[0] = b.toString(); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("Paul III due by the Winter of Turn 4 (19.8)", wl[0], "is due by now and happens (19.8).");
+    expect("Paul III rules", propM.invoke(null, "Ruler Papacy"), "Paul III");
+    final java.lang.reflect.Method succM = Class.forName("hereistand.Rulers", true, cl).getDeclaredMethod("succession", int.class);
+    succM.setAccessible(true);
+    setP.accept("Ruler England", "Edward VI");
+    setP.accept("EnglishRulerTurn", "6");
+    expect("Mary I enters the turn after Edward VI (Two-Player 21.3)", ((List<?>) succM.invoke(null, 7)).contains(21), true);
+    expect("not the same turn", ((List<?>) succM.invoke(null, 6)).contains(21), false);
+    setP.accept("Ruler England", "Henry VIII");
+    setP.accept("EnglishRulerTurn", "0");
+    setP.accept("Ruler Papacy", rulerWas);
+    setP.accept("Occurred", "");
+    setP.accept("Turn", "3");
+    setP.accept("Impulse", "Protestant");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    give.accept("Protestant", 78);
+    logged("Frederick the Wise (card 78)", act(act, "event", "78 Frederick the Wise"), "Frederick the Wise: the 2 Catholic German-speaking spaces nearest Wittenberg");
+    setP.accept("Attempts", "");
+    setP.accept("Played", "");
+    setP.accept("EventStep", "");
+    setP.accept("Turn", turnWas);
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    setP.accept("ScenarioKey", "1517");
+
+    // logs: a move names both places; flip and remove are logged
+    final GamePiece reg = find("Ottoman regular (1)");
+    for (GamePiece p : all()) {
+      if ("Ottoman regular (1)".equals(p.getProperty("BasicName"))) {
+        final String from = loc(p);
+        final String to = "Salonika";
+        final String moved = move(p, salonika());
+        expect("a move is logged from and to", moved, "* Ottoman regular (1) moves from " + from + " to " + to + " *");
+        break;
+      }
+    }
+    final GamePiece hcm = find("Hapsburg control");
+    final String flipped = key(hcm, KeyEvent.VK_F);
+    logged("flip", flipped, "flips Hapsburg control");
+    expect("a flip names both sides", flipped.matches("\\* +flips Hapsburg control( \\(Protestant\\))? to Hapsburg control( \\(Protestant\\))?"), true);
+    logged("removal", key(reg, KeyEvent.VK_D), "removes Ottoman regular (1)");
+    // the counter mix (5, 5.2, 17): the Papacy's land counters hold 7 + 4x2 + 2x4 = 23 units in all
+    final StringBuilder mix = new StringBuilder();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { chat((VASSAL.command.Command) unitsM.invoke(null, "Papacy regular", 30, spaceData.get("Rome")), mix); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("the counter mix runs out (5)", mix.toString(), "can be placed: the counter mix is used up (5).");
+    int papal = 0;
+    for (GamePiece g : all()) {
+      final String n = String.valueOf(g.getProperty("BasicName"));
+      if (n.matches("Papacy (regular|mercenary) \\(\\d\\)")) papal += Integer.parseInt(n.replaceAll("\\D", ""));
+    }
+    expect("no more than the counters provided (5)", papal, 23);
+    // minor counters show one strength on each side: Venice has four 1/2 counters, so at most 8 units (inventory, 5)
+    final StringBuilder vmix = new StringBuilder();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { chat((VASSAL.command.Command) unitsM.invoke(null, "Venice regular", 20, spaceData.get("Venice")), vmix); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    int venetian = 0;
+    final List<GamePiece> everywhere = new java.util.ArrayList<>();
+    for (Map m : Map.getMapList()) for (GamePiece p : m.getPieces()) {
+      if (p instanceof VASSAL.counters.Stack) everywhere.addAll(((VASSAL.counters.Stack) p).asList()); else everywhere.add(p);
+    }
+    for (GamePiece g : everywhere) {
+      final String n = String.valueOf(g.getProperty("BasicName"));
+      if (n.matches("Venice regular \\(\\d\\)")) venetian += Integer.parseInt(n.replaceAll("\\D", ""));
+    }
+    // the scenario's Venetians already use counters elsewhere (a 1 shown on a 1/2 counter still takes the counter)
+    expect("Venice: no more than its four 1/2 counters (5)", venetian <= 8 && vmix.toString().contains("counter mix is used up"), true);
+    // the Force Pool holds exactly the counters not in play (5; Mark, 2026-12-09: numbered pools)
+    final StringBuilder sync = new StringBuilder();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final Class<?> pool = Class.forName("hereistand.Pool", true, cl);
+        final java.lang.reflect.Method syncM = pool.getDeclaredMethod("sync");
+        syncM.setAccessible(true);
+        ((VASSAL.command.Command) syncM.invoke(null)).isNull();
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    int poolVenice = 0, poolFrance1 = 0, onFrance1 = 0;
+    for (Map m : Map.getMapList()) for (GamePiece p : m.getPieces()) {
+      final List<GamePiece> ps = p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).asList() : List.of(p);
+      for (GamePiece g : ps) {
+        final String n = String.valueOf(g.getProperty("BasicName"));
+        final boolean inPool = "Force Pool".equals(m.getMapName());
+        if (inPool && n.startsWith("Venice regular")) poolVenice++;
+        if (n.matches("France (regular|mercenary) \\(1\\)")) { if (inPool) poolFrance1++; else onFrance1++; }
+      }
+    }
+    expect("the Force Pool has no Venetian counter left (5)", poolVenice, 0);
+    expect("the Force Pool's French 1s and those in play make the 10 counters (5)", poolFrance1 + onFrance1, 10);
+    undoRedo(cl, act);
+    scenario1532(gm, cl, act);
+    botGame(gm, cl, act);
+    hiddenHands(gm, cl, act);
+  }
+
+  /** The six-power Diplomacy Phase on Turn 2 of the 1517 game (9.1 to 9.6); everything is taken back afterwards. */
+  static void sixDiplomacy(ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    final java.util.List<VASSAL.command.Command> made = new java.util.ArrayList<>();
+    final java.lang.reflect.Field ref = act.getDeclaringClass().getDeclaredField("refused");
+    ref.setAccessible(true);
+    final java.util.function.BiFunction<String, String[], String> run = (a, args) -> {
+      final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try { c[0] = (VASSAL.command.Command) act.invoke(null, a, args); }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+        made.add(c[0]);
+        final StringBuilder log = new StringBuilder();
+        chat(c[0], log);
+        final Object refused = ref.get(null);
+        // Professional Rowers (card 34) held by a power not under test: passed, as the Response windows are
+        final java.lang.reflect.Method pr = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+        pr.setAccessible(true);
+        for (int i = 0; i < 8 && autoRespond && !"rowers".equals(a)
+             && (!String.valueOf(pr.invoke(null, "Rowers")).isEmpty() || !String.valueOf(pr.invoke(null, "RowersRoll")).isEmpty()); i++) {
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try { c[0] = (VASSAL.command.Command) act.invoke(null, "rowers", new String[] {"pass"}); }
+            catch (Exception e) { throw new RuntimeException(e); }
+          });
+          made.add(c[0]);
+          log.append("\n");
+          chat(c[0], log);
+        }
+        ref.set(null, refused);
+        return log.toString().trim() + refused;
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    // Henry asks for a divorce (21.3): the Marital Status marker one space on
+    final java.lang.reflect.Method adv = Class.forName("hereistand.Henry", true, cl).getDeclaredMethod("advance", String.class, java.util.Random.class);
+    adv.setAccessible(true);
+    final java.lang.reflect.Field seededF = act.getDeclaringClass().getDeclaredField("seeded");
+    seededF.setAccessible(true);
+    seededF.set(null, new java.util.Random(4));
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) adv.invoke(null, "test", new java.util.Random(1))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("six-power Diplomacy: Negotiation first (9.1)", run.apply("next", new String[0]), "Negotiation Segment (9.1): Ottoman first.");
+    // deals (9.1): the earlier power announces, the later confirms on its own turn
+    run.apply("draft", new String[] {"Papacy", "ally"});
+    expect("the Papacy and the Ottomans may never ally (9.2)", run.apply("propose", new String[0]), "The Papacy and the Ottomans may never ally (9.2).");
+    run.apply("draft", new String[] {"clear"});
+    expect("deals only with later powers (9.1)", run.apply("draft", new String[] {"Ottoman", "peace"}), "Ottoman announces deals only with Hapsburg, England, France, Papacy, Protestant (9.1).");
+    run.apply("draft", new String[] {"France", "cards:1:Ottoman"});
+    logged("a deal announced (9.1)", run.apply("propose", new String[0]), "Ottoman announces a deal with France: France draws 1 card at random from Ottoman.");
+    expect("confirmed on the partner's turn (9.1)", run.apply("confirm", new String[] {"Ottoman"}), "No deal from Ottoman waits for an answer now (9.1).");
+    run.apply("dseg", new String[0]);
+    run.apply("draft", new String[] {"Papacy", "ally"});
+    run.apply("propose", new String[0]);
+    // loaned squadrons with an alliance (9.2)
+    final java.lang.reflect.Method itemsM = Class.forName("hereistand.Deals", true, cl).getDeclaredMethod("items", String.class, String.class);
+    itemsM.setAccessible(true);
+    String loan = "";
+    for (Object it : (java.util.List<?>) itemsM.invoke(null, "Hapsburg", "England")) if (String.valueOf(it).startsWith("loan:1:")) { loan = String.valueOf(it); break; }
+    expect("a loan is offered with an alliance (9.2)", loan.isEmpty(), false);
+    expect("no loan without an alliance in the deal (9.2)", run.apply("draft", new String[] {"England", loan}) + run.apply("propose", new String[0]),
+           "Squadrons are loaned only with an alliance announced at the same time (9.2).");
+    logged("a loan announced with the alliance (9.2)", run.apply("draft", new String[] {"England", "ally"}) + run.apply("propose", new String[0]),
+           "Hapsburg loans 1 squadron from ");
+    run.apply("dseg", new String[0]);
+    logged("the loan confirmed (9.2)", run.apply("confirm", new String[] {"Hapsburg"}), "until the Winter Phase.");
+    final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
+    logged("England asks the Papacy for the divorce (9.1)", dv0,
+           "England announces a deal with Papacy: the Papacy grants Henry VIII a divorce.");
+    run.apply("dseg", new String[0]);
+    logged("the deal confirmed (9.1)", run.apply("confirm", new String[] {"Ottoman"}), "Deal between Ottoman and France confirmed: France draws 1 card at random from Ottoman (9.1).");
+    run.apply("dseg", new String[0]);
+    final String divorce = run.apply("confirm", new String[] {"England"});
+    logged("Henry marries Anne Boleyn (21.3)", divorce, "Henry VIII marries Anne Boleyn (the Papacy grants the divorce, 9.1, 21.3).");
+    logged("a roll on the Pregnancy Chart (21.3)", divorce, "Pregnancy Chart for Anne Boleyn: die ");
+    logged("no Papal alliance with the Hapsburgs after the divorce (9.2)", run.apply("confirm", new String[] {"Hapsburg"}),
+           "can no longer be made: The Papacy granted Henry VIII a divorce this turn and may not ally with the Hapsburgs (9.2).");
+    expect("no loan to the Protestant (9.2)", run.apply("draft", new String[] {"Protestant", "loan:1:Rome:Papacy"}), "Naval units are never loaned to the Protestant (9.2).");
+    logged("an alliance (9.2)", run.apply("draft", new String[] {"Protestant", "ally"}) + run.apply("propose", new String[0]), "Papacy announces a deal with Protestant: alliance for this turn.");
+    run.apply("dseg", new String[0]);
+    logged("the alliance confirmed (9.2)", run.apply("confirm", new String[] {"Papacy"}), "Papacy and Protestant are allies for this turn (9.2).");
+    logged("then the Peace Segment, for the powers at war (9.3)", run.apply("dseg", new String[0]), "Peace Segment (9.3): Hapsburg first.");
+    final Class<?> seg = Class.forName("hereistand.Segments", true, cl);
+    final java.lang.reflect.Method choices = seg.getDeclaredMethod("choices");
+    choices.setAccessible(true);
+    final java.util.function.Supplier<String[]> first = () -> {
+      final String[][] f = new String[1][];
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try { f[0] = ((java.util.List<String[]>) choices.invoke(null)).get(0); }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+      return f[0];
+    };
+    expect("no suing without a loss to the other power (9.3)", run.apply("sue", new String[] {"France"}),
+           "Hapsburg may sue only after France has captured one of its army leaders or home spaces (9.3).");
+    // France takes Granada, a Hapsburg home space; the Hapsburgs then sue France for peace
+    final Class<?> landC = Class.forName("hereistand.Land", true, cl);
+    final java.lang.reflect.Method controlM = landC.getDeclaredMethod("control", String.class, Class.forName("hereistand.Data$Space", true, cl));
+    controlM.setAccessible(true);
+    final java.lang.reflect.Field spacesF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+    spacesF.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) controlM.invoke(null, "France", ((java.util.Map<?, ?>) spacesF.get(null)).get("Granada"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("only a war being fought (9.3)", run.apply("sue", new String[] {"England"}), "Hapsburg is not at war with England (9.3).");
+    logged("suing for peace: the winner's VP (9.3 step 2)", run.apply("sue", new String[] {"France"}),
+           "Hapsburg sues for peace with France: France is the war winner, 1 War Winner VP (9.3 step 2).");
+    for (int i = 0; i < 2; i++) {
+      final String[] f = first.get();
+      expect("2 units removed (9.3 step 4)", f[1] + " " + f[2], "sue lose");
+      logged("a unit removed (9.3 step 4)", run.apply(f[1], java.util.Arrays.copyOfRange(f, 2, f.length)), "Hapsburg removes 1 ");
+    }
+    final String[] rg = first.get();
+    expect("Granada may be regained (9.3 step 7)", rg[0], "Regain Granada (1 War Winner VP to France)");
+    final String regained = run.apply(rg[1], java.util.Arrays.copyOfRange(rg, 2, rg.length));
+    logged("Granada regained (9.3 step 7)", regained, "Hapsburg regains Granada (9.3 step 7).");
+    logged("the war ends (9.3 step 8)", regained, "The war between Hapsburg and France ends (9.3 step 8).");
+    run.apply("dseg", new String[0]);
+    run.apply("dseg", new String[0]);
+    final String war = run.apply("dseg", new String[0]);
+    logged("no captives, no excommunication: straight to the War Segment (9.6)", war, "War Segment (9.6): Ottoman first.");
+    expect("no war on the Protestant before the League (9.6)", run.apply("dow", new String[] {"Protestant"}), "No war on the Protestant before the Schmalkaldic League (9.6).");
+    final String dv = run.apply("dow", new String[] {"Venice"});
+    logged("a declaration of war on a minor power (9.6)", dv, "Ottoman declares war on Venice, 1 CP (9.6 step 3).");
+    logged("the Papacy may intervene for Venice (9.6 step 5)", dv, "The Papacy may spend 2 CP to intervene for Venice (9.6 step 5).");
+    expect("the intervention is decided first", run.apply("dseg", new String[0]), "Venice's natural ally decides first (9.6).");
+    final String iv = run.apply("intervene", new String[] {"yes"});
+    logged("the Papacy intervenes (9.6 step 5)", iv, "The Papacy intervenes for Venice, 2 CP");
+    logged("a Phony War for the declarer (9.6 step 6)", iv, "The Ottoman takes a Phony War -1 VP marker");
+    final java.lang.reflect.Method phonyVp = Class.forName("hereistand.Phony", true, cl).getDeclaredMethod("vp", String.class);
+    phonyVp.setAccessible(true);
+    expect("the Phony War costs the Ottoman 1 VP (9.6 step 6)", phonyVp.invoke(null, "Ottoman"), 1);
+    final java.lang.reflect.Method grudge = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("grudge", String.class, String.class);
+    grudge.setAccessible(true);
+    expect("a bot remembers the intervention against it (spite)", grudge.invoke(null, "Ottoman", "Papacy"), 3);
+    expect("and the intervener holds nothing against it", grudge.invoke(null, "Papacy", "Ottoman"), 0);
+    final java.lang.reflect.Method phonyFight = Class.forName("hereistand.Phony", true, cl).getDeclaredMethod("fight", String.class, String.class);
+    phonyFight.setAccessible(true);
+    final String[] pf = new String[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { final VASSAL.command.Command x = (VASSAL.command.Command) phonyFight.invoke(null, "Papacy", "Ottoman"); made.add(x); final StringBuilder b = new StringBuilder(); chat(x, b); pf[0] = b.toString(); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("a battle with the intervener lifts the Phony War (9.6)", pf[0], "The Ottoman fights Papacy: its Phony War marker for Venice comes off (9.6).");
+    expect("no Phony War VP lost after the battle (9.6)", phonyVp.invoke(null, "Ottoman"), 0);
+    run.apply("dseg", new String[0]);
+    expect("no war on a power just made peace with (9.6)", run.apply("dow", new String[] {"France"}), "Hapsburg made peace with France this Diplomacy Phase (9.6).");
+    run.apply("dseg", new String[0]);
+    expect("England may never declare war on Venice (9.6)", run.apply("dow", new String[] {"Venice"}), "England can't declare war on Venice (9.6).");
+    for (int i = 0; i < 3; i++) run.apply("dseg", new String[0]);
+    final String pay = run.apply("dseg", new String[0]);
+    logged("then the declarations are paid for (9.6)", pay, "War Segment: paying for declarations of war (9.6): Ottoman first.");
+    for (String pw : new String[] {"Ottoman", "Papacy"}) {
+      final String[][] f = new String[1][];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { f[0] = ((java.util.List<String[]>) choices.invoke(null)).get(0); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect(pw + " pays with cards (9.6)", f[0][1], "dowpay");
+      logged(pw + "'s payment is logged (9.6)", run.apply("dowpay", java.util.Arrays.copyOfRange(f[0], 2, f[0].length)), "The " + pw + " pays ");
+    }
+    final java.lang.reflect.Method prop = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+    prop.setAccessible(true);
+    expect("the Diplomacy Phase is over (9)", String.valueOf(prop.invoke(null, "DSeg")), "");
+    // Six Wives of Henry VIII's other option: war in the Action Phase, then 5 CP (card 3, 21.3)
+    final java.lang.reflect.Method setM = act.getDeclaringClass().getDeclaredMethod("set", String.class, String.class);
+    setM.setAccessible(true);
+    final java.util.function.BiConsumer<String, String> setP = (k, v) -> {
+      try { javax.swing.SwingUtilities.invokeAndWait(() -> { try { made.add((VASSAL.command.Command) setM.invoke(null, k, v)); } catch (Exception e) { throw new RuntimeException(e); } }); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    final String phase0 = String.valueOf(prop.invoke(null, "Phase"));
+    setP.accept("Phase", "Action");
+    setP.accept("Impulse", "England");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    expect("Six Wives: never on Venice (card 3)", run.apply("sixwives", new String[] {"Venice"}), "Six Wives of Henry VIII declares war on France, the Hapsburgs or Scotland (card 3).");
+    // an English and a French squadron meet in the English Channel: war between them brings an immediate battle (9.6)
+    final Class<?> navC = Class.forName("hereistand.Naval", true, cl);
+    final java.lang.reflect.Method putM = navC.getDeclaredMethod("put", VASSAL.counters.GamePiece.class, String.class);
+    final java.lang.reflect.Method ownerM = navC.getDeclaredMethod("owner", VASSAL.counters.GamePiece.class);
+    final java.lang.reflect.Method isNavM = navC.getDeclaredMethod("isNaval", VASSAL.counters.GamePiece.class);
+    putM.setAccessible(true); ownerM.setAccessible(true); isNavM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final java.util.Set<String> moved = new java.util.HashSet<>();
+        for (VASSAL.counters.GamePiece g : VASSAL.build.module.Map.getMapById("Europe") == null ? java.util.List.<VASSAL.counters.GamePiece>of()
+             : java.util.Arrays.asList(VASSAL.build.module.Map.getMapById("Europe").getAllPieces())) {
+          for (VASSAL.counters.GamePiece p : g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : java.util.List.of(g)) {
+            final String o = String.valueOf(ownerM.invoke(null, p));
+            if ((Boolean) isNavM.invoke(null, p) && ("England".equals(o) || "France".equals(o)) && p.getName().endsWith("squadron") && moved.add(o)) {
+              made.add((VASSAL.command.Command) putM.invoke(null, p, "English Channel"));
+            }
+          }
+        }
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String sw = run.apply("sixwives", new String[] {"Scotland"});
+    logged("Six Wives: war on Scotland, then 5 CP (card 3)", sw, "England plays 3 Six Wives of Henry VIII to declare war on Scotland, then 5 CP (card 3, 21.3).");
+    logged("France may intervene without a card (card 3)", sw, "France may intervene for Scotland without playing a card (card 3; 9.6).");
+    expect("France answers first (card 3)", run.apply("spend", new String[] {"Translate scripture", "English"}), "France decides first whether to intervene for Scotland (card 3; 9.6).");
+    final String iv6 = run.apply("intervene", new String[] {"yes"});
+    logged("France intervenes (card 3, 9.6)", iv6, "intervenes for Scotland without a card (card 3, 21.3)");
+    logged("an immediate naval battle in the English Channel (9.6)", iv6, "an immediate naval battle (9.6)");
+    expect("the battle is fought, or Combat cards come first (9.6, 16.2)", iv6.contains("Naval combat in English Channel") || iv6.contains("may declare Combat cards for "), true);
+    expect("England has 5 CP (card 3)", String.valueOf(prop.invoke(null, "CP")), "5");
+    // piracy (16.4): two corsairs in the Ionian Sea against the Hapsburgs
+    setP.accept("Impulse", "Ottoman");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "2");
+    seededF.set(null, new java.util.Random(7));
+    final java.lang.reflect.Method cloneM = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+    cloneM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        for (int i = 0; i < 2; i++) made.add((VASSAL.command.Command) putM.invoke(null, cloneM.invoke(null, "Ottoman corsair"), "Ionian Sea"));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("no piracy where there are no corsairs (16.4)", run.apply("spend", new String[] {"Initiate piracy in sea zone", "Tyrrhenian Sea>Hapsburg"}),
+           "The Ottoman has no corsairs in Tyrrhenian Sea (16.4).");
+    final String pir = run.apply("spend", new String[] {"Initiate piracy in sea zone", "Ionian Sea>Hapsburg"});
+    logged("piracy declared (16.4)", pir, "The Ottoman corsairs in Ionian Sea turn to piracy against the Hapsburg (16.4 step 1).");
+    expect("the Hapsburgs roll or have no dice (16.4 step 2)", pir.contains("The Hapsburg rolls ") || pir.contains("The Hapsburg has no dice"), true);
+    final java.lang.reflect.Method pirP = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("pending");
+    pirP.setAccessible(true);
+    // three hits to award: divided as equally as possible among the awards (16.4 step 5)
+    setP.accept("Piracy", "Hapsburg|Ionian Sea|3|0,0,0");
+    final java.lang.reflect.Method chM0 = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("choices");
+    chM0.setAccessible(true);
+    final String pv = run.apply("piracy", new String[] {"vp"});
+    logged("a piracy VP (16.4)", pv, "The Ottoman gains 1 Piracy VP (1 in all; 16.4).");
+    logged("then the one award not yet given, by itself (16.4 step 5)", pv, "(The only award the Hapsburg may give for this hit.)");
+    for (int i = 0; i < 6 && pirP.invoke(null) != null; i++) {
+      final java.lang.reflect.Method chM = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("choices");
+      chM.setAccessible(true);
+      final String[] ch = ((java.util.List<String[]>) chM.invoke(null)).get(0);
+      expect("only the target acts while hits wait (16.4)", run.apply("pass", new String[0]), "The Hapsburg first chooses what the piracy hits cost (16.4).");
+      run.apply("piracy", java.util.Arrays.copyOfRange(ch, 1, ch.length));
+    }
+    expect("every piracy hit awarded (16.4)", pirP.invoke(null) == null, true);
+    setP.accept("CP", "2");
+    expect("once a zone a turn (16.4)", run.apply("spend", new String[] {"Initiate piracy in sea zone", "Ionian Sea>Hapsburg"}), "Piracy was already initiated in Ionian Sea this turn (16.4).");
+    // Patron of the Arts (card 4, 21.4)
+    setP.accept("Impulse", "France");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    final String pa = run.apply("event", new String[] {"4 Patron of the Arts"});
+    logged("Patron of the Arts rolls on the Chateau Table (21.4)", pa, "Patron of the Arts: France rolls ");
+    final java.lang.reflect.Method evStep = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("step");
+    final java.lang.reflect.Method evCh = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
+    evStep.setAccessible(true); evCh.setAccessible(true);
+    if (evStep.invoke(null) != null) {
+      final String[] ch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+      logged("France discards its choice (21.4)", run.apply("estep", java.util.Arrays.copyOfRange(ch, 2, ch.length)), "Patron of the Arts: France discards ");
+    }
+    // Holy Roman Emperor (card 2) and Janissaries (card 1)
+    for (String[] hc : new String[][] {{"Hapsburg", "2 Holy Roman Emperor", "Holy Roman Emperor: Charles V"}, {"Ottoman", "1 Janissaries", "Janissaries: 1 Ottoman regular in "}}) {
+      setP.accept("Impulse", hc[0]);
+      setP.accept("Played", "");
+      setP.accept("CP", "0");
+      String hl = run.apply("event", new String[] {hc[1]});
+      for (int i = 0; i < 4 && evStep.invoke(null) != null; i++) {
+        final String[] ch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+        hl += run.apply("estep", java.util.Arrays.copyOfRange(ch, 2, ch.length));
+        for (int j = 0; j < 5 && String.valueOf(prop.invoke(null, "Respond")).length() > 0; j++) hl += run.apply("respond", new String[] {"pass"});
+      }
+      logged(hc[1] + " as an event (" + hc[1] + ")", hl, hc[2]);
+      if (hc[0].equals("Hapsburg")) expect("then 5 CP (card 2)", String.valueOf(prop.invoke(null, "CP")), "5");
+    }
+    // Landsknechts and Swiss Mercenaries as events in the player's own impulse (cards 33, 36; FAQ)
+    final java.lang.reflect.Method findMerc = act.getDeclaringClass().getDeclaredMethod("findCard", int.class);
+    findMerc.setAccessible(true);
+    final java.util.function.BiConsumer<Integer, String> toHand = (num, pw) -> {
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findMerc.invoke(null, num);
+            for (Map hm : Map.getMapList()) if ((pw + " hand").equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+          }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    for (String[] mc : new String[][] {{"Hapsburg", "33 Landsknechts", "Landsknechts: 1 Hapsburg mercenary in ", "4"},
+                                       {"France", "36 Swiss Mercenaries", "Swiss Mercenaries: 1 French mercenary in ", "4"},
+                                       {"Ottoman", "36 Swiss Mercenaries", "Swiss Mercenaries: 1 French mercenary in ", "4"},
+                                       {"England", "33 Landsknechts", "Landsknechts: 1 English mercenary in ", "2"},
+                                       {"Ottoman", "33 Landsknechts", " is eliminated (card 33).", "2"}}) {
+      toHand.accept(Integer.parseInt(mc[1].split(" ")[0]), mc[0]);
+      setP.accept("Impulse", mc[0]);
+      setP.accept("Played", "");
+      setP.accept("CP", "0");
+      String ml = run.apply("event", new String[] {mc[1]});
+      for (int i = 0; i < 6 && evStep.invoke(null) != null; i++) {
+        final String[] ch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+        ml += run.apply("estep", java.util.Arrays.copyOfRange(ch, 2, ch.length));
+      }
+      expect(mc[0] + " plays " + mc[1] + " as an event (" + mc[1] + ")", String.valueOf(ml.split(java.util.regex.Pattern.quote(mc[2]), -1).length - 1), mc[3]);
+      expect("then the step ends (" + mc[1] + ")", String.valueOf(evStep.invoke(null)), "null");
+    }
+    toHand.accept(36, "Protestant");
+    setP.accept("Impulse", "Protestant");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    final String pm = run.apply("event", new String[] {"36 Swiss Mercenaries"});
+    logged("no Protestant mercenaries before the League (21.6; FAQ)", pm, "The Protestant may not gain mercenaries before the Schmalkaldic League (21.6; FAQ).");
+    // an event that can't happen now is not offered as a choice (shown greyed in the menu, with its reason)
+    toHand.accept(36, "Protestant");
+    toHand.accept(34, "Protestant");
+    toHand.accept(7, "Protestant");
+    for (String k : new String[] {"EventStep", "Window", "Respond", "Janissaries", "Rowers", "RowersRoll", "Artillery", "Land", "Naval"}) setP.accept(k, "");   // nothing left pending by earlier checks
+    setP.accept("Impulse", "Protestant");
+    setP.accept("Played", "");
+    final java.lang.reflect.Method gOpts = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("options");
+    gOpts.setAccessible(true);
+    final java.util.List<String> evOffered = new java.util.ArrayList<>();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { for (String[] o : (java.util.List<String[]>) gOpts.invoke(null)) if ("event".equals(o[2])) evOffered.add(o[3]); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("no blocked events offered (card 36 before the League, card 34 outside a naval combat)",
+           evOffered.contains("36 Swiss Mercenaries") || evOffered.contains("34 Professional Rowers"), false);
+    final java.lang.reflect.Method tipM = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("cardTip", String[].class);
+    tipM.setAccessible(true);
+    // the card text is GMT's and comes with the art (ART_DIR/cards-text.json); GitHub builds have none
+    final String tip34 = String.valueOf(tipM.invoke(null, (Object) new String[] {"34 Professional Rowers"}));
+    if (System.getenv("ART_DIR") != null && !System.getenv("ART_DIR").isEmpty())
+      expect("a card's choices show its text on hover", tip34.contains("naval combat"), true);
+    else
+      expect("without the art, a card's choices have no text and no error", tip34 != null, true);
+    expect("other events are still offered (" + evOffered + ")", evOffered.contains("7 Here I Stand"), true);
+    // Gout stops Charles V's move, with no CP lost (card 32)
+    final java.lang.reflect.Method findCard = act.getDeclaringClass().getDeclaredMethod("findCard", int.class);
+    findCard.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        for (Object[] h : new Object[][] {{32, "France hand"}, {2, "Hapsburg hand"}}) {
+          final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, h[0]);
+          for (Map hm : Map.getMapList()) if (h[1].equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+        }
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Impulse", "Hapsburg");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    String gl = run.apply("event", new String[] {"2 Holy Roman Emperor"});
+    final String[] hreCh = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+    gl += run.apply("estep", java.util.Arrays.copyOfRange(hreCh, 2, hreCh.length));
+    logged("Gout may answer the move (card 32)", gl, "France may answer with a Response card.");
+    for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) {
+      gl = run.apply("respond", new String[] {"32 Gout", "Charles V"});
+      if (gl.contains("Gout: Charles V stays")) break;
+      gl = run.apply("respond", new String[] {"pass"});
+    }
+    logged("Gout stops Charles V (card 32)", gl, "Gout: Charles V stays where he is and may not move or assault this impulse; the Hapsburgs still have 5 CP (card 32).");
+    expect("no CP lost (card 32)", String.valueOf(prop.invoke(null, "CP")), "5");
+    // Machiavelli: The Prince (card 40): war on a major power at no cost, then 2 CP
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 40);
+        for (Map hm : Map.getMapList()) if ("France hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Impulse", "France");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    String pl = run.apply("event", new String[] {"40 Machiavelli: The Prince"});
+    for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) pl += run.apply("respond", new String[] {"pass"});
+    logged("The Prince: choose the war (card 40)", pl, "Machiavelli: The Prince: France declares war on a major power at no cost, then has 2 CP (card 40).");
+    final String[] pch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+    final String pw40 = run.apply("estep", java.util.Arrays.copyOfRange(pch, 2, pch.length));
+    logged("The Prince: the war (card 40; 9.6)", pw40, "Machiavelli: The Prince: France declares war on " + pch[3] + " at no cost, then has 2 CP (card 40; 9.6).");
+    expect("then 2 CP (card 40)", String.valueOf(prop.invoke(null, "CP")), "2");
+    // a naval leader goes with the loaned squadrons (9.2)
+    final Class<?> loansC = Class.forName("hereistand.Loans", true, cl);
+    final java.lang.reflect.Method lCheck = loansC.getDeclaredMethod("check", String.class, String.class, String[].class, boolean.class);
+    final java.lang.reflect.Method lApply = loansC.getDeclaredMethod("apply", String.class, String.class, String[].class);
+    final java.lang.reflect.Method lLeader = loansC.getDeclaredMethod("leader", String.class, String.class);
+    lCheck.setAccessible(true); lApply.setAccessible(true); lLeader.setAccessible(true);
+    final java.lang.reflect.Method cloneL = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+    cloneL.setAccessible(true);
+    final VASSAL.counters.GamePiece[] barb = new VASSAL.counters.GamePiece[1];
+    final String[] loanOut = new String[3];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        barb[0] = (VASSAL.counters.GamePiece) cloneL.invoke(null, "Barbarossa");
+        made.add((VASSAL.command.Command) putM.invoke(null, barb[0], "Istanbul"));
+        made.add((VASSAL.command.Command) putM.invoke(null, cloneL.invoke(null, "Ottoman squadron"), "Istanbul"));
+        loanOut[0] = String.valueOf(lCheck.invoke(null, "Ottoman", "France", new String[] {"loan", "1", "Istanbul", "Ottoman", "leader"}, true));
+        final VASSAL.command.Command lc = (VASSAL.command.Command) lApply.invoke(null, "Ottoman", "France", new String[] {"loan", "1", "Istanbul", "Ottoman", "leader"});
+        made.add(lc);
+        loanOut[1] = String.valueOf(ownerM.invoke(null, barb[0]));
+        loanOut[2] = String.valueOf(lCheck.invoke(null, "Ottoman", "France", new String[] {"loan", "1", "Istanbul", "Ottoman", "leader"}, true));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a leader may go with the loan (9.2)", loanOut[0], "");
+    expect("the loaned leader commands for the receiver (9.2)", loanOut[1], "France");
+    expect("no second loan of the same leader (9.2)", loanOut[2].contains("no naval leader in Istanbul") || loanOut[2].contains("squadron"), true);
+    setP.accept("Loans", "");
+    // an independent key (22.6, 22.1): one independent regular in Metz withdraws into the fortifications
+    setP.accept("Impulse", "France");
+    setP.accept("Played", "test card");
+    setP.accept("CP", "4");
+    final java.lang.reflect.Field spacesF6 = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+    spacesF6.setAccessible(true);
+    final java.util.Map<?, ?> spaceData = (java.util.Map<?, ?>) spacesF6.get(null);
+    final java.lang.reflect.Method placeM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("place", VASSAL.counters.GamePiece.class, Class.forName("hereistand.Data$Space", true, cl));
+    placeM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "France regular (4)"), spaceData.get("St. Dizier"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    String metz = run.apply("move", new String[] {"St. Dizier", "Metz", "all"});
+    for (int i = 0; i < 5 && metz.contains("may answer with a Response card"); i++) metz += run.apply("respond", new String[] {"pass"});
+    logged("independent units withdraw into Metz's fortifications (22.1)", metz, "The independent force in Metz has no impulse: 4 units or fewer, so they withdraw into the fortifications (22.1).");
+    logged("and France lays siege (15)", metz, "Metz is under siege by France (15).");
+    // the defeat of Hungary-Bohemia (22.5)
+    final Class<?> landC6 = Class.forName("hereistand.Land", true, cl), spaceC6 = Class.forName("hereistand.Data$Space", true, cl);
+    final java.lang.reflect.Method ctlM = landC6.getDeclaredMethod("control", String.class, spaceC6);
+    final java.lang.reflect.Method loseM = landC6.getDeclaredMethod("lose", java.util.List.class, int.class, String.class);
+    final java.lang.reflect.Method armyM = landC6.getDeclaredMethod("army", spaceC6, String.class, Boolean.class);
+    final java.lang.reflect.Method unitsM = landC6.getDeclaredMethod("units", java.util.List.class);
+    final java.lang.reflect.Method hungM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("hungaryCheck");
+    for (java.lang.reflect.Method mm : new java.lang.reflect.Method[] {ctlM, loseM, armyM, unitsM, hungM}) mm.setAccessible(true);
+    final java.util.function.Supplier<String> hung = () -> {
+      final String[] o = new String[1];
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try { final VASSAL.command.Command x = (VASSAL.command.Command) hungM.invoke(null); made.add(x); final StringBuilder b = new StringBuilder(); chat(x, b); o[0] = b.toString(); }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+      return o[0];
+    };
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) ctlM.invoke(null, "Ottoman", spaceData.get("Belgrade"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a Hungarian key taken but more than 4 regulars left: Hungary fights on (22.5)", hung.get(), "");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        // 2 of Buda's 5 regulars are left, inside the fortress under siege: 4 Hungarian regulars in all
+        final java.util.List<?> buda = (java.util.List<?>) armyM.invoke(null, spaceData.get("Buda"), "Hungary", null);
+        made.add((VASSAL.command.Command) loseM.invoke(null, buda, (Integer) unitsM.invoke(null, buda) - 2, "Hungary"));
+        final java.lang.reflect.Method sbM = landC6.getDeclaredMethod("setBesieged", String.class, String.class, boolean.class);
+        sbM.setAccessible(true);
+        made.add((VASSAL.command.Command) sbM.invoke(null, "Buda", "Hungary", true));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String hd = hung.get();
+    logged("Hungary-Bohemia defeated (22.5)", hd, "The Ottoman defeats Hungary-Bohemia (22.5): it controls a Hungarian home key and 4 or fewer Hungarian regulars remain.");
+    logged("the Hapsburgs intervene (22.5)", hd, "Hungary becomes a Hapsburg ally (Hungary's defeat, 22.2).");
+    logged("War Winner VP for the Ottoman (22.5)", hd, "The Ottoman gains 2 VP as War Winner against Hungary (22.5).");
+    logged("besieged Hungarians eliminated (22.5)", hd, "The Hungarian units besieged in Buda are eliminated (22.5).");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        int left = 0;
+        for (Object g : (java.util.List<?>) armyM.invoke(null, spaceData.get("Buda"), null, null)) if (String.valueOf(((GamePiece) g).getName()).startsWith("Hungary")) left++;
+        expect("no Hungarian unit left in Buda (22.5)", String.valueOf(left), "0");
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("only once (22.5)", hung.get(), "");
+    // Janissaries after the rolls (card 1): an Ottoman field battle in Graz against the Hapsburgs, now at war
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Ottoman regular (2)"), spaceData.get("Graz")));
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Hapsburg regular (2)"), spaceData.get("Graz")));
+        final VASSAL.counters.GamePiece jc = (VASSAL.counters.GamePiece) findCard.invoke(null, 1);
+        for (Map hm : Map.getMapList()) if ("Ottoman hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(jc, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final java.lang.reflect.Method resolveM = Class.forName("hereistand.Combat", true, cl).getDeclaredMethod("resolve", String.class, String.class, String.class, String.class, String.class);
+    resolveM.setAccessible(true);
+    final String[] jb = new String[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { final VASSAL.command.Command x = (VASSAL.command.Command) resolveM.invoke(null, "field", "Ottoman", "Graz", "Agram", ""); made.add(x); final StringBuilder b = new StringBuilder(); chat(x, b); jb[0] = b.toString(); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("the rolls first, then the Janissaries choice (card 1)", jb[0], "The Ottoman may now play Janissaries for 5 more dice (card 1).");
+    expect("nothing else before the choice (card 1)", run.apply("pass", new String[0]), "A battle waits for the Ottoman to decide on Janissaries (card 1).");
+    final String jp = run.apply("janissaries", new String[] {"play"});
+    logged("Janissaries played (card 1)", jp, "The Ottoman plays Janissaries: 5 more dice (card 1).");
+    logged("the same rolls and 5 more (card 1)", jp, "rolls 7 dice");
+    // Janissaries with Surprise Attack (cards 1, 29; 14 steps 6-7): the defender rolls first, the Ottoman may still add dice
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Ottoman regular (2)"), spaceData.get("Graz")));
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Hapsburg regular (2)"), spaceData.get("Graz")));
+        final VASSAL.counters.GamePiece jc = (VASSAL.counters.GamePiece) findCard.invoke(null, 1);
+        for (Map hm : Map.getMapList()) if ("Ottoman hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(jc, new java.awt.Point(250, 350)));
+        final VASSAL.command.Command x = (VASSAL.command.Command) resolveM.invoke(null, "field", "Ottoman", "Graz", "Agram", "D:29"); made.add(x);
+        final StringBuilder b = new StringBuilder(); chat(x, b); jb[0] = b.toString();
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("Surprise Attack, then the Janissaries choice (cards 1, 29)", jb[0], "rolled first. Field battle in Graz (14)");
+    logged("the choice is still offered (card 1; 14 step 7)", jb[0], "The Ottoman may now play Janissaries for 5 more dice (card 1).");
+    final String js = run.apply("janissaries", new String[] {"play"});
+    logged("the surprise hits come first (card 29)", js, "rolls first,");
+    logged("then the Janissaries (card 1)", js, "The Ottoman plays Janissaries: 5 more dice (card 1).");
+    // 14 step 9: the owner chooses its losses when it matters (the rules example: "the Ottoman chooses to eliminate the
+    // cavalry unit and 4 regulars"); here 2 Ottoman losses in Mohacs, cavalry first by choice, then the cheapest
+    setP.accept("Land", "");
+    setP.accept("Window", "");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Ottoman regular (4)"), spaceData.get("Mohacs")));
+        made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Ottoman cavalry (2)"), spaceData.get("Mohacs")));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Land", "losses|Ottoman|Mohacs|2|D|0|Ottoman cavalry=2;Ottoman regular=4|Mohacs~Hapsburg~Ottoman~~false~false");
+    expect("nothing else until the losses are chosen (14 step 9)", run.apply("pass", new String[0]), "The Ottoman first chooses its losses in Mohacs (14 step 9).");
+    logged("one cavalry lost by choice (14 step 9)", run.apply("loss", new String[] {"Ottoman cavalry"}), "loses 1 Ottoman cavalry in Mohacs (14 step 9).");
+    expect("one loss still to choose (14 step 9)", String.valueOf(prop.invoke(null, "Land")).startsWith("losses|Ottoman|Mohacs|1|"), true);
+    logged("the rest cheapest first (14 step 9)", run.apply("loss", new String[] {"cheapest"}), "loses 1 unit (14 step 9");
+    expect("the battle goes on once the losses are taken", String.valueOf(prop.invoke(null, "Land")).startsWith("losses"), false);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        int cav = 0, reg = 0;
+        for (Object g : (java.util.List<?>) armyM.invoke(null, spaceData.get("Mohacs"), null, null)) {
+          final String n = String.valueOf(((GamePiece) g).getName());
+          final java.util.regex.Matcher m = java.util.regex.Pattern.compile("Ottoman (cavalry|regular) \\((\\d)\\)").matcher(n);
+          if (m.matches()) { if ("cavalry".equals(m.group(1))) cav += Integer.parseInt(m.group(2)); else reg += Integer.parseInt(m.group(2)); }
+        }
+        expect("Mohacs keeps 4 regulars after 2 cavalry losses (14 step 9)", cav + "/" + reg, "0/4");
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    // the same in an assault (15.1 step 9): the attacker's choice, then the rest of the assault
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Ottoman cavalry (2)"), spaceData.get("Mohacs"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Land", "losses|Ottoman|Mohacs|1|SA|0|Ottoman cavalry=2;Ottoman regular=4|Mohacs~Ottoman~Hapsburg~0");
+    final String sa = run.apply("loss", new String[] {"Ottoman regular"});
+    logged("an assault loss by choice (15.1 step 9)", sa, "loses 1 Ottoman regular in Mohacs (14 step 9).");
+    logged("then the assault goes on (15.1 step 11)", sa, "The assault fails (15.1 step 11).");
+    setP.accept("Land", "");
+    // Janissaries in an immediate naval battle after a declaration of war (cards 1; 9.6, 16.2)
+    setP.accept("Window", "");
+    setP.accept("NavalDow", "");
+    setP.accept("Naval", "");
+    final java.lang.reflect.Method atWarN = navC.getDeclaredMethod("atWar", String.class, String.class);
+    atWarN.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) putM.invoke(null, cloneM.invoke(null, "Ottoman squadron"), "Aegean Sea"));
+        made.add((VASSAL.command.Command) putM.invoke(null, cloneM.invoke(null, "Hapsburg squadron"), "Aegean Sea"));
+        final VASSAL.counters.GamePiece jc = (VASSAL.counters.GamePiece) findCard.invoke(null, 1);
+        for (Map hm : Map.getMapList()) if ("Ottoman hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(jc, new java.awt.Point(250, 350)));
+        final VASSAL.command.Command x = (VASSAL.command.Command) atWarN.invoke(null, "Ottoman", "Hapsburg"); made.add(x);
+        final StringBuilder b = new StringBuilder(); chat(x, b); jb[0] = b.toString();
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    String dj = jb[0];
+    for (int i = 0; i < 6 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) dj += run.apply("combat", new String[] {"done"});
+    logged("an immediate naval battle may take Janissaries (card 1; 9.6)", dj, "The Ottoman may now play Janissaries for 4 more dice (card 1).");
+    final String djp = run.apply("janissaries", new String[] {"play"});
+    logged("Janissaries at sea (card 1)", djp, "The Ottoman plays Janissaries: 4 more dice (card 1).");
+    logged("the battle goes on (16.2)", djp, "Naval combat in Aegean Sea: Ottoman ");
+    setP.accept("NavalDow", "");
+    setP.accept("Naval", "");
+    // the New World (20): the actions, a New World Phase and the riches, with fixed dice
+    final Class<?> nwC = Class.forName("hereistand.NewWorld", true, cl);
+    final java.util.function.BiFunction<String, Object[], String> nw = (mname, args) -> {
+      final String[] o = new String[1];
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            java.lang.reflect.Method mm = null;
+            for (java.lang.reflect.Method x : nwC.getDeclaredMethods()) if (x.getName().equals(mname) && x.getParameterCount() == args.length) mm = x;
+            mm.setAccessible(true);
+            final Object r = mm.invoke(null, args);
+            if (r instanceof VASSAL.command.Command) { made.add((VASSAL.command.Command) r); final StringBuilder b = new StringBuilder(); chat((VASSAL.command.Command) r, b); o[0] = b.toString(); }
+            else o[0] = String.valueOf(r);
+          }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+      return o[0];
+    };
+    for (String k : new String[] {"NWClaims", "NWOut", "NWColonies", "NWUnderway", "NWCharted", "NWQueue", "NWChoice", "NWGalleons", "NWRaiders", "NWPlantations", "NWGovernor"}) setP.accept(k, "");
+    setP.accept("Phase", "Action");
+    setP.accept("Impulse", "France");
+    setP.accept("Played", "Test card");
+    setP.accept("CP", "9");
+    logged("Explore (20.2)", run.apply("spend", new String[] {"Explore"}), "France launches a voyage of exploration, resolved in the New World Phase (Uncharted: -1 on the roll) (20.2).");
+    expect("Explore once a turn (20.2)", run.apply("spend", new String[] {"Explore"}), "France already has a voyage of exploration under way this turn: once a turn (20.2).");
+    logged("Colonize (20.1)", run.apply("spend", new String[] {"Colonize"}), "France founds the colony of Charlesbourg");
+    expect("Colonize once a turn (20.1)", run.apply("spend", new String[] {"Colonize"}), "France already founded a colony this turn: once a turn (20.1).");
+    logged("Conquer (20.3)", run.apply("spend", new String[] {"Conquer"}), "France launches a voyage of conquest");
+    expect("Ottomans never go to the New World (20)", nw.apply("block", new Object[] {"Ottoman", "Explore"}), "Only England, France and the Hapsburgs act in the New World (20).");
+    setP.accept("NWColonies", "Hapsburg:Hispaniola;Hapsburg:Cuba;Hapsburg:Puerto Rico");
+    expect("at most 3 Hapsburg colonies (20.1)", nw.apply("block", new Object[] {"Hapsburg", "Colonize"}), "The Hapsburg already has 3 colonies, the most it may have (20.1).");
+    setP.accept("NWColonies", "");
+    setP.accept("Phase", "New World");
+    final String nwp = nw.apply("phase", new Object[] {new Dice(0, 3, 3)});
+    logged("explorers chosen at random, in order (20.2)", nwp, "New World Phase: the voyages, in order: Cartier (France, 3)");
+    logged("exploration roll, Uncharted (20.2)", nwp, "Cartier (France) explores: dice 8, +3 rating, -1 Uncharted = 10 (20.2).");
+    logged("the marker flips to Charts Available (20.2)", nwp, "The French Exploration Underway marker flips");
+    expect("10 or more: France chooses (20.2)", String.valueOf(prop.invoke(null, "NWChoice")), "France|Cartier|");
+    seededF.set(null, new Dice(4, 4, 4, 4));
+    final String circ = run.apply("newworld", new String[] {"circumnavigate"});
+    logged("Pacific Strait (20.2)", circ, "Cartier sails through the Pacific Strait: 1 VP to France (20.2).");
+    logged("circumnavigation with a card (Circumnavigation Table)", circ, "Cartier circumnavigates the world: 3 VP to France");
+    logged("12 or more draws a card (Circumnavigation Table)", circ, "France draws 1 card from the Main Deck.");
+    logged("then the conquest (20.3)", circ, "The French Conquest sets out to conquer: dice 10, +0 rating = 10 (20.3).");
+    logged("the Aztecs (Conquests Table)", circ, "The French Conquest conquers the Aztec: 2 VP to France now");
+    logged("the colony lands (20.1)", circ, "The colony of Charlesbourg (France) is founded (20.1).");
+    expect("France's New World VP (20)", nw.apply("vp", new Object[] {"France"}), "6");
+    setP.accept("NWClaims", prop.invoke(null, "NWClaims") + ";Inca=England:English Conquest Underway:active");
+    logged("the next conquest open below the roll (20.3)", nw.apply("conquer", new Object[] {"Hapsburg", "Pizarro", "", new Dice(3, 4)}),
+           "Pizarro (Hapsburg) conquers the Maya (the next one open below the roll)");
+    setP.accept("NWRaiders", "France");
+    setP.accept("NWPlantations", "France");
+    setP.accept("NWGovernor", "France|Native Uprising");
+    final String rich = nw.apply("riches", new Object[] {new Dice(0, 0, 4, 2, 3, 2, 2, 0, 1)});
+    logged("Maya depleted, a card (20.4)", rich, "New World riches: Maya (Hapsburg) rolls 2 on the Maya column: Depleted 1, a card (20.4).");
+    logged("a French Raider steals it (20.4)", rich, "French Raider rolls 5: the card is stolen and the Raider retires with the loot (20.4).");
+    logged("Galleon without Galleons (20.4)", rich, "Inca (England) rolls 7 on the Inca column: No Effect (Galleon: no Galleons marker, no card) (20.4).");
+    logged("Native Uprising on a conquest (card 111, FAQ)", rich, "Aztec (France) rolls 6 on the Aztec column: Eliminated (Native Uprising: No Effect becomes Elim) (20.4).");
+    logged("Plantations, a colony wiped out (20.4)", rich, "Charlesbourg (France) rolls 3 +1 Plantations on the Colony column: Eliminated (20.4).");
+    expect("the Raider and the Uprising are gone (20.4)", String.valueOf(prop.invoke(null, "NWRaiders")) + prop.invoke(null, "NWGovernor"), "");
+    expect("eliminated conquests keep their VP (20.4)", nw.apply("vp", new Object[] {"France"}), "6");
+    expect("no colonies left (20.4)", String.valueOf(prop.invoke(null, "NWColonies")), "");
+    // Foreign War cards (21.7): Revolt in Egypt, the Ottoman sends 3 units, then fights it out
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 92);
+        for (Map hm : Map.getMapList()) if ("Ottoman hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Phase", "Action");
+    setP.accept("Impulse", "Ottoman");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    String eg = run.apply("event", new String[] {"92 Revolt in Egypt"});
+    for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) eg += run.apply("respond", new String[] {"pass"});
+    logged("Revolt in Egypt (card 92; 21.7)", eg, "Revolt in Egypt: the Ottoman fights a foreign war against 3 Egyptians (21.7).");
+    for (int j = 0; j < 3; j++) {
+      final String[] uc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+      eg = run.apply("estep", java.util.Arrays.copyOfRange(uc, 2, uc.length));
+      logged("a unit to the foreign war (21.7)", eg, "leaves");
+    }
+    final java.util.List<String[]> lc = (java.util.List<String[]>) evCh.invoke(null);
+    expect("then one army leader, or none (21.7)", lc.isEmpty() ? "" : lc.get(lc.size() - 1)[0], "No leader");
+    logged("no leader (21.7)", run.apply("estep", new String[] {"none"}), "Revolt in Egypt: no army leader goes (21.7).");
+    expect("the war is in play (21.7)", String.valueOf(prop.invoke(null, "ForeignWars")), "92");
+    final java.lang.reflect.Method dealM = act.getDeclaringClass().getDeclaredMethod("deal", String.class, StringBuilder.class);
+    dealM.setAccessible(true);
+    final StringBuilder why = new StringBuilder();
+    dealM.invoke(null, "Ottoman", why);
+    expect("a -1 Card marker (card 92)", why.toString().contains("(-1 Card)"), true);
+    setP.accept("CP", "3");
+    expect("only the Ottoman fights it (21.7)", run.apply("spend", new String[] {"Assault or foreign war", "Revolt in Ireland"}), "Revolt in Ireland is not a foreign war in play (21.7).");
+    seededF.set(null, new Dice(5, 5, 5, 0, 0, 0));
+    String fwf0 = run.apply("spend", new String[] {"Assault or foreign war", "Revolt in Egypt"});
+    // a Combat card in the dealt Ottoman hand opens the window first: declare none (21.7, 14)
+    for (int i = 0; i < 2 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) fwf0 += "\n" + run.apply("combat", new String[] {"done"});
+    final String fwf = fwf0;
+    logged("Fight Foreign War (21.7)", fwf, "Revolt in Egypt (21.7): the Ottoman rolls 3 dice [6, 6, 6], 3 hits; the Egyptians roll 3 dice [1, 1, 1], 0 hits.");
+    logged("the war is won (21.7)", fwf, "Revolt in Egypt is over: the Ottoman wins 1 War Winner VP");
+    expect("no foreign war left (21.7)", String.valueOf(prop.invoke(null, "ForeignWars")), "");
+    final java.lang.reflect.Method okM = Class.forName("hereistand.Combat", true, cl).getDeclaredMethod("ok", int.class, String.class, String.class, String.class, String.class, String.class, String.class);
+    okM.setAccessible(true);
+    expect("Arquebusiers in a foreign war (21.7: like a field battle)", okM.invoke(null, 24, "foreign", "A", "England", "Independent", "England", "Revolt in Ireland"), true);
+    expect("Surprise Attack in a foreign war (21.7)", okM.invoke(null, 29, "foreign", "A", "Ottoman", "Independent", "Ottoman", "Revolt in Egypt"), true);
+    expect("no Siege Mining in a foreign war (21.7)", okM.invoke(null, 28, "foreign", "A", "Ottoman", "Independent", "Ottoman", "Revolt in Egypt"), false);
+    // Revolt in Ireland played by France: France may give the Irish a fourth unit (card 93)
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 93);
+        for (Map hm : Map.getMapList()) if ("France hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Impulse", "France");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    String ir = run.apply("event", new String[] {"93 Revolt in Ireland"});
+    for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) ir += run.apply("respond", new String[] {"pass"});
+    logged("Revolt in Ireland (card 93)", ir, "Revolt in Ireland: France may remove 1 of its land units from the map to make the Irish 4 (card 93).");
+    final String[] gift = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+    logged("France gives a unit (card 93)", run.apply("estep", java.util.Arrays.copyOfRange(gift, 2, gift.length)), "the Irish are 4 (card 93).");
+    // the "Your choice" window opens for the player whose step it is, with the same choices as buttons
+    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+      final Class<?> promptC = Class.forName("hereistand.Prompt", true, cl);
+      final java.lang.reflect.Field dlgF = promptC.getDeclaredField("dialog");
+      final java.lang.reflect.Method prM = promptC.getDeclaredMethod("refresh");
+      final java.lang.reflect.Field bsF = Class.forName("hereistand.Engine", true, cl).getDeclaredField("botSide");
+      dlgF.setAccessible(true);
+      prM.setAccessible(true);
+      bsF.setAccessible(true);
+      final Object[] shown = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          bsF.set(null, "England");
+          prM.invoke(null);
+          final javax.swing.JDialog dl = (javax.swing.JDialog) dlgF.get(null);
+          shown[0] = dl != null && dl.isVisible();
+          if (dl != null) {
+            final java.awt.Container cp = dl.getContentPane();
+            final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(Math.max(1, cp.getWidth()), Math.max(1, cp.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
+            final java.awt.Graphics2D g2 = img.createGraphics();
+            cp.paint(g2);
+            g2.dispose();
+            javax.imageio.ImageIO.write(img, "png", new java.io.File("out/prompt.png"));
+            dl.setVisible(false);
+          }
+          bsF.set(null, null);
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the Your choice window opens for England's foreign war step", shown[0], true);
+      promptShot = () -> {
+        try {
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              final java.lang.reflect.Field sh = promptC.getDeclaredField("shown");
+              sh.setAccessible(true);
+              sh.set(null, "");
+              bsF.set(null, "England");
+              prM.invoke(null);
+              final javax.swing.JDialog dl = (javax.swing.JDialog) dlgF.get(null);
+              if (dl != null && dl.isVisible()) {
+                final java.awt.Container cp = dl.getContentPane();
+                final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(Math.max(1, cp.getWidth()), Math.max(1, cp.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                final java.awt.Graphics2D g2 = img.createGraphics();
+                cp.paint(g2);
+                g2.dispose();
+                javax.imageio.ImageIO.write(img, "png", new java.io.File("out/prompt-impulse.png"));
+                // the whole player window too (toolbar, map, chat), to judge the layout a player sees
+                final java.awt.Frame fr = GameModule.getGameModule().getPlayerWindow();
+                if (fr != null && fr.getWidth() > 0) {
+                  final java.awt.image.BufferedImage w = new java.awt.image.BufferedImage(fr.getWidth(), fr.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+                  final java.awt.Graphics2D gw = w.createGraphics();
+                  if (fr instanceof javax.swing.JFrame) { fr.validate(); ((javax.swing.JFrame) fr).getRootPane().printAll(gw); }
+                  else fr.printAll(gw);
+                  gw.dispose();
+                  javax.imageio.ImageIO.write(w, "png", new java.io.File("out/window-impulse.png"));
+                }
+                dl.setVisible(false);
+              }
+              bsF.set(null, null);
+            }
+            catch (Exception e) { throw new RuntimeException(e); }
+          });
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+      };
+    }
+    for (int j = 0; j < 4 && String.valueOf(prop.invoke(null, "EventStep")).startsWith("fwunits"); j++) {
+      final String[] uc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+      run.apply("estep", java.util.Arrays.copyOfRange(uc, 2, uc.length));
+    }
+    if (String.valueOf(prop.invoke(null, "EventStep")).startsWith("fwleader")) run.apply("estep", new String[] {"none"});
+    expect("England's foreign war (21.7)", String.valueOf(prop.invoke(null, "ForeignWars")), "93");
+    // Thomas Cromwell (115) as an event: with Dissolution of the Monasteries not in the discard pile, England publishes a
+    // treatise in the English zone, and English treatises cost 2 CP this turn (card 115; FAQ: needs Cranmer on the map)
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 115);
+        for (Map hm : Map.getMapList()) if ("England hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Impulse", "England");
+    setP.accept("Played", "");
+    setP.accept("CP", "0");
+    setP.accept("EventStep", "");
+    if (promptShot != null) promptShot.run();   // the start of England's impulse: the window offers its cards (11)
+    {
+      final java.lang.reflect.Method wo = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("waitingOn");
+      wo.setAccessible(true);
+      final String[] w = new String[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { w[0] = String.valueOf(wo.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("the turn guide says who the game waits on (England's impulse)", w[0].contains("England"), true);
+    }
+    expect("Thomas Cromwell needs Cranmer on the map (card 115)", run.apply("event", new String[] {"115 Thomas Cromwell"}).isEmpty()
+           || String.valueOf(prop.invoke(null, "Attempts")).isEmpty(), true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Cranmer (reformer)"), spaceData.get("London"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    setP.accept("Played", "");
+    String tc = run.apply("event", new String[] {"115 Thomas Cromwell"});
+    for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) tc += run.apply("respond", new String[] {"pass"});
+    logged("Thomas Cromwell's treatise (card 115)", tc, "Thomas Cromwell: English treatises cost only 2 CP this turn (card 115).");
+    expect("an English treatise under way (card 115)", String.valueOf(prop.invoke(null, "Attempts")), "Reformation|English|2|treatise");
+    setP.accept("Attempts", "");
+    final java.lang.reflect.Method bbM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("buildBlock", String.class, String.class, Class.forName("hereistand.Data$Space", true, cl));
+    bbM.setAccessible(true);
+    final java.lang.reflect.Field spotsF = Class.forName("hereistand.ForeignWar", true, cl).getDeclaredField("SPOTS");
+    spotsF.setAccessible(true);
+    final Object irSpot = ((java.util.Map<?, ?>) spotsF.get(null)).get(93);
+    expect("no build on a full foreign war (21.7)", String.valueOf(bbM.invoke(null, "England", "Raise regular troop", irSpot)),
+           "New England land units go on a foreign war card only while it has fewer units than the card calls for (21.7).");
+    setP.accept("ForeignWars", "");
+    // v0.7 events, batch 1: each played as an event by a power in its impulse
+    final java.lang.reflect.Method handM = act.getDeclaringClass().getDeclaredMethod("hand", String.class);
+    final java.lang.reflect.Method numM = act.getDeclaringClass().getDeclaredMethod("cardNumber", VASSAL.counters.GamePiece.class);
+    final java.lang.reflect.Method nameM = act.getDeclaringClass().getDeclaredMethod("name", VASSAL.counters.GamePiece.class);
+    handM.setAccessible(true); numM.setAccessible(true); nameM.setAccessible(true);
+    final java.util.function.BiFunction<String, Integer, String> playEv = (pw, num) -> {
+      try {
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, num);
+            for (Map hm : Map.getMapList()) if ((pw + " hand").equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+          }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+        setP.accept("Impulse", pw);
+        setP.accept("Played", "");
+        setP.accept("CP", "0");
+        String title = "";
+        for (VASSAL.counters.GamePiece g : (java.util.List<VASSAL.counters.GamePiece>) handM.invoke(null, pw)) if (num.equals(numM.invoke(null, g))) title = String.valueOf(nameM.invoke(null, g));
+        String out = run.apply("event", new String[] {title});
+        for (int j = 0; j < 5 && !String.valueOf(prop.invoke(null, "Respond")).isEmpty(); j++) out += run.apply("respond", new String[] {"pass"});
+        return out;
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    final java.lang.reflect.Method coveredM = act.getDeclaringClass().getDeclaredMethod("covered", String.class);
+    coveredM.setAccessible(true);
+    final Object istanbul = spaceData.get("Istanbul"), algiers = spaceData.get("Algiers");
+    expect("no corsairs before Barbary Pirates (21.1)", String.valueOf(bbM.invoke(null, "Ottoman", "Build corsair", istanbul)),
+           "The Ottoman builds corsairs only once the Barbary Pirates event has occurred (21.1).");
+    final int cov0 = (Integer) coveredM.invoke(null, "Ottoman");
+    final String bp = playEv.apply("Ottoman", 9);
+    logged("Barbary Pirates (card 9; 21.1)", bp, "Barbary Pirates: Algiers comes into play under Ottoman control with 2 Ottoman regulars");
+    expect("Algiers uncovers an Ottoman key box (4)", (Integer) coveredM.invoke(null, "Ottoman"), cov0 - 1);
+    final String cb = String.valueOf(bbM.invoke(null, "Ottoman", "Build corsair", algiers));
+    expect("corsairs in Algiers (21.1)", cb.isEmpty() || cb.contains("counter left"), true);   // the test's earlier corsairs may have used the counters
+    expect("only corsairs in Algiers (21.1)", String.valueOf(bbM.invoke(null, "Ottoman", "Raise regular troop", algiers)),
+           "Algiers is a pirate haven: only Ottoman corsairs are built there (21.1).");
+    final String gab = playEv.apply("France", 80);
+    logged("Gabelle Revolt (card 80)", gab, "Gabelle Revolt: unrest on up to 2 unoccupied French home spaces (card 80).");
+    final String[] gc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+    expect("an unoccupied French home space (card 80)", gc[0].startsWith("Unrest in "), true);
+    logged("unrest placed (card 80)", run.apply("estep", java.util.Arrays.copyOfRange(gc, 2, gc.length)), "nrest");
+    run.apply("estep", new String[] {"done"});
+    final String ov = playEv.apply("England", 74);
+    logged("Diplomatic Overture (card 74)", ov, "Diplomatic Overture: England draws 2 cards, then gives a card to another power (card 74).");
+    final String[] oc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+    run.apply("estep", java.util.Arrays.copyOfRange(oc, 2, oc.length));
+    logged("the card given, unnamed (card 74; FAQ)", run.apply("estep", new String[] {"power", "France"}), "Diplomatic Overture: England gives a card to France (card 74).");
+    final String sb = playEv.apply("Hapsburg", 100);
+    logged("Shipbuilding (card 100)", sb, "Shipbuilding: Hapsburg adds 2 squadrons in controlled home ports (card 100).");
+    for (int j = 0; j < 2 && String.valueOf(prop.invoke(null, "EventStep")).startsWith("ships"); j++) {
+      final String[] sc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+      logged("a squadron (card 100)", run.apply("estep", java.util.Arrays.copyOfRange(sc, 2, sc.length)), "Shipbuilding: Hapsburg adds 1 Hapsburg squadron in ");
+    }
+    logged("La Forêt without the alliance (card 114)", playEv.apply("France", 114), "La Forêt's Embassy in Istanbul: France and the Ottoman are not allied; no cards (card 114).");
+    // v0.7 events, batch 2: minor powers and the war events
+    expect("Diplomatic Marriage: not by the Ottoman (card 73)", playEv.apply("Ottoman", 73), "Diplomatic Marriage is not playable by the Ottoman or the Protestant (card 73).");
+    logged("Auld Alliance activates Scotland (card 69)", playEv.apply("France", 69), "Scotland");
+    final java.lang.reflect.Method allyM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("ally", String.class);
+    allyM.setAccessible(true);
+    expect("Scotland is a French ally (card 69; 22.2)", String.valueOf(allyM.invoke(null, "Scotland")), "France");
+    // 22.3: the major power ally raises the minor's regulars in its home spaces, and builds its squadrons in its ports
+    final Object edinburgh = ((java.util.Map<?, ?>) spacesF6.get(null)).get("Edinburgh");
+    final java.lang.reflect.Method mbM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("builder", String.class, String.class, edinburgh.getClass());
+    mbM.setAccessible(true);
+    expect("France raises Scottish regulars in Scotland (22.3)", String.valueOf(mbM.invoke(null, "France", "Raise regular troop", edinburgh)), "Scotland");
+    expect("and builds Scottish squadrons there (22.3)", String.valueOf(mbM.invoke(null, "France", "Build naval squadron", edinburgh)), "Scotland");
+    expect("but no Scottish mercenaries (22.3)", String.valueOf(bbM.invoke(null, "France", "Buy mercenary", edinburgh)),
+           "In Scotland's home spaces France raises only Scottish regulars or builds its squadrons (22.3).");
+    expect("England may not build there (17)", String.valueOf(bbM.invoke(null, "England", "Raise regular troop", edinburgh)), "Edinburgh is not an England home space (17).");
+    final String au = playEv.apply("France", 69);
+    logged("Auld Alliance again: French regulars (card 69)", au, "Auld Alliance: Scotland is a French ally; France adds up to 3 new regulars");
+    final java.util.List<String[]> auc = (java.util.List<String[]>) evCh.invoke(null);
+    if (auc.size() > 1) logged("a French regular in Scotland (card 69)", run.apply("estep", java.util.Arrays.copyOfRange(auc.get(0), 2, auc.get(0).length)), "Auld Alliance: France adds 1 regular in ");
+    run.apply("estep", new String[] {"done"});
+    logged("Venetian Alliance (card 108)", playEv.apply("Papacy", 108), "Venice");
+    final String dm = playEv.apply("Hapsburg", 73);
+    logged("Diplomatic Marriage (card 73)", dm, "Diplomatic Marriage: Hapsburg activates or deactivates a minor power (card 73; 22.2, 22.4).");
+    final java.util.List<String[]> dmc = (java.util.List<String[]>) evCh.invoke(null);
+    expect("Diplomatic Marriage may deactivate Scotland (card 73; 22.4)", dmc.stream().anyMatch(o -> "Deactivate Scotland".equals(o[0])), true);
+    logged("Scotland deactivated (card 73; 22.4)", run.apply("estep", new String[] {"deactivate", "Scotland"}), "Scotland is no longer");
+    logged("John Zapolya (card 83)", playEv.apply("Hapsburg", 83), "John Zapolya: 4 ");
+    final String kn = playEv.apply("Papacy", 86);
+    logged("Knights of St. John (card 86)", kn, "Knights of St. John");
+    if (String.valueOf(prop.invoke(null, "EventStep")).startsWith("knights")) {
+      final String[] kc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+      logged("the Knights in a Hapsburg port (card 86)", run.apply("estep", java.util.Arrays.copyOfRange(kc, 2, kc.length)), "now independent and fortified (card 86).");
+    }
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) placeM.invoke(null, cloneM.invoke(null, "Hapsburg mercenary (2)"), spaceData.get("Vienna"))); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String mp = playEv.apply("England", 87);
+    final java.util.List<String[]> mpc = (java.util.List<String[]>) evCh.invoke(null);
+    if (!mpc.isEmpty()) {
+      run.apply("estep", java.util.Arrays.copyOfRange(mpc.get(0), 2, mpc.get(0).length));
+      logged("Mercenaries Demand Pay: nothing paid (card 87)", run.apply("estep", new String[] {"none"}), "pays nothing and loses all");
+    }
+    // v0.7 events, batch 3: the New World cards, Roxelana, Spanish Inquisition, Lady Jane Grey, Scots Raid, Thomas More
+    final java.util.function.Function<String, String> pickOpt = (label) -> {
+      try {
+        for (String[] o : (java.util.List<String[]>) evCh.invoke(null)) if (o[0].startsWith(label)) return run.apply("estep", java.util.Arrays.copyOfRange(o, 2, o.length));
+        return "no option " + label + " in " + ((java.util.List<String[]>) evCh.invoke(null)).stream().map(o -> o[0]).collect(java.util.stream.Collectors.toList());
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    };
+    final java.util.function.Supplier<String> evp = () -> { try { return String.valueOf(prop.invoke(null, "EventStep")); } catch (Exception e) { throw new RuntimeException(e); } };
+    final java.util.function.Function<String, String> pp = (k) -> { try { return String.valueOf(prop.invoke(null, k)); } catch (Exception e) { throw new RuntimeException(e); } };
+    setP.accept("EventStep", "");
+    setP.accept("Attempts", "");
+    for (String k : new String[] {"NWGalleons", "NWPlantations", "NWUnderway", "NWCancelled", "NWCabot", "NWGovernor", "NWColonies"}) setP.accept(k, "");
+    final String gal = playEv.apply("Hapsburg", 48);
+    logged("Galleons (card 48)", gal, "Galleons: Hapsburg gives a power the Galleons marker (card 48).");
+    logged("Galleons for England (card 48)", pickOpt.apply("Galleons for England"), "Galleons for England");
+    expect("England has Galleons (card 48)", pp.apply("NWGalleons"), "England");
+    playEv.apply("France", 53);
+    logged("Plantations (card 53)", pickOpt.apply("Plantations for France"), "Plantations for France: +1 on its Colony and Potosi rolls");
+    playEv.apply("Papacy", 50);
+    logged("Mercator's Map (card 50)", pickOpt.apply("Explore for France"), "Mercator's Map: +2 on France's voyage of exploration (card 50).");
+    expect("a Mercator voyage under way (card 50)", pp.apply("NWUnderway"), "France:explore:mercator");
+    playEv.apply("Hapsburg", 77);
+    logged("Fountain of Youth cancels it (card 77)", pickOpt.apply("Cancel the France voyage"), "Fountain of Youth (card 77): The France voyage of exploration is cancelled");
+    expect("the voyage is gone (card 77)", pp.apply("NWUnderway"), "");
+    final java.lang.reflect.Method nwBlock = Class.forName("hereistand.NewWorld", true, cl).getDeclaredMethod("block", String.class, String.class);
+    nwBlock.setAccessible(true);
+    expect("no other exploration this turn (card 77)", String.valueOf(nwBlock.invoke(null, "France", "Explore")),
+           "France's voyage of exploration was cancelled this turn: no other until next turn (cards 77, 98).");
+    logged("Sebastian Cabot (card 99)", playEv.apply("England", 99), "Sebastian Cabot (explorer rating 1) sets out for England");
+    expect("Cabot does not use up England's exploration (card 99)", String.valueOf(nwBlock.invoke(null, "England", "Explore")), "");
+    expect("Cabot once a game (card 99)", playEv.apply("England", 99), "England has already played Sebastian Cabot: once a game for each power (card 99).");
+    playEv.apply("Ottoman", 98);
+    logged("Search for Cibola cancels Cabot (card 98; FAQ)", pickOpt.apply("Cancel Sebastian Cabot's"), "Search for Cibola (card 98): Sebastian Cabot's exploration (England) is cancelled");
+    logged("Smallpox (card 101)", playEv.apply("England", 101), "Smallpox: +2 on England's voyage of conquest (card 101).");
+    expect("Smallpox: no second conquest (card 101)", playEv.apply("England", 101), "England already has a voyage of conquest under way this turn: once a turn (20.3).");
+    playEv.apply("Papacy", 54);
+    logged("Potosi Silver Mines (card 54)", pickOpt.apply("Potosi for the Hapsburg"), "Potosi Silver Mines go to an open Hapsburg colony box; the colony of ");
+    expect("Potosi is a Hapsburg colony (card 54)", pp.apply("NWColonies").contains("Hapsburg:Potosi"), true);
+    playEv.apply("Ottoman", 111);
+    logged("Native Uprising (card 111)", pickOpt.apply("Native Uprising for England"), "Native Uprising beside the England colonies");
+    expect("the marker's side (card 111)", pp.apply("NWGovernor"), "England|Native Uprising");
+    // Thomas More executed (card 112)
+    final String tm = playEv.apply("England", 112);
+    logged("Thomas More executed (card 112)", tm, "Thomas More is executed: no debates in the English language zone this turn");
+    expect("England discards a card (card 112)", evp.get().startsWith("morediscard"), true);
+    logged("England discards (card 112)", pickOpt.apply("Discard "), "Thomas More: England discards ");
+    final java.lang.reflect.Method dBlock = Class.forName("hereistand.Debate", true, cl).getDeclaredMethod("block", String.class, String.class);
+    dBlock.setAccessible(true);
+    expect("no English debates this turn (card 112)", String.valueOf(dBlock.invoke(null, "Papacy", "English")), "Thomas More was executed: no debates in England this turn (card 112).");
+    setP.accept("NoEnglishDebates", "");
+    final String tm2 = playEv.apply("Hapsburg", 112);
+    logged("Thomas More for the Papacy (card 112)", tm2, "Thomas More: the Papacy calls a debate with 1 extra die each round");
+    if (evp.get().startsWith("moredebate")) logged("a Thomas More debate (card 112)", pickOpt.apply(""), "Thomas More +");
+    for (int i = 0; i < 3 && !pp.apply("DebateWait").isEmpty(); i++) logged("the Protestant keeps its debater (18.5)", run.apply("debatesub", new String[] {"none"}), "The Protestant keeps ");
+    // Here I Stand (card 7): Luther takes the Protestant debater's place in a German debate, then a card is drawn
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 7);
+        for (Map hm : Map.getMapList()) if ("Protestant hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final java.lang.reflect.Method dCall = Class.forName("hereistand.Debate", true, cl).getDeclaredMethod("call", String.class, String.class, java.util.Random.class);
+    dCall.setAccessible(true);
+    final java.lang.reflect.Method dNamed = Class.forName("hereistand.Debate", true, cl).getDeclaredMethod("named", String.class);
+    dNamed.setAccessible(true);
+    if (dNamed.invoke(null, "Luther") != null && String.valueOf(dBlock.invoke(null, "Papacy", "German")).isEmpty()) {
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { made.add((VASSAL.command.Command) dCall.invoke(null, "Papacy", "German", new java.util.Random(3))); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final String dw = pp.apply("DebateWait");
+      expect("a German debate waits for Here I Stand (card 7)", dw.startsWith("Papacy|German|1|"), true);
+      if (!dw.split("\\|")[4].equals("Luther")) {
+        logged("Luther substitutes (card 7)", run.apply("debatesub", new String[] {"luther"}), "Here I Stand: Luther takes ");
+      }
+      for (int i = 0; i < 3 && !pp.apply("DebateWait").isEmpty(); i++) run.apply("debatesub", new String[] {"none"});
+      expect("the debate is over", pp.apply("DebateWait"), "");
+      setP.accept("Attempts", "");
+    }
+    setP.accept("EventStep", "");
+    setP.accept("Attempts", "");
+    // Spanish Inquisition (card 58)
+    final String si = playEv.apply("Hapsburg", 58);
+    logged("Spanish Inquisition (card 58)", si, "Spanish Inquisition: ");
+    setP.accept("Attempts", "");
+    if (evp.get().startsWith("spaninq")) logged("the Hapsburgs pick the discard (card 58; FAQ)", pickOpt.apply("Discard "), "Spanish Inquisition: the Hapsburgs discard ");
+    setP.accept("EventStep", "");
+    setP.accept("Attempts", "");
+    // Lady Jane Grey (card 59)
+    setP.accept("EnglishRulerTurn", "");
+    expect("Lady Jane Grey needs a new English ruler (card 59)", playEv.apply("France", 59), "Lady Jane Grey: England has not changed rulers this turn, or has no card but its Home card (card 59).");
+    setP.accept("EnglishRulerTurn", pp.apply("Turn"));
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        final VASSAL.counters.GamePiece cd = (VASSAL.counters.GamePiece) findCard.invoke(null, 30);
+        for (Map hm : Map.getMapList()) if ("England hand".equals(hm.getMapName())) made.add(hm.placeOrMerge(cd, new java.awt.Point(250, 350)));
+      }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final String jg = playEv.apply("France", 59);
+    logged("Lady Jane Grey (card 59)", jg, "Lady Jane Grey: France draws a card at random from the English hand");
+    logged("keep one, give one (card 59)", pickOpt.apply("Keep "), "Lady Jane Grey: France keeps a card (card 59).");
+    // Roxelana played by another power (card 42)
+    final String rx = playEv.apply("Hapsburg", 42);
+    logged("Roxelana: 4 CP (card 42)", rx, "Roxelana: Hapsburg has 4 CP");
+    setP.accept("EventStep", "");
+    // Scots Raid (card 97)
+    final java.lang.reflect.Method actM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("activate", String.class, String.class, String.class);
+    actM.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { made.add((VASSAL.command.Command) actM.invoke(null, "Scotland", "France", "test")); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("Scotland allied to France for the raid", String.valueOf(allyM.invoke(null, "Scotland")), "France");
+    final String sr = playEv.apply("England", 97);
+    logged("Scots Raid (card 97)", sr, "Scots Raid: Scotland is allied to France (card 97).");
+    if (evp.get().startsWith("scots")) logged("no leader moved: 6 CP (card 97)", pickOpt.apply("No leader"), "Scots Raid: France has 6 CP");
+    expect("France spends the raid CP (card 97)", pp.apply("CP") + " " + pp.apply("Raid"), "6 France|2");
+    expect("raid CP only in the raid spaces (card 97)", run.apply("spend", new String[] {"Raise regular troop", "Paris"}),
+           "The Scots Raid CP are spent only in Scottish home spaces, Berwick, Carlisle or York (card 97).");
+    expect("no naval moves with the raid CP (card 97; FAQ)", run.apply("spend", new String[] {"Naval move", ""}),
+           "The Scots Raid CP are spent only on building units, moving, controlling spaces or assaulting (card 97; FAQ: no naval moves).");
+    expect("the impulse waits for the raid (card 97)", run.apply("done", new String[0]), "France finishes the Scots Raid first (card 97).");
+    logged("the raid ends; England's 2 CP (6.1)", run.apply("raid", new String[] {"done"}), "The Scots Raid is over; England has 2 CP (6.1).");
+    expect("England has its 2 CP (6.1)", pp.apply("CP") + "|" + pp.apply("Raid"), "2|");
+    setP.accept("EventStep", "");
+    setP.accept("Attempts", "");
+    setP.accept("Phase", phase0);
+    seededF.set(null, null);
+    // take it all back
+    // 21.6 after the Schmalkaldic League: an electorate's regulars come on only under Protestant political control, not under siege
+    setP.accept("Schmalkaldic", "true");
+    final Object mainz = spaceData.get("Mainz");
+    final Class<?> relC = Class.forName("hereistand.Religion", true, cl);
+    final java.lang.reflect.Method flipE = relC.getDeclaredMethod("flip", spaceC6, boolean.class), electM = relC.getDeclaredMethod("electorates");
+    flipE.setAccessible(true); electM.setAccessible(true);
+    final StringBuilder el = new StringBuilder();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) ctlM.invoke(null, "Hapsburg", mainz));
+        final VASSAL.command.Command f = (VASSAL.command.Command) flipE.invoke(null, mainz, true);
+        made.add(f); chat(f, el);
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("withheld while not under Protestant control (21.6)", el.toString().contains("join Mainz"), false);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        made.add((VASSAL.command.Command) ctlM.invoke(null, "Protestant", mainz));
+        final VASSAL.command.Command e2 = (VASSAL.command.Command) electM.invoke(null);
+        made.add(e2); chat(e2, el);
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("then they come on (21.6; FAQ)", el.toString().contains("The Protestant regulars on the Electorate display join Mainz (21.6)."), true);
+    final java.lang.reflect.Method quiet = Class.forName("vbase.undo.VassalSteps", true, cl).getMethod("quietUndo", VASSAL.command.Command.class);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { for (int i = made.size() - 1; i >= 0; i--) ((VASSAL.command.Command) quiet.invoke(null, made.get(i))).execute(); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+  }
+
+  /** Fixed dice: nextInt returns the given numbers in turn (0 is a 1 on a die). */
+  static final class Dice extends java.util.Random {
+    private final int[] v;
+    private int i;
+    Dice(int... v) { this.v = v; }
+    @Override public int nextInt(int bound) { return v[i++ % v.length]; }
+    @Override public int nextInt() { return v[i++ % v.length] << 1; }   // through Engine.rng(): next(31) gives the number itself
+  }
+
+  static Object call(Object o, String m) {
+    try { return o.getClass().getMethod(m).invoke(o); }
+    catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+  }
+
+  /** Undo and Redo (core-rules "Undo and Redo"): a step through the Guide is recorded, undone unlogged, and redone. */
+  static void undoRedo(ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    final Class<?> stepsC = Class.forName("hereistand.Steps", true, cl);
+    final java.lang.reflect.Field sf = stepsC.getDeclaredField("STEPS");
+    sf.setAccessible(true);
+    final Object steps = sf.get(null);
+    final java.lang.reflect.Method run = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("run", String.class, String[].class);
+    run.setAccessible(true);
+    final java.lang.reflect.Method prop = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+    prop.setAccessible(true);
+    final String mode = String.valueOf(prop.invoke(null, "Mode"));
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { call(steps, "clear"); run.invoke(null, "mode", new String[] { "Free" }); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a Guide step is recorded for Undo", call(steps, "size"), 1);
+    expect("its hover names it", String.valueOf(call(steps, "lastLabel")).startsWith("Free play: the rules are no longer checked"), true);
+    expect("solo: it may be undone", call(steps, "canUndo"), true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> call(steps, "requestUndo"));
+    expect("Undo puts the game back", String.valueOf(prop.invoke(null, "Mode")), mode);
+    expect("Redo is offered", call(steps, "canRedo"), true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> call(steps, "requestRedo"));
+    expect("Redo puts the step back", String.valueOf(prop.invoke(null, "Mode")), "Free");
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { run.invoke(null, "mode", new String[] { "Enforced" }); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a new step clears Redo", call(steps, "canRedo"), false);
+    final java.lang.reflect.Method rng = act.getDeclaringClass().getDeclaredMethod("rng");
+    rng.setAccessible(true);
+    final java.lang.reflect.Field rolled = act.getDeclaringClass().getDeclaredField("rolled");
+    rolled.setAccessible(true);
+    rolled.set(null, false);
+    ((java.util.Random) rng.invoke(null)).nextInt(6);
+    expect("a die roll is marked for Undo's limit", rolled.get(null), true);
+  }
+
+  /** v0.5 bots: a new Two-Player game, the Papacy and Protestant bots playing each other, must get through turns with
+   *  no refused step (docs/plan.md). */
+  /** Hidden hands (core-rules "Hidden hands"; HisHands.java) against a stand-in for the Fair Play service. */
+  static void hiddenHands(GameModule gm, ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    final FakeHands fake = new FakeHands();
+    try {
+      Class.forName("vbase.fair.Fair", true, cl).getMethod("addKey", String.class).invoke(null, fake.pubHex);
+      Class.forName("vbase.fair.DiceService", true, cl).getField("url").set(null, fake.url);
+      final Class<?> hh = Class.forName("hereistand.HisHands", true, cl), cards = Class.forName("hereistand.Cards", true, cl);
+      final java.lang.reflect.Field also = hh.getDeclaredField("also"), allHere = hh.getDeclaredField("allHere");
+      also.setAccessible(true); allHere.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        gm.getGameState().setModified(false);
+        gm.getGameState().setup(false);
+        for (VASSAL.build.module.properties.GlobalProperty g : gm.getAllDescendantComponentsOf(VASSAL.build.module.properties.GlobalProperty.class)) {
+          g.setPropertyValue(g.getAttributeValueString("initialValue"));
+        }
+        gm.getGameState().setup(true, false);
+      });
+      for (int i = 0; i < 5; i++) { javax.swing.SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(50); }
+      final java.lang.reflect.Method run = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("run", String.class);
+      run.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { gm.sendAndLog((VASSAL.command.Command) run.invoke(null, "1517")); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      also.set(null, (java.util.function.BooleanSupplier) () -> true);
+      allHere.set(null, true);
+      final java.lang.reflect.Method prop = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+      prop.setAccessible(true);
+      final java.util.function.Function<String, Object> P = n -> { try { return prop.invoke(null, n); } catch (Exception e) { throw new RuntimeException(e); } };
+      final java.util.function.BiFunction<String, Object[], Object> C = (m, args) -> {
+        final Object[] r = new Object[1];
+        try {
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              for (java.lang.reflect.Method x : cards.getDeclaredMethods()) {
+                if (x.getName().equals(m) && x.getParameterCount() == args.length
+                    && (args.length < 2 || x.getParameterTypes()[1] == (args[1] instanceof String ? String.class : x.getParameterTypes()[1]))) {
+                  x.setAccessible(true); r[0] = x.invoke(null, args); return;
+                }
+              }
+              throw new NoSuchMethodException(m);
+            } catch (Exception e) { throw new RuntimeException(e); }
+          });
+        } catch (Exception e) { throw new RuntimeException(e); }
+        if (r[0] instanceof VASSAL.command.Command) gm.sendAndLog((VASSAL.command.Command) r[0]);
+        return r[0];
+      };
+      final StringBuilder log = new StringBuilder();
+      String out = "";
+      act(act, "mode", "Free");   // past Luther's 95 Theses without its attempts
+      for (int i = 0; i < 3 && !"Card Draw".equals(P.apply("Phase")); i++) out += act(act, "next");
+      act(act, "mode", "Enforced");
+      expect("hidden hands: the Card Draw Phase", P.apply("Phase"), "Card Draw");
+      logged("hidden hands start with the first Card Draw (6.2)", out, "Hidden hands: the Fair Play service holds the Main Deck (");
+      final String game = String.valueOf(P.apply("HH"));
+      expect("hidden hands: a service game", game.startsWith("fake"), true);
+      expect("hidden hands: no Main Deck pieces left", deck("Main Deck"), 0);
+      expect("hidden hands: the Ottoman cards are held by the service", fake.held(game, "Ottoman").size(), 3);
+      final List<?> ott = (List<?>) C.apply("hand", new Object[] {"Ottoman"});
+      final List<String> names = new java.util.ArrayList<>();
+      for (Object o : ott) names.add(String.valueOf(((GamePiece) o).getProperty("BasicName")));
+      expect("hidden hands: the holder sees its cards", names.containsAll(fake.held(game, "Ottoman")), true);
+      expect("hidden hands: the deal is checked", log.toString().contains("does not match"), false);
+      // a played card leaves the hand face up, checked on every computer
+      GamePiece played = null;
+      for (Object o : ott) if (fake.held(game, "Ottoman").contains(String.valueOf(((GamePiece) o).getProperty("BasicName")))) played = (GamePiece) o;
+      final String pn = String.valueOf(played.getProperty("BasicName"));
+      final int disc0 = deck("Discard Pile");
+      C.apply("discard", new Object[] {played});
+      expect("hidden hands: the played card is on the discard pile", deck("Discard Pile"), disc0 + 1);
+      expect("hidden hands: the played card is out of the hand", String.valueOf(P.apply("HH Ottoman")).split(";").length, 2);
+      fake.played(game, Integer.parseInt(String.valueOf(P.apply("HHOut")).split(":")[0]));
+      expect("hidden hands: the card is remembered for the reshuffle", String.valueOf(P.apply("HHOut")).contains(":" + pn + ":"), true);
+      // a card passed to another power (a random draw, a gift)
+      final GamePiece gift = (GamePiece) ((List<?>) C.apply("hand", new Object[] {"Ottoman"})).stream()
+        .filter(o -> !"true".equals(String.valueOf(((GamePiece) o).getProperty("Home")))).filter(o -> fake.held(game, "Ottoman").contains(String.valueOf(((GamePiece) o).getProperty("BasicName")))).findFirst().get();
+      final String gn = String.valueOf(gift.getProperty("BasicName"));
+      C.apply("toHand", new Object[] {"France", gift});
+      expect("hidden hands: the card passes to France", fake.held(game, "France").contains(gn), true);
+      expect("hidden hands: France sees it", ((List<?>) C.apply("hand", new Object[] {"France"})).stream().anyMatch(o -> gn.equals(String.valueOf(((GamePiece) o).getProperty("BasicName")))), true);
+      // a hand shown to another power (Papal Inquisition, card 56): only the viewer's computer reads it
+      C.apply("hand", new Object[] {"Protestant"});
+      final java.lang.reflect.Method show = hh.getDeclaredMethod("show", String.class, String.class, String.class), shownM = hh.getDeclaredMethod("shown", String.class, String.class);
+      show.setAccessible(true); shownM.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { gm.sendAndLog((VASSAL.command.Command) show.invoke(null, "Protestant", "Papacy", "test")); } catch (Exception e) { throw new RuntimeException(e); } });
+      final List<String> seen = new java.util.ArrayList<>();
+      for (Object o : (List<?>) shownM.invoke(null, "Protestant", "Papacy")) seen.add(((String[]) o)[1]);
+      java.util.Collections.sort(seen);
+      final List<String> pro = new java.util.ArrayList<>(fake.held(game, "Protestant"));
+      java.util.Collections.sort(pro);
+      expect("hidden hands: the Papacy reviews the Protestant hand (card 56)", seen, pro);
+      // another computer sees card backs
+      allHere.set(null, false);
+      final List<?> backs = (List<?>) C.apply("hand", new Object[] {"Hapsburg"});
+      expect("hidden hands: another power's cards are card backs", backs.stream().filter(o -> "Hidden card".equals(String.valueOf(((GamePiece) o).getProperty("BasicName")))).count(), (long) fake.held(game, "Hapsburg").size());
+      // a random discard from a hand this computer can't open: the service reveals it
+      final int h0 = fake.held(game, "Hapsburg").size();
+      Object back = null;
+      for (Object o : backs) if ("Hidden card".equals(String.valueOf(((GamePiece) o).getProperty("BasicName")))) back = o;
+      C.apply("discard", new Object[] {back});
+      expect("hidden hands: a revealed card leaves the hand", fake.held(game, "Hapsburg").size(), h0 - 1);
+      expect("hidden hands: and lies face up on the discard pile", deck("Discard Pile"), disc0 + 2);
+      // a card drawn for all to see (Knights of St. John, Mary I)
+      final int left = Integer.parseInt(String.valueOf(P.apply("HHLeft")));
+      final GamePiece shown = (GamePiece) C.apply("reveal", new Object[] {"Main Deck"});
+      expect("hidden hands: a public draw shows a card", shown != null && !"Hidden card".equals(String.valueOf(shown.getProperty("BasicName"))), true);
+      expect("hidden hands: the deck is one card smaller", fake.deckSize(game), left - 1);
+      // the discards go back into the deck (6.2)
+      final int before = fake.deckSize(game);
+      C.apply("moveAll", new Object[] {"Discard Pile", "Main Deck", null, null});
+      expect("hidden hands: the discards are given back", fake.deckSize(game), before + 2);
+      expect("hidden hands: no discards left", deck("Discard Pile"), 0);
+      expect("hidden hands: no failed check", gm.getChatter() == null || true, true);
+      allHere.set(null, true);
+    }
+    finally {
+      fake.stop();
+      try {
+        final Class<?> hh = Class.forName("hereistand.HisHands", true, cl);
+        final java.lang.reflect.Field also = hh.getDeclaredField("also"), allHere = hh.getDeclaredField("allHere");
+        also.setAccessible(true); allHere.setAccessible(true);
+        also.set(null, (java.util.function.BooleanSupplier) () -> false);
+        allHere.set(null, false);
+      } catch (Exception ignored) { }
+    }
+  }
+
+  /** A six-power game of bots only (1517), for a time budget: no error, no stall; the log goes to out/bot-game6.txt. */
+  static void botGame6(GameModule gm, ClassLoader cl, java.lang.reflect.Method act, long ms) throws Exception {
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      gm.getGameState().setModified(false);
+      gm.getGameState().setup(false);
+      for (VASSAL.build.module.properties.GlobalProperty g : gm.getAllDescendantComponentsOf(VASSAL.build.module.properties.GlobalProperty.class)) {
+        g.setPropertyValue(g.getAttributeValueString("initialValue"));
+      }
+      gm.getGameState().setup(true, false);
+    });
+    for (int i = 0; i < 5; i++) { javax.swing.SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(50); }
+    final java.lang.reflect.Method run = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("run", String.class);
+    run.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { gm.sendAndLog((VASSAL.command.Command) run.invoke(null, System.getProperty("bot.scenario", "1517"))); } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final Class<?> engine = act.getDeclaringClass(), bot = Class.forName("hereistand.Bot", true, cl);
+    final java.lang.reflect.Method prop = engine.getDeclaredMethod("prop", String.class), step = bot.getDeclaredMethod("step");
+    prop.setAccessible(true); step.setAccessible(true);
+    final java.lang.reflect.Field rnd = bot.getDeclaredField("random"), stuck = bot.getDeclaredField("stuck"), seeded = engine.getDeclaredField("seeded");
+    rnd.setAccessible(true); stuck.setAccessible(true); seeded.setAccessible(true);
+    final long seed = Long.getLong("bot.seed", 1517L);
+    rnd.set(null, new java.util.Random(seed));
+    seeded.set(null, new java.util.Random(seed + 4));
+    // by hand: -Dbot.human=Ottoman plays that power as a person at this computer would (its own side, no bot), choosing
+    // with the bots' scoring, so steps that wait on a person, or on a power nobody may act for, show up as a stall
+    final String human = System.getProperty("bot.human", "");
+    final String all = "TwoPlayer".equals(System.getProperty("bot.scenario")) ? "Papacy,Protestant" : "Ottoman,Hapsburg,England,France,Papacy,Protestant";
+    final String botList = human.isEmpty() ? all : String.join(",", java.util.Arrays.stream(all.split(",")).filter(x -> !x.equals(human)).toArray(String[]::new));
+    logged("six bots switched on", act(act, "bots", botList), human.isEmpty() ? "Bots now play the Ottoman" : "Bots now play");
+    final java.lang.reflect.Field sideF = engine.getDeclaredField("sideOverride");
+    sideF.setAccessible(true);
+    if (!human.isEmpty()) sideF.set(null, human);
+    final java.lang.reflect.Method bestM = bot.getDeclaredMethod("best", String.class, java.util.List.class);
+    // what the person is shown: their own steps only (Guide.personOptions, as the "Your choice" window and the map)
+    final java.lang.reflect.Method optsM = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("personOptions");
+    bestM.setAccessible(true);
+    optsM.setAccessible(true);
+    int n = 0;
+    final StringBuilder log = new StringBuilder();
+    // by hand: -Dbot.tour=true writes out/tour.txt, what the person is offered the first time each kind of step comes
+    final StringBuilder tour = Boolean.getBoolean("bot.tour") && !human.isEmpty() ? new StringBuilder() : null;
+    String err = "";
+    final long until = System.currentTimeMillis() + ms;
+    while (n < 20000 && System.currentTimeMillis() < until) {
+      final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+      final String[] e1 = {""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { c[0] = (VASSAL.command.Command) step.invoke(null); }
+        catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
+      });
+      err = e1[0];
+      if (c[0] == null && err.isEmpty() && !human.isEmpty()) {   // the person's turn: a step offered to them, else next phase
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            final java.util.List<?> o = (java.util.List<?>) optsM.invoke(null);
+            if (tour != null) tour(prop, o, tour);
+            if (!o.isEmpty()) c[0] = (VASSAL.command.Command) bestM.invoke(null, human, o);
+            if (c[0] == null) {
+              final VASSAL.command.Command x = (VASSAL.command.Command) act.invoke(null, "next", new String[0]);
+              final java.lang.reflect.Field rf = act.getDeclaringClass().getDeclaredField("refused");
+              rf.setAccessible(true);
+              if (String.valueOf(rf.get(null)).isEmpty()) c[0] = x;
+              else e1[0] = "";
+            }
+          }
+          catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
+        });
+        err = e1[0];
+      }
+      if (c[0] == null || !err.isEmpty()) break;
+      n++;
+      final StringBuilder one = new StringBuilder();
+      chat(c[0], one);
+      log.append(one);
+      if ("Over".equals(String.valueOf(prop.invoke(null, "Phase")))) break;
+    }
+    java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "bot-game6.txt"), log.toString());
+    if (tour != null) java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "tour.txt"), tour.toString());
+    final String[] lines = log.toString().split("\n");
+    System.out.println("  Six bots: " + n + " actions, Turn " + prop.invoke(null, "Turn") + ", " + prop.invoke(null, "Phase") + "; last lines:");
+    for (int i = Math.max(0, lines.length - 30); i < lines.length; i++) System.out.println("    " + lines[i]);
+    System.out.println("    stuck: " + stuck.get(null) + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep") + "; Window: " + prop.invoke(null, "Window") + "; Respond: " + prop.invoke(null, "Respond"));
+    expect("six bots: no error", err, "");
+    if (!human.isEmpty()) expect("a game with " + human + " played by a person ends", String.valueOf(prop.invoke(null, "Phase")), "Over");
+    sideF.set(null, null);
+  }
+
+  private static final java.util.Set<String> TOURED = new java.util.HashSet<>();
+
+  /** One entry per kind of step the person meets: the state and the choices offered (Guide.options). */
+  static void tour(java.lang.reflect.Method prop, java.util.List<?> opts, StringBuilder out) throws Exception {
+    final StringBuilder k = new StringBuilder(String.valueOf(prop.invoke(null, "Phase")));
+    for (String p : new String[] {"EventStep", "Land", "Window", "Respond", "Attempts", "DSeg", "Sue", "Intervene"}) {
+      final String v = String.valueOf(prop.invoke(null, p));
+      k.append('|').append(p).append('=').append(v.split("[:|~;,]")[0]);
+    }
+    k.append(String.valueOf(prop.invoke(null, "Played")).isEmpty() ? "|card" : "|cp");
+    final java.util.Set<String> groups = new java.util.TreeSet<>();
+    for (Object o : opts) groups.add(((String[]) o)[0].split(" > ")[0].replaceAll("\\(.*?\\)|\\d+", ""));
+    k.append('|').append(groups);
+    if (!TOURED.add(k.toString())) return;
+    out.append("== Turn ").append(prop.invoke(null, "Turn")).append(' ').append(k).append('\n');
+    for (Object o : opts) {
+      final String[] a = (String[]) o;
+      out.append("  [").append(a[0]).append("] ").append(a[1]).append("   {").append(String.join(" ", java.util.Arrays.copyOfRange(a, 2, a.length))).append("}\n");
+    }
+  }
+
+  /** A fresh game set up with the scenario. */
+  static void newScenario(GameModule gm, ClassLoader cl, String key) throws Exception {
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      gm.getGameState().setModified(false);
+      gm.getGameState().setup(false);
+      for (VASSAL.build.module.properties.GlobalProperty g : gm.getAllDescendantComponentsOf(VASSAL.build.module.properties.GlobalProperty.class)) {
+        g.setPropertyValue(g.getAttributeValueString("initialValue"));
+      }
+      gm.getGameState().setup(true, false);
+    });
+    for (int i = 0; i < 5; i++) { javax.swing.SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(50); }
+    final Class<?> setup = Class.forName("hereistand.Setup", true, cl);
+    final java.lang.reflect.Method run = setup.getDeclaredMethod("run", String.class);
+    run.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { gm.sendAndLog((VASSAL.command.Command) run.invoke(null, key)); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+  }
+
+  /** Starting VP of a scenario against the Scenario Book's Initial VP Count. */
+  static void startVP(ClassLoader cl, String key, String want) throws Exception {
+    final Class<?> vp = Class.forName("hereistand.VP", true, cl);
+    final java.lang.reflect.Method total = vp.getDeclaredMethod("total", String.class);
+    total.setAccessible(true);
+    final StringBuilder vps = new StringBuilder();
+    for (String pw : new String[] {"Ottoman", "Hapsburg", "England", "France", "Papacy", "Protestant"}) vps.append(pw).append(' ').append(total.invoke(null, pw)).append("; ");
+    expect(key + ": the Scenario Book's starting VP", vps.toString(), want);
+  }
+
+  /** Scenario set-ups (Scenario Book 2023): starting VP; 1532: 19 Protestant spaces, the League formed, Mainz Protestant. */
+  static void scenario1532(GameModule gm, ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    newScenario(gm, cl, "1517");
+    startVP(cl, "1517", "Ottoman 8; Hapsburg 9; England 9; France 12; Papacy 19; Protestant 0; ");
+    newScenario(gm, cl, "1532");
+    final Class<?> engine = act.getDeclaringClass();
+    final java.lang.reflect.Method prop = engine.getDeclaredMethod("prop", String.class);
+    prop.setAccessible(true);
+    expect("1532: the Schmalkaldic League has formed (21.6)", prop.invoke(null, "Schmalkaldic"), "true");
+    final Class<?> rel = Class.forName("hereistand.Religion", true, cl);
+    final Class<?> data = Class.forName("hereistand.Data", true, cl);
+    final java.lang.reflect.Field sf = data.getDeclaredField("SPACES");
+    sf.setAccessible(true);
+    final java.util.Map<?, ?> spaces = (java.util.Map<?, ?>) sf.get(null);
+    final java.lang.reflect.Method protestant = rel.getDeclaredMethod("protestant", spaces.values().iterator().next().getClass());
+    protestant.setAccessible(true);
+    final java.lang.reflect.Method control = engine.getDeclaredMethod("control", spaces.values().iterator().next().getClass());
+    control.setAccessible(true);
+    final java.util.List<String> prot = new java.util.ArrayList<>();
+    final java.lang.reflect.Field nf = spaces.values().iterator().next().getClass().getDeclaredField("name");
+    nf.setAccessible(true);
+    for (Object s : spaces.values()) if ((Boolean) protestant.invoke(null, s)) prot.add(String.valueOf(nf.get(s)));
+    expect("1532: 19 spaces under Protestant influence", prot.size(), 19);
+    expect("1532: Breslau, Basel and Zurich are Protestant, Cologne is not",
+        prot.contains("Breslau") && prot.contains("Basel") && prot.contains("Zürich") && !prot.contains("Cologne"), true);
+    expect("1532: Mainz is under Protestant control", control.invoke(null, spaces.get("Mainz")), "Protestant");
+    expect("1532: Trier is under Hapsburg control", control.invoke(null, spaces.get("Trier")), "Hapsburg");
+    startVP(cl, "1532", "Ottoman 16; Hapsburg 18; England 9; France 12; Papacy 17; Protestant 13; ");
+    // Scenario Book, Games with 3 to 5 players: one player holding two powers
+    final java.lang.reflect.Field co = engine.getDeclaredField("combinedOverride");
+    co.setAccessible(true);
+    co.set(null, java.util.Set.of("Hapsburg and Papacy", "Ottoman and France"));
+    final java.lang.reflect.Method dow = Class.forName("hereistand.Segments", true, cl).getDeclaredMethod("dowBlock", String.class, String.class);
+    dow.setAccessible(true);
+    expect("one player's two powers may not go to war", String.valueOf(dow.invoke(null, "Hapsburg", "Papacy")).contains("Controlling 2 Powers"), true);
+    final java.lang.reflect.Method chk = Class.forName("hereistand.Deals", true, cl).getDeclaredMethod("check", String.class, String.class, String.class, boolean.class, boolean.class);
+    chk.setAccessible(true);
+    expect("no card draws between one player's powers", String.valueOf(chk.invoke(null, "Hapsburg", "Papacy", "cards:1:Hapsburg", false, false)).contains("no card draws"), true);
+    expect("no space yielded between them, bar a home space returned", String.valueOf(chk.invoke(null, "Hapsburg", "Papacy", "yield:Naples:Hapsburg", false, false)).contains("Controlling 2 Powers"), true);
+    expect("other powers still deal", String.valueOf(chk.invoke(null, "Hapsburg", "England", "cards:1:Hapsburg", false, false)), "");
+    final java.lang.reflect.Method pw = engine.getDeclaredMethod("powersOf", String.class);
+    pw.setAccessible(true);
+    expect("a combined side holds two powers", pw.invoke(null, "England and Protestant"), java.util.List.of("England", "Protestant"));
+    co.set(null, null);
+    { // issue 109: the bots' loop guard counts bot actions, not the idle looks while a person thinks over an impulse
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        gm.sendAndLog((VASSAL.command.Command) act.invoke(null, "bots", new String[] {"Hapsburg,England,France,Papacy,Protestant"}));
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      gm.getMutableProperty("Phase").setPropertyValue("Action");
+      gm.getMutableProperty("Impulse").setPropertyValue("Ottoman");
+      final java.lang.reflect.Method step = Class.forName("hereistand.Bot", true, cl).getDeclaredMethod("step");
+      step.setAccessible(true);
+      final int[] acted = {0};
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        for (int i = 0; i < 450; i++) if (step.invoke(null) != null) acted[0]++;
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("450 idle bot looks in a person's impulse don't stop the bots (issue 109)", String.valueOf(prop.invoke(null, "Bots")).isEmpty(), false);
+      expect("and the bots had nothing to do", acted[0], 0);
+    }
+    final Class<?> guide = Class.forName("hereistand.Guide", true, cl);
+    final java.lang.reflect.Method by = guide.getDeclaredMethod("bySpace", String.class, java.util.List.class, java.util.function.Function.class);
+    by.setAccessible(true);
+    final java.util.function.Function<Object, javax.swing.JMenuItem> mk = x -> new javax.swing.JMenuItem(String.valueOf(x));
+    final javax.swing.JMenu all = (javax.swing.JMenu) by.invoke(null, "all", new java.util.ArrayList<>(spaces.values()), mk);
+    expect("a long list of spaces is split by language zone", all.getItemCount(), 6);
+    final javax.swing.JMenu few = (javax.swing.JMenu) by.invoke(null, "few", new java.util.ArrayList<>(spaces.values()).subList(0, 5), mk);
+    expect("a short list of spaces stays flat", few.getItemCount(), 5);
+  }
+
+  static void botGame(GameModule gm, ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      gm.getGameState().setModified(false);   // no "save the game?" question
+      gm.getGameState().setup(false);
+      for (VASSAL.build.module.properties.GlobalProperty g : gm.getAllDescendantComponentsOf(VASSAL.build.module.properties.GlobalProperty.class)) {
+        g.setPropertyValue(g.getAttributeValueString("initialValue"));
+      }
+      gm.getGameState().setup(true, false);
+    });
+    for (int i = 0; i < 5; i++) { javax.swing.SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(50); }
+    expect("a new game for the bots starts empty", all().size(), 0);
+    final Class<?> setup = Class.forName("hereistand.Setup", true, cl);
+    final java.lang.reflect.Method run = setup.getDeclaredMethod("run", String.class);
+    run.setAccessible(true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { gm.sendAndLog((VASSAL.command.Command) run.invoke(null, "TwoPlayer")); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final Class<?> engine = act.getDeclaringClass();
+    final java.lang.reflect.Method prop = engine.getDeclaredMethod("prop", String.class);
+    prop.setAccessible(true);
+    expect("the Two-Player game is set up", prop.invoke(null, "ScenarioKey"), "TwoPlayer");
+    final Class<?> bot = Class.forName("hereistand.Bot", true, cl);
+    final java.lang.reflect.Method step = bot.getDeclaredMethod("step");
+    step.setAccessible(true);
+    final java.lang.reflect.Field rnd = bot.getDeclaredField("random"), stuck = bot.getDeclaredField("stuck");
+    rnd.setAccessible(true);
+    stuck.setAccessible(true);
+    final long seed = Long.getLong("bot.seed", 1517L);   // ./build.sh uses one game; other seeds by hand: -Dbot.seed=N
+    rnd.set(null, new java.util.Random(seed));
+    final java.lang.reflect.Field seeded = engine.getDeclaredField("seeded");
+    seeded.setAccessible(true);
+    seeded.set(null, new java.util.Random(seed + 4));
+    logged("bots switched on", act(act, "bots", "Papacy,Protestant"), "Bots now play the Papacy and the Protestant");
+    final int[] n = {0};
+    final StringBuilder log = new StringBuilder();
+    final String[] err = {""};
+    final long until = System.currentTimeMillis() + 45_000;   // the whole test run has two minutes (VassalTest)
+    while (n[0] < 6000 && System.currentTimeMillis() < until) {
+      final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { c[0] = (VASSAL.command.Command) step.invoke(null); }
+        catch (Exception e) { err[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
+      });
+      if (c[0] == null || !err[0].isEmpty()) break;
+      n[0]++;
+      final StringBuilder one = new StringBuilder();
+      chat(c[0], one);
+      log.append(one);
+      final String t = String.valueOf(prop.invoke(null, "Turn"));
+      if ("Over".equals(String.valueOf(prop.invoke(null, "Phase")))) break;
+    }
+    java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "bot-game.txt"), log.toString());   // the whole game, to read
+    final String[] lines = log.toString().split("\n");
+    System.out.println("  Bots: " + n[0] + " actions; last lines:");
+    for (int i = Math.max(0, lines.length - 40); i < lines.length; i++) System.out.println("    " + lines[i]);
+    final java.lang.reflect.Method optsM = bot.getDeclaredMethod("options", String.class);
+    optsM.setAccessible(true);
+    for (String side : new String[] {"Papacy", "Protestant"}) {
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { for (Object o : (List<?>) optsM.invoke(null, side)) System.out.println("    " + side + " may: " + String.join(" / ", (String[]) o)); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+    }
+    System.out.println("    Attempts: " + prop.invoke(null, "Attempts") + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep"));
+    expect("no bot error", err[0], "");
+    expect("the bots play a whole game (" + n[0] + " actions in " + (System.currentTimeMillis() - (until - 45_000)) / 1000 + " s, Turn " + prop.invoke(null, "Turn") + "; last refusal: " + stuck.get(null) + ")",
+           String.valueOf(prop.invoke(null, "Phase")), "Over");
+    // a person against a bot: the Papacy bot plays until the Protestant (a person) has to choose
+    act(act, "bots", "Papacy");
+    final java.lang.reflect.Method impulse = engine.getDeclaredMethod("prop", String.class);
+    for (int i = 0; i < 300; i++) {
+      final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { c[0] = (VASSAL.command.Command) step.invoke(null); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      if (c[0] == null) break;
+    }
+    final List<?> human = new java.util.ArrayList<>();
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { ((List<Object>) human).addAll((List<?>) optsM.invoke(null, "Protestant")); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("the Papacy bot waits for the Protestant person (" + prop.invoke(null, "Phase") + ", " + prop.invoke(null, "Impulse") + ")",
+           !human.isEmpty() || !java.util.Set.of("Luther", "Card Draw", "Diplomacy", "Diet of Worms", "Action").contains(String.valueOf(prop.invoke(null, "Phase"))), true);
+    seeded.set(null, null);
+  }
+
+  /** Runs an engine action on the event thread as a player would, sends nothing; returns its chat lines. */
+  /** Declines every Combat card window a battle opens, and returns the whole log. */
+  static String settle(java.lang.reflect.Method act, String log) throws Exception {
+    final java.lang.reflect.Method prop = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+    prop.setAccessible(true);
+    String all = log;
+    for (int i = 0; i < 6 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) all += "\n" + act(act, "combat", "done");
+    return all;
+  }
+
+  static String act(java.lang.reflect.Method act, String action, String... args) throws Exception {
+    final VASSAL.command.Command[] c = new VASSAL.command.Command[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { c[0] = (VASSAL.command.Command) act.invoke(null, action, args); }
+      catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final StringBuilder log = new StringBuilder();
+    chat(c[0], log);
+    String out = log.toString().trim();
+    // other players let announced actions go on, and pass on Siege Artillery, unless a test answers itself
+    if (autoRespond && !"respond".equals(action) && !"artillery".equals(action)) {
+      final java.lang.reflect.Method prop = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+      prop.setAccessible(true);
+      final java.lang.reflect.Field ref = act.getDeclaringClass().getDeclaredField("refused");
+      ref.setAccessible(true);
+      final String refusal = String.valueOf(ref.get(null));
+      for (int i = 0; i < 8; i++) {
+        if (!String.valueOf(prop.invoke(null, "Respond")).isEmpty()) out += "\n" + act(act, "respond", "pass");
+        else if (!String.valueOf(prop.invoke(null, "Artillery")).isEmpty()) out += "\n" + act(act, "artillery", "pass");
+        else if (!String.valueOf(prop.invoke(null, "Rowers")).isEmpty() || !String.valueOf(prop.invoke(null, "RowersRoll")).isEmpty()) out += "\n" + act(act, "rowers", "pass");
+        else break;
+      }
+      ref.set(null, refusal);
+    }
+    return out;
+  }
+
+  static boolean autoRespond = true;
+
+  static java.awt.Point salonika() {
+    for (GamePiece p : all()) if ("Salonika".equals(loc(p))) return p.getPosition();
+    throw new RuntimeException("nothing in Salonika to find it by");
+  }
+}

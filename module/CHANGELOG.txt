@@ -1,0 +1,667 @@
+v0.3.77
+- Core synced (vassal-module-core 02df49f, base v0.12.0): the pending-moves badge is standard. Here I Stand starts it
+  as it opens; it asks once for all your modules (or follows your last answer), and Preferences > General turns it off
+  for this module alone.
+
+v0.3.76
+- Fix (issue 109): the bots stopped with "too many actions in one impulse" about four minutes into a person's impulse.
+  The loop guard counted the bots' twice-a-second looks, not their actions; it now counts only actions, and its
+  message names the last ones.
+
+v0.3.75
+- Event steps that list many spaces (Society of Jesus universities, Diplomatic card placements such as the Imperial
+  Invasion force or extra Hapsburg regulars, and the other event and Diplomatic card steps) are split into language-zone
+  submenus, sorted by name; Done and None stay below them.
+
+v0.3.74
+- Spring deployment menu: one submenu per capital ("From Valladolid (Charles V, ...)"), its destinations split by
+  language zone when long, instead of one list of every capital-to-space pair.
+- Peace Segment (9.3 step 4): the units to remove are grouped by kind ("Remove 1 regular" then the space).
+
+v0.3.73
+- Games with 3 to 5 players (Scenario Book): new sides "Ottoman and France", "Hapsburg and Papacy" and "England and
+  Protestant" for one player holding two powers. That player sees both hands and is asked for whichever power has a
+  step; a combined side and its single sides exclude each other in the side list. The two powers may not declare war on
+  each other, give each other card draws or mercenaries, or yield a space to each other (bar returning a home space),
+  and the Ottoman can't pirate against its partner.
+
+v0.3.72
+- Naval combat losses (16.2 step 8): a side with loaned or minor allies' squadrons gives those up before its own, as
+  its owner would choose, and the log says so.
+
+v0.3.71
+- Hand windows: each card is dealt into its own slot, side by side with a gap, instead of a fanned stack; Diplomatic
+  cards get a row of their own below. A card that leaves frees its slot for the next one.
+- Move targets: the lit destinations are now bright magenta rings (yellow for 2 CP over a pass) with a black edge and
+  a tinted fill; the space you move from is ringed in cyan.
+
+v0.3.70
+- Menus: long lists of spaces (raise, buy or build in a space; found a Jesuit university; give a space in a deal;
+  Reformation and Counter Reformation attempts; spaces to flip) are split into the language zones, each sorted by
+  name. Deal offers are grouped by who gives ("Hapsburg gives a space", "England gives cards").
+- Fix (1532 and Tournament): the War Winner markers the Scenario Book puts in the Bonus VP boxes (Ottoman 2,
+  Hapsburg 1) were missing, so the Ottoman started on 14 VP and the Hapsburgs on 17. The starting VP of 1517 and 1532
+  now match the book's Initial VP Count, and a test checks them.
+
+v0.3.69
+- Fix (1532 and Tournament scenarios): the 16 Protestant home spaces without a Hapsburg control marker now start under
+  Protestant religion and control, as the Scenario Book's 19 Protestant spaces require. Before, only Breslau, Basel and
+  Zurich counted, so the Protestant Spaces marker fell to 3 after the first conversion.
+- The 1532 and Tournament scenarios now start with the Schmalkaldic League formed (card 13 is out of the game): the
+  Protestant may gain mercenaries and the League's rules apply from Turn 4 (21.6).
+
+v0.3.68
+- Fix: when the Protestant took one of its own home spaces (an electorate besieged after the Schmalkaldic League),
+  the space was read as Hapsburg-controlled. It now gets a Protestant control marker (21.6).
+- After the Schmalkaldic League, an electorate's regulars on the Electorate display come onto the map only once it is
+  Protestant in religion and political control and not under siege; until then they wait (21.6; FAQ).
+- Help: card text on hover, greyed events and when Response cards are offered.
+
+v0.3.67
+- Log and message wording: "France's hand", "England fights a foreign war", "the English naval units", "1 unit ... has
+  no fortified space ... and is eliminated" (it said "the France", "the England" and "1 unit ... have" in places).
+
+v0.3.66
+- An active minor power's ally now raises its regulars in its home spaces and builds its squadrons (Genoa, Venice,
+  Scotland) in its home ports with the usual build actions; the build menu marks those spaces with the minor's name
+  (22.3). Before this, only the major power's own home spaces were offered.
+- Fix: a game could stall when an event's choice had nothing left to choose (France played Halley's Comet while
+  Patron of the Arts waited for its discard, leaving no card to discard). Such a step now offers "Nothing can be done
+  now: go on" and ends.
+
+v0.3.65
+- Hover over a card's choice (in the "Your choice" window, the turn menu or the map menus) to read the card's text.
+
+v0.3.64
+- A card whose event can't happen now (for example Swiss Mercenaries for the Protestant before the Schmalkaldic League,
+  or a Response card such as Professional Rowers, Foul Weather, Gout, Siege Artillery or The Wartburg in your own
+  impulse: they are offered when the step they answer comes) is no longer offered as an event in the
+  "Your choice" window; in the turn menu and the card's right-click menu it is greyed, with the reason on hover.
+- The impulse's own steps (spend CP, move, end impulse) are no longer offered while an event's choice, Janissaries,
+  Professional Rowers or Siege Artillery is waiting to be answered: they were refused if clicked then.
+
+v0.3.63
+- Professional Rowers: after both sides roll in a naval combat, a player holding it is asked whether to give 3 more
+  dice to either side (16.2 step 6); on an interception or avoid battle roll it can add or take 2 after the dice, asked
+  only when that could change the result. Bots use it for their own side or a friend's when it is not ahead.
+
+v0.3.62
+- Landsknechts and Swiss Mercenaries played as events in your own impulse: you now place the new mercenaries by
+  clicking spaces in the "Your choice" window (a space already holding your land units, not under siege or in unrest).
+  The Ottoman's Landsknechts eliminates 2 mercenaries anywhere, one at a time; the Ottoman's Swiss Mercenaries has
+  France place 4 French mercenaries. Before this they had to be done by hand.
+
+v0.3.61
+- The turn menu and the "Your choice" window no longer offer the impulse's own steps (End impulse, Pass, spending CP)
+  while a move, battle, losses choice, naval move, Combat card or Response window is under way: they were refused if
+  clicked then.
+- Help: the module's own guide (it was a placeholder): starting a game and bots, the turn bar, the "Your choice"
+  window, moving by click, right-click menus, battles and losses, the toolbar, keys, Free play, reports.
+
+v0.3.60
+- Assaults: the same choice of losses as in a field battle, for the attackers and for the garrison (15.1 step 9).
+
+v0.3.59
+- Field battles: when your losses could be taken in more than one way (mercenaries, cavalry, regulars, or an ally's
+  units), you choose them (14 step 9; the rules example has the Ottoman pick its cavalry). "The cheapest first" takes
+  them all in one click; "Lose 1 ..." picks one at a time. Bots take the cheapest first. Nothing else can happen until
+  the losses are chosen.
+
+v0.3.58
+- The turn bar says who the game is waiting for: "waiting for you", "waiting for the Hapsburg bot", or another
+  player, so a stalled bot or a forgotten step shows at a glance.
+- Battle losses: the cheapest units go first, mercenaries, then cavalry, then regulars (the rules' example in 14 has
+  the Ottoman take its cavalry before its regulars). Before, cavalry went last.
+- "Your choice" window: with a long list of places, a tip that a right-click on the space on the map does the same.
+- Tests: the walk-through mode also plays the Two-Player game (-Dbot.scenario=TwoPlayer); a picture of the whole
+  player window is saved (out/window-impulse.png).
+
+v0.3.57
+- The "Your choice" window offers only your own steps, never a bot's: it no longer shows a bot's "End the France
+  impulse" or its build options. Clicks and drags on the map no longer move a bot's units in its impulse either.
+- Holding Foul Weather or Gout: the window now has "Let every move go on for the rest of this impulse" and "... until
+  the end of this turn", so you aren't asked on every bot move (declining is always allowed, 6.1).
+- Long nested lists in the window (deals, build sites, ports) open one level at a time, with Back; no sideways scroll.
+- Spring deployment: click the stack in your capital to tick which units and leaders deploy, then click a lit space
+  (10). The window says so; whole-formation choices are still listed.
+- Schmalkaldic League: when no Protestant regulars are on the map, John Frederick and Philip of Hesse enter in the
+  Protestant-controlled space nearest Wittenberg / Kassel (21.6 is silent; no hand placement).
+- Wording: "England may intercept" (not "The England"), "1 VP to France", "Explore for France", "1 die", "1 hit".
+- Tests: a walk-through mode lists every kind of choice a player meets in a whole game (-Dbot.tour=true).
+
+v0.3.56
+- Thomas Cromwell (card 115) as an event now works: England takes Dissolution of the Monasteries from the discard
+  pile, or publishes a treatise in the English language zone, and English treatises cost 2 CP for the rest of the
+  turn. It needs Cranmer on the map (FAQ), and it leaves the game only once a Pregnancy Chart result of 3 or lower has
+  occurred.
+- The "Your choice" window also opens in your impulse: first with your cards to play for CP or as an event, and End
+  impulse / Pass; then, while you spend CP, with what isn't on the map (religious and New World actions, ending the
+  impulse) and a reminder that stacks move by a click and spaces have their steps on a right-click.
+- Right-click an empty space on the map: a menu of the steps you may take there now (raise or buy units, take control,
+  Reformation or Counter Reformation attempts...), the same as the Turn menu offers.
+- Janissaries (card 1): once the Ottoman counter mix is used up, it stops asking where to place more.
+- Log: deck shuffles no longer start with a blank name; St Peter's lines read properly.
+- Tests: a six-power game can now be played with one power as a person and the rest bots (to catch stalls).
+
+v0.3.55
+- Bot negotiations: a bot's spoken promise now appears in its own Negotiation turn, before "X is done", not in the
+  next power's turn or the Peace Segment (9.1).
+- Hungary-Bohemia's defeat (22.5): Hungarian units under siege are now eliminated (they were left in Buda).
+- A power that a bot plays is no longer offered when you join or switch sides; stop its bot first to take it.
+- New "Your choice" window: when the rules wait on you for a step other than a card play (an event's step, a
+  retreat, Combat cards, a response, your Diplomacy turn, Reformation attempts, Spring Deployment), it opens at the top
+  right of the map with the choices as buttons. "Later" hides it until the step changes; the Turn menu still works.
+- Card Draw Phase (8.2) now adds what enters by itself: the reformers (Zwingli in Zürich on Turn 2, Calvin in Geneva
+  on Turn 4, Cranmer in London the turn after Henry marries Anne Boleyn, each turning his space Protestant), the
+  debaters whose turn has come (the English three wait for Cranmer), Maurice of Saxony on Turn 6 (the Protestant
+  picks the electorate), and lost naval units and naval leaders from the Turn Track.
+- The English Reformation cards (62-64) enter the deck by themselves; in the Two-Player game Henry is taken to marry
+  Anne Boleyn on Turn 4, so they and Cranmer enter on Turn 5 (Two-Player 21.3).
+- Tournament scenario: a Standard Victory needs 23 VP, and Dissolution of the Monasteries goes straight to England as
+  its first card (Scenario Book, special rules 3 and 4).
+- Spring Deployment: once every power has deployed, the refusal says how to go on.
+- Foreign wars (War in Persia, Revolt in Egypt or Ireland): the log says how to send the units (right-click a unit
+  or use the turn bar).
+- If the bots hit an error, the game log now says so with where it happened (it was a warning on one screen only),
+  so a report carries it; and a bot with no step it may take on its own impulse says so after about 20 seconds.
+  (Likely what happened in your game: the bots stopped on an error, which is also why the Hapsburg side was free.)
+- Faster: reading who is in a space no longer scans every piece on the map, so bots and menus are several times quicker.
+- Fixed a crash when Mercenaries Bribed takes away every defending unit: the attacker wins the field battle (14, card 26).
+
+v0.3.54
+- Winter Phase enforced (19): naval units go to the nearest friendly port (eliminated if there is none); land
+  units over 4 in a fortress go to a capital, the rest go to the nearest friendly fortress with room or a capital,
+  losing half (rounded up) if the way home isn't friendly and free of unrest; leaders go with their units;
+  alliances between major powers end (19.4); 1 regular joins in each controlled capital not in unrest (19.5).
+  Each step says what it did in the log.
+- Moving a stack: a plain left-click on a unit or leader now opens the move checklist (or, when the space has
+  other steps, a short menu with "Move from <space>..." first). Drops in Spring Deployment are less fussy about
+  where on a space you let go.
+- Negotiations nested: deal items are grouped by partner ("Deal with France" > kind of item).
+- Log: the module's own counter flips no longer print "X flips X to X" lines; religious changes say "Wittenberg turns
+  Protestant"; "The France ... the England" wording fixed; Luther's 95 Theses no longer reported twice.
+- Test reports: the game files sent with a report now reach the developers privately (core sync).
+
+v0.3.53
+- Click to move: right-click a unit or leader and choose "Move from <space>...". Tick the units and leaders to move,
+  press Move, and the spaces they may legally enter light up (orange over a pass, 2 CP); click one to move there.
+  Click elsewhere or press Esc to cancel (13.1).
+- With the rules enforced, no drag to an illegal place: a unit dropped off the spaces, or moved outside the Action
+  Phase, goes back and says why. Control markers can't be dragged away; right-click one for the steps that change
+  control of its space.
+
+v0.3.52
+- New Force Pool window (toolbar button "Force pool"): every land and naval counter not in play, in a fanned row
+  per power and counter kind, so you can count what is left (5). Right-click a pool counter to turn it over: a
+  regular to a mercenary (Ottoman: cavalry), a minor's 1 to its 2, an Ottoman squadron to a corsair (5.2).
+- With the rules enforced, dragging a 1 from the pool onto a space in the Action Phase is the build action for it
+  (17); anywhere else the drag is refused and says why. Units the rules create or eliminate come out of, and go
+  back to, the pool.
+- The Pieces window no longer hands out units: it has the markers, control markers and leaders.
+
+v0.3.51
+- Minor powers and independents now have counter limits too, from the inventory: each counter shows one strength on
+  each side (Hungary three 1/2 and one 2/4, Genoa two 1/2, Scotland three 1/2, Venice four 1/2, independents four 1s
+  and ten 1/2 in the 500th Anniversary second printing). When they run out, no more can be placed (5).
+- The new-game box also asks for the edition: 500th Anniversary. The original edition is shown greyed out until the
+  module has its rule book.
+
+v0.3.50
+- Right-click a card to play it: the menu on the card offers only its legal plays now (for CP, as an event, as a
+  response or combat card, at the Diet of Worms, in the Diplomacy Phase). Right-click a unit or leader for its moves
+  and the actions in its space. The turn menu stays as well.
+- Rest the mouse on a card, on the map or in a hand, to read it at full size.
+
+v0.3.49
+- Starting a game against bots is now one choice: right after the scenario, a box asks which power you play, and bots
+  take the rest (or "No bots"). The turn guide's Bots menu has the same one-click choices.
+
+v0.3.48
+- Bots turn on a power that pulls well ahead (3 VP or more over the next): they declare war on it when 5 VP or more
+  behind, and won't ally with it or give it an easy peace.
+
+v0.3.47
+- As the Diplomacy Phase begins, bots say in the log which deals they will offer or accept in the Negotiation
+  Segment. These are not binding (9.1): a bot may not make the offer, or may decline the deal it said it would take.
+  A bot remembers who broke such a word to it.
+
+v0.3.46
+- Bots campaign for their own goals when at war with the holder: the Ottoman up the Danube to Vienna and for Rhodes,
+  the Hapsburgs for Metz and Milan, France for Milan and Genoa, England for the Scottish keys and Calais, the Papacy
+  for Modena and Florence, the Protestant for the electorates. Their moves and spring deployments head that way.
+
+v0.3.45
+- Bots now hold grudges: a power that declares war on a bot, breaks its word to it, holds its home spaces or keeps its
+  ruler excommunicated gets no alliance, cards or easy peace from it, and may find the bot declaring war on it. A bot
+  well behind the leader turns on the power it holds the worst grudge against.
+- At the end of its negotiations a bot may make promises in the log. They are not binding (9.1), and a bot may lie to
+  the power it means to attack.
+- Bots now use Spring Deployment: a capital's army goes nearer the war, unless the war is already at the capital.
+- The log says "England" and "France", not "The England" and "The France".
+
+v0.3.44
+- Bots can play all six powers: a game of six bots runs from 1517 to a victory. Each bot declares war only on its
+  natural enemies, sues for peace when losing, offers alliances to natural allies (Ottoman and France, Hapsburgs and
+  Papacy) and answers deals by what they are worth to it; Home cards and each power's best events are played as events.
+- Fixed: a deal that was answered stayed waiting, so it could be answered again; a power could announce the same deal
+  over and over; avoiding battle was offered while Combat cards were being declared, which crashed the battle.
+
+v0.3.43
+- Hidden hands: in a six-power game between people on different computers (or a turn-based game), the Fair Play
+  service holds the Main Deck from the first Card Draw Phase. Each power sees only its own cards; the others see card
+  backs. Every deal, play and card passed is checked on every computer. Preference: "Hide each power's cards" (on).
+- With hidden hands, Response, Combat card and Siege Artillery windows ask every player who holds cards, whatever they
+  hold, so a pause never gives a card away.
+- Spanish and Papal Inquisition show the hand only to the power reviewing it.
+
+v0.3.42
+- Diet of Worms: in a game between people on different computers each power's card is sealed until all three are
+  in, then opened together and checked (nobody can see another's choice first).
+- Two-Player: a French, Hapsburg or Ottoman stack intercepts only while its power is at war with the Papacy or the
+  Protestant (Two-Player 3); before, a bot game could stall waiting on an interception nobody could answer.
+- Core 336de86 (base v0.8.0): hidden hand extras and sealed choices.
+
+v0.3.41
+- Six-power games now end as the rules say: each power's VP are totalled in the Victory Determination Phase
+  (Standard, Domination and Time Limit wins), and a Military Victory ends the game at once when a power's Auto Win
+  box opens in the Action Phase.
+- Debates: the Protestant may put Luther in with Here I Stand (German debates, any round, then draws a card), or
+  Bullinger in the second round. Pole adds a die for the Papacy at the Council of Trent.
+- Foreign wars are fought like field battles: Arquebusiers, Field Artillery, Surprise Attack, Landsknechts, Swiss
+  Mercenaries and Janissaries may be played. Unsanitary Camp and Unpaid Mercenaries reach units on a foreign war card.
+- Diplomatic Marriage may be played when suing for peace; Auld Alliance and Venetian Alliance may pay for an
+  intervention and bring their reinforcements.
+- No ships enter Algiers before Barbary Pirates.
+
+v0.3.40
+- Groundwork for hidden hands in games between people on different computers: every card now moves through one
+  place in the module. Nothing changes in play.
+
+v0.3.39
+- The last six-power events: Galleons, Huguenot Raiders, Mercator's Map, Plantations, Potosi Silver Mines, Fountain
+  of Youth, Search for Cibola, Sebastian Cabot, Smallpox and Colonial Governor/Native Uprising in the New World;
+  Roxelana, Spanish Inquisition, Lady Jane Grey, Scots Raid and Thomas More.
+- Scots Raid: France spends its CP in the impulse of the power that played the card (Turn menu "France: end the
+  Scots Raid" when done); then that power has its 2 CP.
+
+v0.3.38
+- More six-power events: Andrea Doria, Auld Alliance, Diplomatic Marriage, Venetian Alliance, Rough Wooing,
+  Akinji Raiders, Cloth Prices Fluctuate, John Zapolya, Knights of St. John, Mercenaries Demand Pay, Pirate Haven
+  and Threat to Power.
+- A fortress added by an event (Trace Italienne, Knights of St. John, Pirate Haven) now makes the space fortified.
+
+v0.3.37
+- Taking or losing a key now changes the power card: the key boxes, cards dealt and VP follow the keys each power
+  holds (and keys in unrest), with the markers on the power cards kept in step.
+- 1532: Clement VII's card is no longer in the deck, and events that happened before 1532 don't happen again.
+- More six-power events: Barbary Pirates (Algiers comes into play; corsairs only after it), Dragut, Diplomatic
+  Overture, Gabelle Revolt, Janissaries Rebel, Julia Gonzaga, Revolt of the Communeros, Sale of Moluccas,
+  Shipbuilding, Imperial Coronation and La Forêt's Embassy in Istanbul.
+
+v0.3.36
+- Turn-based play: people on different computers can play turn by turn, days apart, through the Fair Play
+  service, as in the Commands & Colors modules. Your Discord status says when a game is turn-based.
+
+v0.3.35
+- Six-power games: the Foreign War cards (Revolt in Egypt, Revolt in Ireland, War in Persia). The card goes on the
+  map beside the power's home spaces with the foreign army; the power picks the land units to send and may send one
+  army leader (Turn menu). Fight it with Assault or foreign war (1 CP). Until the card has its full number of units,
+  new land units are built there. A -1 Card marker until the war is won; then 1 War Winner VP and the survivors
+  go home.
+
+v0.3.34
+- Janissaries can now be played in a field battle with Surprise Attack (after both sides roll; the surprise hits
+  still come off first) and in the naval battles that follow a declaration of war.
+
+v0.3.33
+- Machiavelli: The Prince can be played as an event: the player picks a major power to declare war on at no cost
+  (Turn menu), then has 2 CP.
+- Loaning squadrons in a deal can include the naval leader in the same port (9.2); he commands them for the
+  receiving power until the Winter Phase.
+
+v0.3.32
+- Fair Play dice: in a game between people on different computers every die and every pick at random (a card from
+  a hand, an explorer) comes from the Fair Play service and is checked on the other computers; the chat log says
+  "Fair Play roll N", or warns (⚠) about a roll that could not be secured. Solo and bot games roll as before. The
+  option is in Preferences, Here I Stand tab.
+
+v0.3.31
+- Your Discord status shows Here I Stand, the scenario and the turn with its years, as in the other modules (set it
+  in Preferences, Here I Stand tab). Needs Discord running on the same computer.
+
+v0.3.30
+- Six-power games: Janissaries as a Combat card. When the Ottoman fights a field battle or naval combat and holds
+  Janissaries, the battle pauses after both sides roll so the Ottoman can add 5 dice (4 at sea) or not (Turn menu).
+- Gout can now stop Charles V's move with Holy Roman Emperor: he stays put, the Hapsburgs keep their 5 CP.
+- Fixed: switching bots or the rules mode with no side taken could write your Vassal password into the chat log, and
+  switching bots on stored it in the game file. Now the log shows your Vassal name and the game file a random id.
+
+v0.3.29
+- Six-power games: the New World. England, France and the Hapsburgs may Explore, Colonize and Conquer (Turn menu,
+  spend CP), once a turn each. In the New World Phase explorers and conquistadors are drawn at random and their
+  voyages are rolled for discoveries, circumnavigation and conquests; colonies land. In the Card Draw Phase each
+  colony and conquest rolls for riches (extra cards), with depletion, wiped-out colonies and Hapsburg cards stolen by
+  Raiders. Discoveries and conquests count in the VP. The 1517 and 1532 set-ups place the New World display.
+- Fixed: Patron of the Arts discarded to the Diplomatic discard pile.
+
+v0.3.28
+- Six-power games: the Ottoman, Hapsburg and French Home cards as events. Janissaries adds 4 regulars to Ottoman
+  home spaces; Holy Roman Emperor moves Charles V (and the Duke of Alva with him) to a Hapsburg home space, then gives
+  5 CP; Patron of the Arts rolls on the Chateau Table for VP and cards (the 1532 set-up starts with 2 Chateaux VP).
+
+v0.3.27
+- Independent keys and inactive minor powers defend by themselves: 4 units or fewer in a fortified space withdraw
+  into the fortifications when entered; 5 or more fight, and if beaten keep up to 4 inside and lose the rest.
+  Any power may enter an independent space and attack its units.
+- When a minor power is activated, a power at war with it may declare war on its new ally at no cost (Turn menu);
+  if not, its units in the minor's spaces are displaced.
+- The Ottoman defeat of Hungary-Bohemia: the Hapsburgs intervene and are at war with the Ottoman, Hungary-Bohemia
+  becomes their ally for good, and the Ottoman gains 2 War Winner VP.
+
+v0.3.26
+- Six-power games: every power's special VP now count: Ottoman piracy, Hapsburg electorates after the Schmalkaldic
+  League, England's heir and Protestant English spaces, French chateaux. A Phony War marker costs its power 1 VP
+  until it fights the minor power or the power that intervened; making peace with that power first makes it permanent.
+
+v0.3.25
+- Six-power games: piracy. The Ottoman spends 2 CP to turn its corsairs in a sea zone on a power with a port there.
+  The target's dice come from its squadrons and nearby fortresses; the corsairs left roll; the target chooses what
+  each hit costs (a squadron, a card, or a Piracy VP), spread as evenly as the rules require, from the Turn menu.
+- Fixed: a bot letting an assault go on without a Response card could leave the attacker announcing it over and over
+  until the bots stopped.
+
+v0.3.24
+- Six-power games: a deal that makes an alliance can also loan squadrons from one port to the new ally (never to the
+  Protestant, one way a turn). They sail to the ally's nearest port with its Loaned marker and serve it until the
+  Winter Phase, when the markers come off.
+
+v0.3.23
+- Six-power games: when a war starts during the Action Phase (Six Wives of Henry VIII, or France intervening for
+  Scotland then) and naval units of the two powers share a sea zone, they fight a naval battle at once. Equal hits:
+  both sides retreat.
+- The changes list now covers v0.3.21 and v0.3.22 too.
+
+v0.3.22
+- Six-power games: England may play Six Wives of Henry VIII to declare war on France, the Hapsburgs or Scotland in
+  its impulse, then spend 5 CP (England's card menu in the Turn menu). Against Scotland, France may intervene without
+  a card, and play waits for its answer.
+
+v0.3.21
+- Six-power games: Henry VIII's marriages. The Marital Status marker starts on the English power card. Six Wives of
+  Henry VIII as an event (Turn 2 on) or a Papal divorce agreed in a deal moves it on; a new wife rolls on the
+  Pregnancy Chart, with each wife's benefit and the heirs' VP. The English succession follows the chart.
+
+v0.3.20
+- Six-power games: deals in the Negotiation Segment (Turn menu). On your turn, put a deal together with a power later
+  in the order: white peace, an alliance for the turn, a captured leader returned, a space yielded, 1 or 2 random
+  cards, up to 4 mercenaries, or lifting an excommunication. Announce it; the other power confirms it on its turn,
+  or none of it happens. On Turn 1 England deals with France and the Hapsburgs.
+- Suing for peace in the Peace Segment, step by step: the winner's VP, spaces given back, 2 units removed, then keys,
+  leaders and spaces bought back for VP or cards.
+- Not yet: loaning squadrons and Henry VIII's divorce.
+
+v0.3.19
+- Six-power games: the Diplomacy Phase now runs segment by segment, each power in turn (Turn menu): Negotiation,
+  Peace, Ransom, Excommunication and War, then paying for the wars declared. On Turn 1 only England negotiates.
+- Ransom a captured leader (the captor draws a card from your hand), end an excommunication (the Papacy draws a
+  card for St Peter's), and declare war at the cost shown on the map, with every restriction of rule 9.6. France
+  may intervene for Scotland and the Papacy for Venice; the declarer then takes a Phony War marker.
+- Not yet: deals in the Negotiation Segment and the suing for peace procedure; use Free play for those.
+
+v0.3.18
+- Undo and Redo, as in every module: the arrow buttons beside the Turn menu (hover to see what they would do), or
+  Ctrl/Cmd+Z and Page Up, Ctrl+Y or Cmd+Shift+Z and Page Down. You can take back your own steps, but not past dice,
+  a card drawn or played, or another power's answer. Solo and hot-seat have no limit. An undo is not logged.
+- Fixed: when a move was announced and the other side could answer with a Response card, the mover could announce
+  again instead of waiting (the bots stopped on Turn 6 of a test game).
+
+v0.3.17
+- The counter mix is a limit (5): no more units or squadrons than the game's counters, counted from a complete
+  500th Anniversary set. Raising or placing units makes change from other counter values in the space where
+  needed (5.2); a build with no counter left is refused, and an event that can't place everything says so in the log.
+
+v0.3.16
+- Spring Deployment is enforced (10): in impulse order, each power may move one formation from its capital, free,
+  through friendly spaces with no unrest, over no pass and across at most one sea zone (5 units at most, no other
+  power's ships on it); Spring Preparations lifts those limits. In the Two-Player game only the Papacy deploys, into
+  the German or Italian zones. Use the Turn menu, or drag the formation; a power may also decline.
+
+v0.3.15
+- Bots play better: they play a card as its event when the event is worth more to them than its CP (A Mighty
+  Fortress, Printing Press, Papal Inquisition, Michael Servetus...), play Combat cards in their battles, attack only
+  with the odds and take enemy spaces.
+- Fixed: Zwingli Dons Armor stopped the game (the Zürich space was misnamed in the code).
+
+v0.3.14
+- Bots, first version: Turn menu > Bots lets a bot play the Papacy, the Protestant or both. A bot takes the same
+  choices you see, under the same rules, about one action every half second. Bots move the game on through the
+  phases with nothing to do by hand; in a game with a person, Spring Deployment and Winter wait for that person.
+  Their play is simple for now (religion first, no war plan yet).
+- The Turn menu shows each side only its own choices.
+- Raising, buying and building units now places them: choose the space from the menu (friendly home space, not in
+  unrest, no enemy units; ports for ships). No Protestant units before the Schmalkaldic League (21.6).
+- A space can be targeted by Reformation or Counter Reformation only once per impulse (18.3, 18.4), and attempts with
+  no space left to target are lost instead of holding up the game.
+
+v0.3.13
+- Dragging an army on the map is a move: while the rules are enforced in the Action Phase, drag land units or leaders
+  from one space to the next and the module makes the Move formation action (13.1), with the same checks, CP cost,
+  interception and log as the Turn menu. A drag the rules don't allow is put back, with the reason in the chat.
+- Naval units still move through the Turn menu's Naval move; set-up, builds from the palette, Spring Deployment,
+  Winter and free play drag freely.
+
+v0.3.12
+- The last main-deck events of the Two-Player deck:
+  - Sack of Rome: the stack fights the Papal regulars in Rome (no formation limit, the Papacy defending) and goes home;
+    if Rome falls, St. Peter's loses its accumulated CP and 2 cards are drawn from the Papal hand (French or Hapsburg
+    mercenaries: both discarded), and the card leaves the game.
+  - Treachery!: an assault at once on a space under siege; if the besiegers still outnumber the garrison, it falls.
+  - Maurice of Saxony changes sides, his mercenaries with him (the Papacy may play it only to make him Hapsburg).
+  - Spring Preparations and Venetian Informant are events only in the Spring Deployment Phase.
+- Home cards are never taken from the discard pile.
+
+v0.3.11
+- Home cards as events: Papal Bull excommunicates a Protestant reformer (his reformer and debater leave the map for
+  the turn) and may call a debate in his zone; Leipzig Debate calls a debate with a chosen Papal debater or a
+  Protestant debater kept out of the first round; Here I Stand takes a card from the discard pile, to play now or hold.
+- Charles Bourbon (Two-Player version): the Renegade leader and 3 mercenaries in a German or Italian space you
+  control; he leaves at Winter. City State Rebels: 5 dice against a captured key, which goes home if emptied.
+  Foreign Recruits: 4 CP for building units only. Ransom: a captured leader goes home. Trace Italienne: a fortress
+  and a regular. Unpaid Mercenaries and Unsanitary Camp (at least half the losses regulars, the owner chooses).
+
+v0.3.10
+- Mandatory Events (6.1, 19.8):
+  - New rulers: Clement VII, Paul III, Julius III, Calvin (Luther leaves the game), Henry II, Edward VI, Mary I and
+    Elizabeth I. The ruler's admin rating and card bonus apply at the next deal; English armies change religion.
+  - Schmalkaldic League from Turn 2 with 12 Protestant spaces (unrest included): John Frederick and Philip of Hesse
+    join the Protestant regulars, Protestant home spaces under Protestant influence come under Protestant control,
+    the wars begin, and in the Two-Player game the Hapsburgs and the Papacy are allied. Played too early, it just
+    gives 2 CP and goes to the discard pile.
+  - Master of Italy: VP for 3 or more of Genoa, Milan, Venice, Florence and Naples; a card for exactly 2.
+  - Events due by a Winter Phase happen then if they haven't (Clement VII, Schmalkaldic League, Paul III, Society of
+    Jesus; in the Two-Player game Edward VI and Mary I too).
+- Two-Player English succession: Edward VI enters the deck on Turn 6, Mary I and then Elizabeth I the turn after the
+  ruler before them. While Mary I rules, the Papacy rolls after each Protestant impulse and, on a 5 or 6, draws a card
+  and burns books and/or debates in England by its CP.
+- Cards marked "Remove from deck" leave the game when played as an event; played for CP they are discarded.
+
+v0.3.9
+- Main-deck events are carried out from the card, with any choice offered on the Turn menu:
+  - Reformation and Counter Reformation attempts: Defender of the Faith, Augsburg Confession, Marburg Colloquy, Affair
+    of the Placards, Calvin's Institutes, Mary Defies Council, Book of Common Prayer (English home spaces only, then
+    the unrest roll), Dissolution of the Monasteries, A Mighty Fortress, Erasmus, Katherina Bora, Printing Press.
+  - Spaces converted: Anabaptists, Frederick the Wise (and Wartburg back from the discard pile), Papal Inquisition,
+    Council of Trent (each side chooses its debaters, then the dice).
+  - Unrest: Peasants' War, Pilgrimage of Grace. Jesuit universities: Society of Jesus, Jesuit Education.
+  - Cards and VP: Copernicus, Michael Servetus, Michelangelo, Indulgence Vendor, Fuggers (1 card less next turn),
+    Philip of Hesse's Bigamy, Zwingli Dons Armor, Calvin Expelled (Calvin back in Geneva next turn).
+- An event that needs an uncommitted debater can't be played without him; the debater is committed when it is.
+- A Mandatory Event gives 2 CP once it is resolved.
+- Augsburg Confession: -1 to Papal Counter Reformation rolls and 1 die less in Papal debates for the turn.
+- Random draws never take a Home card (Halley's Comet too).
+
+v0.3.8
+- Response cards that interrupt another power:
+  - Foul Weather and Gout, just after a move, assault, naval move or naval transport is announced: 1 CP is lost, the
+    action does not happen, and the card's limits hold for the rest of the impulse.
+  - The Wartburg, when another power plays an event it may cancel: the event is cancelled, that impulse is over, the
+    Protestant calls no more debates this turn, and Luther is committed.
+  - Siege Artillery after the dice of an assault: 2 more dice for the attacker, hitting on 3 or more, when its line of
+    communication is 4 land spaces or fewer.
+  - Halley's Comet at any time in the Action Phase: a random card from another hand, or a skipped impulse.
+  The other player is asked only when they hold a card that could answer.
+
+v0.3.7
+- Combat cards before the dice (14, 15.1, 16.2): when a field battle, an assault or a naval combat is about to be
+  rolled and a side's player holds a card that could be played there, the Turn menu offers it: the attacker declares,
+  then the defender. Arquebusiers, Field Artillery, Mercenaries Bribed, Mercenaries Grow Restless, Siege Mining, Surprise
+  Attack and Tercios take effect, and Landsknechts and Swiss Mercenaries can add mercenaries to the battle.
+  A player with no card that fits is not asked.
+
+v0.3.6
+- Naval moves (16.1): a Naval Move action from the spend menu. Declare each move on the Turn menu (any number of
+  squadrons from a port or sea zone to an adjacent one), then make them together. Then come:
+  - enemy interception from adjacent locations (2 dice plus the naval leader, 9 or more);
+  - avoid battle for enemy ships at sea;
+  - naval combat (16.2): 2 dice a squadron, 1 a corsair, the best naval leader's rating, and 1 for a defender in port;
+    casualties to the Turn Track, the leaders too if their side is wiped out;
+  - retreat: the attacker always leaves a port; at sea the loser goes, and chooses where when there is a choice.
+- The restrictions apply: only adjacent locations; no port of another power without enemy ships in it; no Genoese or
+  Venetian ships in the Atlantic; ships that lost a naval combat don't move again that impulse.
+- Two-Player: the Protestant may take naval moves for a power at war with the Papacy (Two-Player 11), and answers for
+  that power's interceptions and retreats.
+- Naval transport (16.3): the move menu offers moves by sea from a port, across sea zones holding the power's ships, to
+  a port; 1 CP a leg, at least 2 CP, up to 5 land units. The arrival is a move into the port, with interception and battle;
+  a formation beaten there is eliminated.
+- Lines of communication (12.1) now cross sea zones holding a friendly naval unit, through friendly ports.
+
+v0.3.5
+- Victory points (23.2) in the Two-Player game:
+  - totals for the Papacy and the Protestant: base, special (the Protestant Spaces Track as printed, St Peter's) and
+    bonus (debaters, the Full Bible, War Winner markers), shown in the Victory Determination Phase;
+  - Standard Victory (25 VP), Domination Victory (8 VP ahead from Turn 4, Two-Player 19) and Time Limit Victory end the
+    game, with ties broken by earlier turns (23.3);
+  - Religious Victory (50 Protestant spaces, none in unrest) ends the game at once in the Action Phase (23.1).
+- Machiavelli (card 215): the player trailing in VP picks an invasion card from the Diplomatic Deck or its discards and
+  plays it; the Diplomatic Deck is then reshuffled.
+
+v0.3.4
+- Diplomatic events with their choices on the Turn menu (Two-Player 9):
+  - Corsair Raid: four dice; each hit costs the other player a card or a squadron.
+  - Plague: 3 units, no more than 1 a space, each from a space holding more than 1; then a random card.
+  - Siege of Vienna: 2 Hapsburg or Hungarian land units near Vienna removed; the units there may not move this turn.
+  - Henry Petitions for Divorce: Divorce Granted (card, mercenaries, a debate with Campeggio) or Refused (3 regulars).
+  - Shipbuilding: the Papacy, then the Protestant, build up to 2 squadrons in the ports the card names.
+  - Andrea Doria, Venetian Alliance and Diplomatic Marriage activate and deactivate minor powers (22.2, 22.4).
+  - Diplomatic Pressure and Spanish Inquisition show the cards and enforce which card the Protestant must play.
+- After the Schmalkaldic League, the nine later Diplomatic cards join the Diplomatic Deck at the next turn (Two-Player 6.2).
+- Machiavelli is still carried out by hand: it needs full VP totals, which come with victory checks.
+
+v0.3.3
+- Invasion cards (Two-Player 9): after the card, its controller picks a space from the Turn menu and the leader and
+  units are placed there, with the card drawn; where the card offers it, choose a squadron in a home port or 2 more
+  mercenaries. The Diplomacy Phase can't end until the force is placed.
+- The Papacy can end a war at the start of the Diplomacy Phase (Two-Player 9), from the Turn menu: sue for peace
+  (1 War Winner VP to the Protestant, remove 2 Papal units, then regain home spaces for 1 more VP each) or play
+  Papal Bull against France or the Hapsburgs (excommunicate the ruler, then regain a home space or draw a card).
+- Winter in the Two-Player game removes the French, Hapsburg and Ottoman army leaders (Two-Player 19).
+
+v0.3.2
+- Two-Player Diplomacy Phase (Scenario Book, Two-Player 9): from Turn 2 the Papacy and then the Protestant each
+  play a Diplomatic card from the Turn menu; the phase can't end before both have. Invasions put the At War marker on
+  the Diplomatic Status Display (the units they bring are placed by hand for now); Knights of St. John gives St Peter's
+  the CP of the top card of the deck; Secret Protestant Circle rolls its die and you pick the spaces to flip. The other
+  Diplomatic events are carried out by hand for now.
+
+v0.3.1
+- The land war begins (13, 14):
+  - Move a formation from the Turn menu: from a space to a next one, 1 CP, or 2 CP over a pass.
+  - The menu offers the largest legal formation: every leader, then units up to the leaders' command (5.1).
+  - Moves into a space that is neither yours, independent, an enemy's nor an ally's are refused.
+- Interception (13.2): the enemy is asked, stack by stack, whether to intercept. The roll adds the best leader's battle rating and the cavalry modifiers.
+- Avoid battle, withdrawal and battle (13.3, 13.4): the defender chooses to avoid battle into a legal space, withdraw into the fortifications (4 units or fewer), or fight.
+- Field battle (14): the dice, ties to the defender, casualties and leader capture are worked out and logged.
+  - Casualties go mercenaries first, then regulars, then cavalry, making change between counters.
+  - Retreats go to the only legal space, or the loser chooses.
+- Sieges (15): a move into an enemy fortification lays siege when the attacker outnumbers the units inside.
+- Assault (15.1) is on the CP menu from the impulse after the siege began. It checks the LOC and the naval blockade, rolls 1 die per 2 units against defenders (cavalry ignored), and a success takes the space and captures the leaders inside.
+- A relief force's battle (15.2) brings in the units inside. A siege no longer outnumbering the units inside is broken and the besiegers retreat (15.3).
+- Control an unfortified space or remove unrest (12.2, 12.4): the Turn menu lists the spaces where the rules allow it, with a line of communication over land (12.1).
+- Two-Player Variant: only Metz, Liege and German and Italian spaces change control (2.2). The Papacy or the Protestant moves and assaults with a major power's units while that power is at war with its opponent (Scenario Book, Two-Player 11), including Control Unfortified Space. Papal and Protestant units stay in the German and Italian zones. French, Hapsburg and Ottoman units go there, or to independent spaces or spaces they control (13). Each side may remove unrest from a space of its own religion anywhere (12). Diplomatic cards are kept apart from the main hand for passing and card play (6.2).
+- Leaders' battle and command ratings come from their counters.
+
+v0.3.0
+- Theological debates (18.5): the Papacy or the Protestant calls a debate for 3 CP from the Turn menu, choosing the
+  zone and whether to attack a committed or an uncommitted debater. The attacker and defender are drawn at random,
+  the dice are rolled and logged, a tied first round brings new debaters, and the winner picks the spaces to flip
+  (in the debate's zone while it can). A debater beaten by more than his value is burnt at the stake or disgraced:
+  to the winner's Bonus VP box, with the VP noted (a burnt reformer leaves the map).
+- The debaters' values and bonuses come from their counters. Eck, Gardiner, Aleander and Campeggio's debate bonuses
+  apply; Leipzig Debate, Here I Stand, Bullinger, Mary I and Augsburg Confession are made by hand for now.
+- Winter flips every debater back to uncommitted (19).
+- Debater bonuses (18.2): "Commit a debater for his bonus" on the Turn menu lists the debaters whose bonus applies to
+  the action under way: extra Reformation dice near Strasburg, Basel, Zurich, Paris, Geneva or London, or in England
+  or Scotland; extra Counter Reformation dice near Regensburg or Charles V, or against an electorate; a third attempt
+  for Carlstadt's or Calvin's treatise or Cajetan's or Caraffa's book burning (Carlstadt's failures cause unrest);
+  Tetzel's 1 CP to St Peter's; a free translation space from Luther, Melanchthon, Olivetan, Coverdale or Tyndale;
+  Loyola's 2 CP Jesuit university. One bonus a power each impulse; a committed debater gives none.
+
+v0.2.3
+- Impulses (11): in its impulse a power plays one card from the Turn menu, for its CP (any card but a Mandatory
+  Event) or as an event (any but a Combat card), or passes. It can't end the impulse without one, nor pass after
+  playing a card. Unspent CP are lost at the end of the impulse.
+- Spending CP (11.1): the Turn menu lists the actions of the power's Action Summary it can afford. Military and
+  exploration actions are counted and logged, and made on the map by hand for now.
+- Religious actions (18) are carried out: Translate scripture (New Testament, then the Full Bible, with their
+  Reformation attempts and the Bible's VP), Publish treatise (Protestant 2 CP in any zone; England 3 CP in the
+  English zone once Cranmer is on the map), Burn books, Build St Peter's (5 CP make 1 VP, at most 5) and Found Jesuit
+  university (after Society of Jesus). The translation and St Peter's markers move on the power cards; the 1532 and
+  Tournament set-ups start them where the Scenario Book says.
+- Events are discarded and logged; their text is carried out on the board by hand for now.
+
+v0.2.2
+- The Diet of Worms (Turn 1, 18.1): the Protestant, Hapsburg and Papacy each commit a card from the Turn menu (not a
+  Mandatory Event; Home cards allowed). The chat says only that a power has committed; when the third card is in,
+  all three are revealed together, the dice are rolled and logged (Protestant CP + 4 dice, Papacy and Hapsburg their
+  CP, hits on 5 and 6) and the cards are discarded. The side with more hits flips the difference in German-speaking
+  spaces next to its own religion (designer-reviewed FAQ), chosen from the Turn menu; the phase can't end before.
+- Two-Player Variant: the Hapsburg card is the top card of the deck; a Mandatory Event drawn counts as a 2 CP card
+  (Scenario Book).
+
+v0.2.1
+- Luther's 95 Theses (Turn menu, first phase of Turn 1): Luther goes to Wittenberg, Wittenberg turns Protestant
+  and its 2 regulars leave the Electorate display, then the Protestant makes 5 Reformation attempts (18.1).
+- Reformation and Counter Reformation attempts (18.3, 18.4): the Turn menu lists the spaces you may target with
+  each side's dice and your chance; the dice are rolled and logged, ties go by the rules, and a won space flips.
+  The rule book's worked example gives exactly the same dice.
+- The Protestant Spaces and English Home Spaces markers follow the map.
+- Two-sided markers now keep their name when flipped ("Hapsburg control (Protestant)").
+
+v0.2.0
+- The turn engine (Turn menu in the toolbar, with the turn, phase and whose impulse beside it). Steps go through
+  the phases of the sequence of play in order (Luther's 95 Theses and the Diet of Worms on Turn 1 only; the
+  Two-Player sequence in that scenario).
+- The Card Draw Phase is done for you (6.2): cards entering this turn go into the deck (conditional ones are
+  listed to add by hand), the discards and Home cards come back, the deck is shuffled and each power is dealt
+  its cards from its power card, ruler bonus and -1 Card markers (1532 and Tournament extras included). The
+  Two-Player Diplomacy Phase deals the Diplomatic cards.
+- Impulses in order: End impulse, or Pass. A power may not pass holding a Home card, a Mandatory Event or more
+  cards than its ruler's admin rating (11); six passes in a row end the Action Phase.
+- Free play (Turn menu) turns the checks off; every step is still logged, with a rules check line.
+- Victory Determination logs each power's base VP from its keys and electorates.
+- Luther's 95 Theses starts in the Protestant hand in 1517 and the Two-Player Variant (18.1).
+
+v0.1.1
+- The map as data: 220 connections between spaces (16 of them passes), 58 ports with their 75 sea-zone links, and
+  which of the 14 sea zones touch, read from the map and checked against it (rules 2.1, 2.5). The rules code will
+  use them from v0.2.
+- Every sea zone is now a named place: a fleet dropped in a sea is logged as in that sea zone.
+- Palma is in the Spanish language zone.
+
+v0.1.0
+- The playing table: the 500th Anniversary map with every space, sea zone, track and display named; the six power
+  cards and the Religious Struggle card; the card table with the main and diplomatic decks and piles; a hand for each
+  power, seen only by its player; every piece in the Pieces palette; the reference charts; the rule book, Scenario
+  Book and player aids in Help.
+- Scenario set-up: a new game offers the 1517, 1532, Tournament and Two-Player set-ups from the Scenario Book, and
+  logs every step. Rules are not enforced yet (later versions).

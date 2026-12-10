@@ -1,0 +1,505 @@
+# Here I Stand: handover
+
+Status on 10 December 2026:
+- **Version:** v0.3.77 (`module.json`; core 02df49f, base v0.12.0 with the pending-moves badge started in Welcome.addTo): the table, the four set-ups, the map as data, the turn engine (phases,
+  card draw and deal, impulses and passing, base VP), Luther's 95 Theses, Reformation attempts, the Diet of Worms,
+  impulses with CP spending (11.1), the religious actions (18) theological debates (18.5), and the land war's
+  moves, interception, avoid battle, field battle, retreat, sieges laid and control of unfortified spaces (12 to 14), and the Two-Player Diplomacy Phase (Diplomatic cards, invasions placed by their controller, Papal peace by suing or Papal Bull). v0.2.1 delivered 2026-12-09 (iMac: default python3 3.15 has no Pillow; the build uses python3.13). No release copy.
+- **Source art:** the community module v3.5.0 (copy in the project's files at hereistand/art-original). Covered by a standard GMT Vassal approval (Mark, 2026-12-08).
+- **Public, code only (2026-12-10):** to stop paying for Actions minutes, Mark chose a new public repo with a fresh history (LGPL 2.1, like vassal-base); the old repo, whose history holds the GMT art, rule books and card text, stays private as `hereistand-archive`. GMT's material is in the private art-gmt repo (`here-i-stand/art`: pictures, `rules/` PDFs, `cards-text.json` keyed by card picture, `discord/`), fetched by `./build.sh`; a build with it is identical to v0.3.77's. GitHub builds use stand-ins (`src/art.py`, sizes in `src/data/art-sizes.tsv`); the card-text test runs only with the art.
+- **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
+
+## Decisions and rulings
+- Combat cards (Combat.java): a window opens only when the side's player holds a card that fits, so a pause tells the
+  other player such a card is held. This trades a little hidden information for fewer prompts.
+  - Landsknechts and Swiss Mercenaries played in a battle put their mercenaries in that battle's space; played as events
+    in the player's own impulse (v0.3.62) they are event steps: the placing power clicks a space holding land units it
+    controls (its own or an active minor ally's), not under siege or in unrest, one mercenary at a time; the Ottoman's
+    Landsknechts eliminates 2 mercenaries anywhere, one at a time; Swiss Mercenaries played by the Ottoman has France
+    place 4 French ones (cards 33, 36; FAQ; 17). No Protestant mercenaries before the Schmalkaldic League (21.6; FAQ).
+  - Mercenaries Bribed adds mercenaries of the power fighting on the player's side.
+- Response cards (Response.java): windows open only for a player holding a card that fits (the same trade as Combat
+  cards). Foul Weather and Gout cost 1 CP and stop the announced action (FAQ: the CP left may be spent freely).
+  Siege Artillery's "LOC of 4 or fewer land spaces" is read as at most 4 steps over land from a fortified home space
+  of the assaulting power. Professional Rowers (34; not in the Two-Player deck, v0.3.63): after both sides' naval
+  combat rolls (16.2 step 6), each player holding it is asked in turn (with hidden hands, every player with hidden
+  cards) and may give 3 more dice to either side (property Rowers; the fight resumes with the same rolls, as after
+  Janissaries); on an interception or avoid battle roll it adds or takes 2 after the dice (property RowersRoll),
+  asked only when the total is 7 to 10, where it can change the result. Not in piracy.
+- Naval (Naval.java): naval leader ratings are from the counters (Andrea Doria 2, Barbarossa 2 and P1, Dragut 1 and P2).
+  Simplifications, each logged:
+  - a naval leader moves with his ships only when they would leave him alone;
+  - an interception uses the whole stack;
+  - against several enemy powers in one place, the active power fights them in impulse order;
+  - casualties take squadrons before corsairs.
+  A port of another power can be entered only when enemy ships are in it, so an independent port is closed (16.1 read
+  literally). Naval transport is made in one step (the route is chosen from the menu, shortest chain of sea zones), as
+  16.3 allows no stop at sea. Foul Weather answers naval transport (Response "transport"); piracy and loans have their own notes below.
+- Diplomatic events (DiploEvents.java, Minor.java): a step that needs a choice is held in DiploStep and answered from
+  the Turn menu; the phase and the next Diplomatic card wait for it. Readings:
+  - Plague counts land spaces only (a squadron in port counts as a unit there), not sea zones.
+  - Siege of Vienna remembers the units' counters; a counter rebuilt by losses loses the mark.
+  - Andrea Doria's "4 CP of Genoese units" are 2 units at 2 CP each (regular or squadron, PAC-1 costs).
+  - Venetian Alliance does nothing when Venice is a French ally (the card names no case for it).
+  - Minor activation skips step 2 (declarations of war) in the Two-Player game, where only cards make war (Two-Player 7).
+  - Deactivation displaces units by the nearest friendly space found by connections (12.5).
+  - Machiavelli: on a VP tie the player of the card chooses (card text).
+- Main-deck events (Events.java, 11): a step that needs a choice is held in EventStep and answered from the Turn menu
+  (`estep`); flips use Religion's Flip kinds (trent, inquisition, anabaptists, frederick). Readings:
+  - An event whose text starts "If X is uncommitted" can't be played without X uncommitted (18.3: "only playable if").
+    Papal Inquisition is the exception: only its first part needs Caraffa; the hand review and choice always happen.
+  - Affair of the Placards makes 4 attempts as the card says (the rule book's list in 18.3 says 3).
+  - In the Two-Player game Papal Inquisition targets the Protestant hand (England is not a power).
+  - Frederick the Wise takes Wartburg back at once (it can only help), unless the Protestant played it this turn (6.2).
+  - Fuggers' "-1 Card" is a property (Fuggers) counted at the next deal, not a marker on the power card.
+  - Event VP (Copernicus, Servetus) are kept in EventVP <power> and counted as bonus VP.
+  - Mandatory Events (Rulers.java): Occurred lists those that have happened; Winter resolves the ones due (19.8).
+    Henry II takes Francis I's space when Francis is on the map (the French player may choose Paris: not offered yet).
+    Master of Italy VP for a power that does not score in this game are only logged. After the League, an electorate's
+    regulars on the Electorate display come on only under Protestant religious influence and political control, not
+    under siege (Religion.electorates after every step; v0.3.68). Land.control by the Protestant of its own home
+    space places a Protestant control marker (Religion.protestantMarker; before v0.3.68 it read as Hapsburg). Mary I's English succession reading: "the turn after" the previous ruler came in.
+  - Military.java (Home cards and army events). Readings: Leipzig Debate's ban applies to the first round; Here I
+    Stand's "playing or holding" lets the Protestant play the card taken in the same impulse (OnlyCard) or hold it;
+    its debate substitution is done (v0.3.41, Debate.waiting). City State Rebels losses go mercenaries first (as 14 step 9
+    here); hits on 5 or 6. Ransom's choice of space goes to the player controlling the leader's power, else the card's
+    player. A Fortress marker from Trace Italienne is placed, but sieges don't read it yet.
+  - Every main-deck event in the Two-Player deck now runs from the card. Gaps, logged: Sack of Rome's battle offers
+    no Combat cards; Venetian Informant's secret review is by asking the other player; Spring Preparations' deployment
+    allowances and "before any power deploys" (property Deployed) wait for spring deployment to be enforced; Here I
+    Stand's debate substitution is done (v0.3.41).
+- Bots (v0.3.14, Bot.java; plan v0.5): the Guide's Bots menu sets the global property Bots (powers) and BotHost (the
+  computer that runs them). Every PACE ms that computer's bot looks at Guide.options() as its power (Engine.botSide makes
+  mySide and mayAct answer for the bot, so every rules check applies to it), scores each choice (Bot.score) plus a
+  little randomness, and makes the best one the rules accept. Bots press "next" when every player is a bot, or in the
+  Luther, Card Draw, Diplomacy, Diet of Worms and Action phases when no person has a choice; Spring Deployment, Winter
+  and Victory wait for a person in a mixed game. The Guide now shows each side only its own choices (mayAct on every
+  section). Policy is basic: cards for CP (Mandatory Events as events), the Protestant publishes and translates
+  (German first) and debates, the Papacy burns books, builds St Peter's, founds universities and debates; attempts
+  by best odds; Combat and Response cards kept; no war plan yet. The test plays a whole Two-Player game bot against
+  bot (out/bot-game.txt holds its log; the seeded game ends Papacy 19, Protestant 18 VP) and checks a person-against-bot
+  game waits for the person. v0.3.15: Bot.eventValue rates each 2P-deck event for each side against a CP play
+  (strong events for the side beat their CP; events helping the other side are worth nothing); Combat cards are played
+  in the bot's battles; moves score by the odds (attack only with 2 more units) or to take an enemy's space, and
+  Control unfortified space scores high on an enemy's space. -Dbot.seed=N plays another seeded game (14 seeds checked
+  on 2026-12-09: all finish, wins on both sides, mostly Domination on Turns 4-8). Next for the bots: holding cards,
+  Response cards, minor powers and invasions with a plan, short reasoning lines in the log.
+- Fixes found by the bot games: Zwingli Dons Armor and the Zwingli reformer named Zurich, not the map's Zürich (crash); a space is a Reformation or Counter Reformation target once per impulse, not once per
+  action (18.3, 18.4; Targeted now clears only at the impulse's end and each phase); attempts or flips with no space
+  left are lost instead of stopping the game (Religion.noTargets, after every action); builds (17) are made by the
+  engine in a chosen space: friendly home space (any controlled one not under siege with Foreign Recruits), not in
+  unrest, no enemy units, a port for ships; no Protestant builds before the Schmalkaldic League (21.6) and no
+  Protestant ships in the Two-Player game (Two-Player 14). v0.3.66: any major power raises its active minor ally's regulars in the minor's home spaces and builds its squadrons in its home ports (22.3; Military.minorBuild/builder).
+- Spring Deployment (v0.3.16, Spring.java; 10): act("deploy", capital, to, ids) or act("deploy", "none"), in impulse
+  order (Deployed lists who has deployed or declined; cleared at Card Draw). Checks: the power's capital (either
+  Hapsburg one), a formation within its command rating, a path through friendly-controlled spaces not in unrest and
+  holding only friendly units, no pass, at most one sea zone port to port with no other major power's ships in ports
+  on it and at most 5 units by sea; Spring Preparations (SpringPrep) lifts the (*) items. The Protestant never deploys;
+  in the Two-Player game only the Papacy, into the German or Italian zones. Drags in this phase are deployments. Not
+  done: loaned squadrons (6-player). The bots decline to deploy for now.
+- Drags (v0.3.13, HisMover.java, the Europe map's piece mover): while the rules are enforced in the Action Phase, a
+  drag of land units or leaders from one space to another space is Engine.act("move", from, to, ids), the same
+  checks, cost and log as the Guide's Move; a refusal puts the pieces back and says why. A drag of units from two
+  spaces at once, or of naval units, is refused (naval moves go through the Guide, 16.1). Free: drags from the palette,
+  within a space, to or from boxes and displays, outside the Action Phase (Spring Deployment and Winter are still by
+  hand) and in free play. build.py swaps the map's PieceMover line for it (vmod.map_furniture is a core file).
+- Six-power Diplomacy Phase (v0.3.19, Segments.java; 9): the segments in order, each power in Impulse Order
+  (DSeg, DTurn): Negotiation, Peace (only powers at war; none on the last turn), Ransom (only powers with a captive
+  leader), Excommunication (only excommunicated rulers), War, then paying. Turn 1: England's negotiations only (8.1).
+  Done: Ransom (9.4: captor draws 1 random non-Home card; leader to his capital, else a friendly home key), removing
+  excommunication (9.5), declarations of war with the map's cost boxes and every 9.6 restriction, the France/Papacy
+  interventions for Scotland/Venice with the Phony War marker, and payment with cards (no Mandatory Event).
+  Readings: the France-Scotland and Papacy-Venice boxes are the intervention costs, so those powers do not declare
+  war on their natural allies; the Anne Boleyn discount reads the AnneBoleyn property, which nothing sets yet (21.3
+  marriages to come). v0.3.20: suing for peace (Sue.java, 9.3 steps 1 to 8: "captured" read as the other power now holding one of
+  its home spaces or army leaders; a regained leader goes to the capital, else the first friendly home key) and deals
+  (Deals.java, 9.1): the power whose turn it is drafts items with a later power, announces, and the partner confirms
+  on its own turn (Turn 1: England with the Hapsburgs or France, confirmed at once); unanswered deals lapse at the
+  segment's end. Items: white peace, alliance, a captive returned, yielding a space (Ceded noted for 9.3), 1-2 random
+  cards, up to 4 mercenaries from one space (received in the capital, the Hapsburgs' first controlled one, or the
+  Protestant's first controlled electorate), rescinding excommunication. v0.3.24: loaned squadrons (Loans.java, 9.2): deal item loan:N:PORT:GIVER, only with an "ally" item in the same
+  deal, never to the Protestant, one direction a turn (Gifts "loan:a>b"; both directions in one deal refused), a
+  path of sea zones to a port the receiver controls (Data.SEA_ADJ only, so no port spaces); the squadrons go to the
+  receiver's nearest such port by sea zones with its Loaned marker (catalog "<power> Loaned", renamed from "...
+  loaned squadron" so it doesn't count as a squadron), and Naval.owner gives the receiver (property Loans). Winter
+  removes the markers and clears Loans (19.1). A naval leader in the port may go with them (v0.3.33).
+- Piracy (v0.3.25, Piracy.java, 16.4): the Ottoman's "Initiate piracy in sea zone" action (spend arg "zone>target");
+  once a zone a turn, four a turn (PiracyZones, Piracy markers off in Winter); the target's dice (2 per own squadron in
+  the zone, 1 per squadron of the target or an Ottoman enemy in an adjacent port or zone, 1 per fortress of the target,
+  an Ottoman enemy or the Knights next to the zone, not in unrest or under siege; reading: an independent fortress,
+  Rhodes, is the Knights'); the corsairs left roll 1 or 2 dice plus Barbarossa/Dragut's piracy rating; each hit is
+  awarded by the target (property Piracy; Guide menu; only target acts meanwhile) among the possible awards given least
+  so far, by itself when only one is allowed. PiracyVP counts in the Ottoman bonus VP and moves the Piracy VP marker.
+- VP for every power (v0.3.26, VP.special, 23.2): Ottoman Piracy VP; Hapsburg electorates it controls (not in
+  unrest) once the Schmalkaldic League is played; England the heir (5 Edward, 2 Elizabeth) and 1 per 2 English home
+  spaces Protestant (six-power only); France ChateauxVP (0 until Patron of the Arts is enforced). Bonus: -1 per Phony
+  War marker (Phony.java, property PhonyWars): off after a field battle or assault between the declarer and the minor
+  or the intervener; peace with the intervener first makes it permanent.
+- Inactive minor powers and independent units (v0.3.27, Land.passive, 22.1, 22.6): no impulse; entered, 4 units or
+  fewer in a fortified space withdraw at once (siege if outnumbered), else they fight; beaten, they don't retreat:
+  up to 4 withdraw into the fortifications, the rest are eliminated (unfortified: all). Independent units are at war
+  with every power (Land.atWar) so any power may enter and attack them; player text calls them "the independent force".
+  Activation step 2 (Minor.activate, six-power): powers at war with the minor (and not with the major) may declare
+  war on the major at no cost (property MinorWar; Guide menu; other actions wait), else their units in the minor's
+  home spaces are displaced. An intervention puts the intervener at war first, so the declarer isn't asked. Defeat of
+  Hungary-Bohemia (Minor.hungaryCheck after each field battle or assault, 22.5): Hapsburg war, Hungary a Hapsburg ally
+  for good, Hungarian home spaces with Ottoman units to the Ottoman, besieged Hungarian units eliminated, War Winner
+  2 VP marker in the Ottoman Bonus VP box (HungaryDefeated).
+- Home cards (v0.3.28, six-power): Janissaries as an event (card 1: 4 regulars, one at a time, in controlled Ottoman
+  home spaces, not Algiers; foreign war cards not yet), Holy Roman Emperor (card 2: Charles V, with the Duke of Alva if
+  in his space, to a controlled Hapsburg home space not in unrest and free of enemy units, then 5 CP; Gout may
+  stop the move), Patron of the Arts (card 4, Chateaux.java, 21.4: the Chateau Table read from the French power
+  card, the modifiers, draws then a chosen discard that is never a Home card or Mandatory Event, ChateauxVP to 6;
+  1532 starts at 2). Janissaries as a Combat card (v0.3.30, card 1): after both sides' rolls in a field battle or naval
+  combat with the Ottoman on a side and card 1 in its hand, the battle waits (Janissaries property, act "janissaries"
+  play|pass) and goes on with the same rolls plus 5 (field) or 4 (naval) Ottoman dice. With Surprise Attack (v0.3.34)
+  both sides roll first (the second side's dice counted from the survivors), the window opens before any loss, then
+  the first roller's hits come off and the Janissaries' hits count at step 9 (14 step 7 comes after step 6). The
+  immediate naval battles after a declaration of war (9.6) offer it too (Naval.janContext "dow"). Gout
+  (v0.3.30, card 32) answers Charles V's Holy Roman Emperor move (Response kind "hre"): he stays, no CP lost, the
+  5 CP remain, and he may not move or assault this impulse.
+- The New World (v0.3.29, NewWorld.java, 20): Explore 2 CP, Colonize 2/3 CP, Conquer 4 CP for England, France and the
+  Hapsburgs, each once a turn (an action under way is an NWUnderway entry; its marker or colony goes to the Crossing
+  Atlantic box); colony limits 2/2/3; no action without an explorer, conquistador or conquest marker left. The New
+  World Phase draws the explorers and conquistadors at random and resolves explorations best rating first (ties
+  England, France, Hapsburg), then conquests (Hapsburg, England, France), then lands the colonies. Tables: Exploration,
+  Circumnavigation and Conquests Tables from PAC-1 (picture, the text layer lacks them); New World Riches Table and VP
+  from the map; ratings from the counters. A roll of 10+ with more than one option open waits for the power (Turn
+  menu, act "newworld"); one option is taken at once. Readings: a roll whose table entry and every entry below are
+  taken claims nothing and the counter returns to the pool (20.2 and 20.3 say only "next available below"); Colonial
+  Governor/Native Uprising follow card 111's text (a No Effect becomes Card/Elim) and touch conquests too (FAQ).
+  Riches roll after the shuffle and before the deal (PAC-2), the Hapsburg cards through the Raiders (French, English,
+  Protestant). New World VP count from NWClaims (VP.bonus), depleted and eliminated conquests included. The markers'
+  events (Galleons 48, Raiders 49, Mercator 50, Plantations 53, Potosi 54, Smallpox 101, Cabot 99, cards 77/98,
+  Colonial Governor 111) set the NW* properties the code already reads; the events themselves are v0.7.
+  Set-ups from the Scenario Book (scenarios.json new_world). The bot that plays a power also resolves its New World
+  choice; New World is now one of the phases a bot may move on.
+- Discord status (v0.3.31, HisDiscord.java; core f9f76ca, vbase.discord): name Here I Stand, asset hereistand
+  (art-gmt here-i-stand/art/discord/hereistand.png, the map's title cartouche at 1024x1024; Mark uploads it to the Vassal Discord app),
+  details with the scenario, turn "Turn N (years)" from the Scenario Book, refreshed on Turn/Phase/Scenario/Bots changes.
+- Key boxes (v0.3.37, Engine.covered/keys/syncKeys; 4 rules 1-2, 12.4): the cards and VP per key come from the
+  map, the keys each power controls (Algiers only after Barbary Pirates), less one per key of its in unrest; after
+  every action syncKeys puts the right number of square markers and Unrest markers on the power cards' boxes (from
+  the right). Before, taking a key never uncovered a box. Set-up (build.py): 1532 and Tournament take card 10 out of
+  the deck (Clement VII rules), and the Mandatory Events out of the deck at the start are in Occurred, so no Winter
+  due date fires them again.
+- 3 to 5 players (v0.3.73; Scenario Book, Games with 3 to 5 players / Controlling 2 Powers): combined sides in
+  module.json and Engine.COMBINED (build.py COMBINED_SIDES gives the hands' side lists); Engine.powersOf/myPowers,
+  mayAct by powers; Engine.samePlayer reads the roster (tests: combinedOverride). Restrictions in Segments.dowBlock,
+  Deals.check (cards, mercs, yield bar a home space) and Piracy.block. Prompt.current picks the power with a step;
+  HisRoster drops a combined side when one of its powers is held (and in Two-Player). Bots play single powers only.
+- Naval losses (v0.3.72, Naval.casualties with the side's power): loaned and minor allies' squadrons go first, logged as
+  the owner's choice; no pause for a person (squadrons are otherwise alike). A person-chosen naval loss step is not done.
+- Hand slots (v0.3.71, Cards.freeSlot/hiddenSlot; Mark, 2026-12-10): 12 slots a row, x = 250 + 408 i, action cards at
+  y 350, Diplomatic cards at y 960; the hand board is 5000 x 1300 (build.py). Hidden cards (HisHands) are drawn in the
+  free slots after the shown ones. Move lights (MoveTool.Lights): magenta 1 CP, yellow 2 CP, cyan origin, black edge.
+- Long menus (v0.3.70, Guide.bySpace/fill): a list of more than 16 spaces is split into language-zone submenus
+  (Spaces outside the language zones for the rest), sorted by name; used for build/buy, Jesuit universities and the
+  deal "gives a space" lists. Deal kinds are labelled by giver (Segments.menu).
+- 1532 religion (v0.3.69; Scenario Book 2023, 1532 set-up): the book gives "Protestant Spaces: 19" but no list. Reading:
+  the 21 Protestant home spaces less the five the Hapsburg list gives an HCM (Regensburg, Salzburg, Muenster, Cologne,
+  Trier) = 16, plus Breslau, Basel and Zurich (hcm, Protestant side) = 19; the community module's 1532 save agrees
+  (it also converts Geneva, the book's 20th space for Calvin). Set-up places a flipped Protestant control marker on
+  the 16 (scenarios.json protestant_home_pcm) and sets Schmalkaldic=true (league_formed; card 13 is out of the game).
+  v0.3.70: war_winners (Ottoman 2, Hapsburg 1 War Winner 1 VP markers). Check.startVP tests 1517 and 1532 against
+  the book's Initial VP Count.
+- v0.7 events, batch 1 (v0.3.37, MoreEvents.java): Barbary Pirates (9; Algiers in play, corsairs and piracy only
+  after it, Algiers out of play before; only corsairs in Algiers and the havens, PirateHavens), Dragut (18),
+  Diplomatic Overture (74; the card given is not named, FAQ), Gabelle Revolt (80), Janissaries Rebel (82),
+  Julia Gonzaga (84, Julia property, Piracy), Communeros (94), Sale of Moluccas (96, the power holding the
+  Circumnavigation claim), Shipbuilding (100; minor ally squadrons, FAQ; Ottoman 2 corsairs per squadron),
+  Imperial Coronation (113; reading: the Hapsburgs draw 1, and the player too when not the Hapsburgs) and La Forêt (114)
+  (Rulers.triggered via MoreEvents.triggered). Unrest needs no leaders either (12.4 "or leaders"; Events.occupied).
+  Algiers is closed to naval moves too (v0.3.41).
+- v0.7 events, batch 2 (v0.3.38): MinorEvents.java: Andrea Doria (68; both halves, FAQ: anyone may strike back),
+  Auld Alliance (69), Diplomatic Marriage (73; top half only, not in the Diplomacy Phase, FAQ), Venetian Alliance (108),
+  Rough Wooing (116; Edward born and Mary I not yet occurred). WarEvents.java: Akinji Raiders (66), Cloth Prices
+  Fluctuate (72), John Zapolya (83), Knights of St. John (86; FAQ: unoccupied port; Independent control + Fortress),
+  Mercenaries Demand Pay (87; Home card allowed, no Mandatory Event, FAQ), Pirate Haven (89; PirateHavens), Threat to
+  Power (103; LeadersOut, back at the Card Draw Phase via ForeignWar.home). Data.Space.fortified() now counts Fortress
+  markers (Fortresses property; Trace Italienne records it too). Diplomatic Marriage when suing for peace (Sue.java
+  "marriage") and Auld Alliance / Venetian Alliance as an intervention's payment (Segments.pay) are done.
+- v0.3.65 (card text on hover): build.py writes each card's manifest text as field 8 of the K lines in
+  data/powers.txt (Data.Card.text); Guide.cardTip(args) is the tooltip of any menu item or "Your choice" button that
+  names a card.
+- v0.3.64 (blocked events): Guide's "play a card as an event" menu greys a card whose Events.block (or the Spring
+  Deployment rule for 102/109, 6.1) refuses it now, the reason as its tooltip; Guide.collect skips disabled items, so
+  the "Your choice" window, the card menus and the bots never offer it; the card's right-click menu shows "Play as an
+  event (not now)" greyed (HisMenu.eventWhyNot).
+- v0.3.50 (Mark's UI feedback, 2026-12-09, part 1): HisMenu replaces MenuDisplayer on every map: the guide's options
+  that name the piece (a card's name; a unit's id or its space) come first in its right-click menu. Card zoom:
+  CounterDetailViewer on the hands; the main map's viewer no longer filters cards out. Next: force pools of the
+  real counters (one counter, regular/mercenary or cavalry sides, 5.2), palette without units, palette tidy.
+- v0.3.49 (Mark, 2026-12-09: not clear how a game with 5 bots starts): Setup.askBots after the scenario dialog;
+  Bot.menu adds "I play the X; bots play the rest" and "No bots".
+- v0.3.48 (against the leader): Policy.leader (3 VP or more ahead) feeds wantsWar (5 VP or more behind it), ally -3,
+  peace -3 unless losing. Seven seeds before it: the Hapsburgs won 5 (often by Turn 4). Multi-seed runs:
+  TEST_PROPS="-Dbot.six=true -Dbot.ms=120000 -Dbot.seed=N" ./build.sh.
+- v0.3.47 (offers floated before the round; Mark, 2026-12-09: an offer made before the Diplomacy round and then not
+  made or accepted in it is a non-binding promise too): Policy.floats, Bot.floatOffers (from Segments.start), the
+  Floated property; Deals.kept strikes off a kept one, Deals.broken (a declined deal the decliner said it would take)
+  and Segments.unkept (offers not made by the end of Negotiation) add grudges.
+- v0.3.46 (bot targets): Policy.TARGETS per power (from the strategy notes), openTargets (held by a power at war with
+  it), towardTarget adds to Bot.move and Policy.deployScore (12 into a target, 5 for a step nearer).
+- v0.3.45 (bot spite and promises): Policy.grudge (Grudges property, victim>offender, added on every declaration of
+  war on a major and every intervention, again when the declarer had promised peace that turn; plus home spaces held,
+  plus 3 while the Papacy keeps the ruler excommunicated). A grudge stops alliances, card/mercenary/loan gifts and
+  easy peace with that power, and brings war on it at 6, or at 3 against the worst one once the bot is 8 VP behind
+  the leader. Policy.promises: at the end of its negotiations a bot says, not binding (9.1), "no quarrel" to the power
+  it means to attack (two times in three) and reassures its natural ally (Promises property, cleared each Diplomacy
+  Phase). Policy.deployScore: spring deployment to cut the land steps to the nearest enemy at war (toFront), not when
+  the capital is within 2 of one. Data.the/The: no article before England and France in player text.
+  Not yet: bots weighing what others promise them.
+- v0.3.44 (six-power bots, first policy): Policy.java (natural enemies/allies, losing, deal values, six-power event
+  values); Bot.score uses it for dow/sue/peace/draft/propose/confirm. A six-bot game by hand:
+  `TEST_PROPS="-Dbot.six=true -Dbot.ms=100000" ./build.sh` (log out/bot-game6.txt; not in the normal run, for time).
+  Fixed Deals.answer (the answered deal never left the list), one announced deal per partner, Land.respond refused
+  while a Combat window is open. Next: deception and spite (Mark's bot rules), deployment, targets per power.
+- v0.3.43 (hidden hands in play): HisHands.java with Cards.java; see docs/hidden-hands.md "Status" for what each
+  service call does and what is not hidden yet (Two-Player). Test stand-in test/FakeHands.java.
+- v0.3.42 (sealed Diet of Worms): core 336de86 (base v0.8.0). Worms.HOST is the vbase.sealed host (Welcome
+  starts it). Between computers a commit seals the card (property Worms <power> = "sealed"); after the third, each
+  computer opens its own seals (afterSeal), and the computer that sealed the Protestant's choice resolves through
+  Engine.act("wormsresolve"). Solo, hot seat and bots: unchanged (the third commit resolves). Test: Check runs the
+  Diet sealed (Sealed.alsoWanted). Land.interceptors: in Two-Player only powers someone controls intercept
+  (Two-Player 3; found by a stalled bot game).
+- v0.3.41 (enforcement gaps): Engine.victory uses VP.decide for six powers too; VP.militaryVictory after every act
+  in the Action Phase (Engine.covered == 0, six-power only). Debate.rounds is resumable: before a round the Protestant
+  may substitute Luther (card 7 in hand, German zone) or Bullinger (round 2), DebateWait / act "debatesub"; Luther's
+  "returns off-map if excommunicated" is not modelled. Pole +1 die at Trent. Algiers closed to naval moves and
+  transport before card 9 (Naval.moveBlock, Land.transportBlock). Foreign wars go through Combat kind "foreign"
+  (cards 24, 25, 29, 33, 36 for the attacker; Janissaries window), ForeignWar.fight(pw, name, rng, mods); Military.where
+  / spacesAndWars let Unsanitary Camp and Unpaid Mercenaries target a foreign war card (manifest FAQ). Sue "marriage"
+  (card 73 second half: regain all, no payment; the war winner VP stays). Segments.pay: Auld Alliance / Venetian
+  Alliance paying for an intervention starts their reinforcement step.
+- Hidden hands (v0.7.x): plan in docs/hidden-hands.md. v0.3.40: Cards.java moves every card (hands, piles, deck);
+  Engine.hand delegates to it. The service API it needs (/pass, /show, /deck, /draw) is being added by the
+  multiplayer thread (2026-12-09).
+- v0.7 events, batch 3 (v0.3.39): WorldEvents.java (chained from WarEvents' defaults): Galleons (48), Huguenot
+  Raiders (49; England, France or the Protestant with a home port under Protestant influence), Mercator's Map (50),
+  Plantations (53), Potosi (54; colony "Potosi", counter "Potosi Silver Mines" via NewWorld.counter), Fountain of
+  Youth (77) and Search for Cibola (98) (NWCancelled power:kind:turn blocks that kind until next turn; the Underway
+  marker goes to the Turn Track; FAQ Cabot handling), Sebastian Cabot (99; NWCabot, an extra voyage that doesn't use up
+  the power's exploration; card removed only when Cabot dies), Smallpox (101; manifest FAQ: always a new voyage, never
+  the Hapsburgs on Turn 1), Colonial Governor (111), Roxelana (42; Ottoman: a free assault by Suleiman's formation even
+  on a siege begun this impulse; others: 4 CP and 2 of them may send Suleiman to Istanbul, captured too, if Istanbul
+  is Ottoman; reading: the Ottoman gets no CP), Spanish Inquisition (58; flip kind "spanish", the Hapsburgs pick the
+  discard, then draw, then a Papal debate), Lady Jane Grey (59; EnglishRulerTurn), Thomas More (112; NoEnglishDebates,
+  Debate.extraEach; removal per its card), Scots Raid (97; Raid "France|cp after": Actions.active() is France, spends
+  and moves only in the six raid spaces, no transport or naval moves (FAQ), assaults need no siege from the start of the
+  impulse (Land.assaultBlock anyTime); ends by "raid done" or when the CP are spent (WorldEvents.raidCheck after every
+  act); reading of the disputed FAQ item: the 6 CP come whether or not Stirling was already French).
+- Turn-based play (v0.3.36; core 9661a96, vbase.room): Welcome starts TurnBased (service module HereIStand, label
+  the scenario, sides the powers in play, turn the turn number, not with bots). awaiting() (Welcome) is the first
+  power from the impulse power on with a choice on the turn guide (Bot.options), else the impulse power or the first
+  power; null when the game is over. HisDiscord returns TurnBased.status() for turnBased().
+- Fair Play dice (v0.3.32; core 0c1ecb0, vbase.fair): Welcome starts FairPlay (service module HereIStand, label the
+  scenario). Every die goes through Religion.roll(rng, n, what) / Religion.die: with the live RNG (Engine.LiveRng,
+  i.e. not seeded) it is Engine.fairDice, a FairPlay roll described "Here I Stand, turn T: what"; LiveRng.nextInt(n)
+  (picks at random) is a FairPlay roll of one n-sided die. Engine.act sends the rolls' commands ahead of the step and
+  logs their notes in one "Dice:" line. Seeded tests and the test Dice class roll as before. Card shuffles and draws
+  stay with Vassal (hidden hands later, from the multiplayer thread).
+- Foreign War cards (v0.3.35, ForeignWar.java, 21.7): Revolt in Egypt (92), Revolt in Ireland (93), War in Persia (110).
+  The card goes on the Europe map at a fixed spot near the power (pseudo Data.Space in ForeignWar.SPOTS, not in
+  Data.SPACES: east of the Aegean, east of the Black Sea, west of Plymouth), the independent units under it,
+  a -1 Card marker on the power card (Ottoman: at 760,300, nearest the Ottoman key boxes), ForeignWars lists the cards.
+  Steps: "irish" (France/Hapsburg player may remove 1 land unit, Irish 4), "fwunits" (the war's power moves its own
+  units one at a time from spaces not under siege), "fwleader" (one army leader per 21.7, though the card text says
+  "any leaders desired"; the rule book wins). Fight: "Assault or foreign war" with the card's title (Turn menu
+  "Fight foreign war: ..."); units + best battle rating against the foreign units, no defender's die, no retreat;
+  reading: both wiped out with equal dice keeps none (no defender, 14 step 9). Won: survivors to the capital (or
+  another friendly home key), -1 Card off, War Winner 1 VP in the Bonus VP box, card to the discards. Builds
+  (Military.buildBlock): while short, new land units go only on the card (Winter regular excepted, FAQ).
+  Combat cards, Janissaries, Unsanitary Camp and Unpaid Mercenaries apply to foreign wars (v0.3.41).
+- Machiavelli: The Prince (v0.3.33, card 40, Military.java "prince" step): war on a major power with no DOW cost
+  (Segments.dowBlock checks), then 2 CP; Naval.atWar for immediate naval battles. Loans (9.2): a deal item
+  loan:N:PORT:GIVER:leader also lends the giver's naval leader in that port (Loans.leader: Naval.owner is the giver);
+  his id goes in Loans with the squadrons, so Naval.owner gives the receiver; Winter clears Loans.
+- Fixed (v0.3.30): Engine.who() and BotHost used GameModule.getUserId(), which is the player's Vassal password: the
+  log line for Bots or Free/Enforced with no side showed it, and BotHost put it in the game file. Now who() is the
+  Vassal real name and BotHost a random id kept in Java preferences (Bot.HOST). Never use getUserId.
+- Fixed (v0.3.29): Patron of the Arts put its discard on the Diplomatic discard pile instead of the main one.
+- Fixed (v0.3.25): a bot letting an announced assault or naval move go on had the action refused (the impulse power's
+  check saw the responder), which left the window closed and the mover re-announcing until the bots stopped. Response
+  carryOn now acts for the announcer (Engine.actingFor) and keeps the window if the action is refused. The bots don't play
+  six-power games yet.
+- Henry VIII's marriages (v0.3.21, Henry.java, 21.3): the Marital Status marker starts on Catherine of Aragon
+  (1517) or Ask for Divorce (1532, Tournament) on the Power Cards; Six Wives of Henry VIII as an event (Turn 2 on)
+  and the Papal divorce deal (9.1: marker on Ask for Divorce, no Papacy-Hapsburg alliance that turn) move it one
+  space right. A new wife rolls on the Pregnancy Chart (Jane Seymour +1; a result already rolled moves up to the
+  next unused one); results 1 to 6 as printed on the map. Benefits: Anne Boleyn (Hapsburg 2 CP off a DOW on England;
+  cards 62-64 and Cranmer, Coverdale, Latimer the turn after), Anne of Cleves (England and an allied Protestant each
+  draw), Kathryn Howard (England draws). "Beheaded" advances the marker again at England's first pass that turn.
+  Heir VP: Edward 5, Elizabeth 2. The six-power succession reads the chart. v0.3.22: the home card's other option
+  (Guide "England: Six Wives of Henry VIII, declare war then 5 CP", act "sixwives"): war on France, the Hapsburgs or
+  Scotland in England's impulse, the 9.6 restrictions "at all times" only, then 5 CP; against Scotland France may
+  intervene without a card (no 2 CP, no Diplomacy payment) and every other action waits for its answer. v0.3.23 (Naval.atWar,
+  NavalDow): a war made in the Action Phase (Six Wives; France's intervention then) brings an immediate naval
+  battle in each sea zone where both powers have naval units; reading: the declarer (the intervener's enemy) attacks,
+  as 9.6 does not say; equal hits, the attacker retreats and then the defender (9.6). Combat cards as in 16.2.
+  Hook Naval.atWar into the other Action Phase wars (Machiavelli, minor activation 22.2, Hungary 22.5) as they come.
+- Undo and Redo (v0.3.18, Steps.java; core-rules "Undo and Redo", vbase.undo.VassalSteps): every Engine.act step
+  made from the Guide, a bot or a drag on the Europe map, and every free drag there, is recorded with whose step it
+  was (the bot's power, the player's side; "person" for a solitaire player against bots; none in solo or hot-seat)
+  and whether it revealed: it drew a random number (Engine.rng flags Engine.rolled), played a card (cp, event, diplo,
+  worms, combat, respond, halley, theses) or moved a piece into or out of a hand. The Undo/Redo pair sits at the left
+  of the toolbar's Turn button; keys Ctrl/Cmd+Z, Page Up, Ctrl+Y or Cmd+Shift+Z, Page Down; Vassal's own Undo is
+  claimed. Not undoable: drags on the other maps (hands, displays, power cards), since Vassal's undo is blocked.
+- Response windows (v0.3.18): while an announced action waits for a Response card, only "respond" (and next, mode,
+  bots) may act; the bot game stalled on Turn 6 when the Protestant re-announced a move each step.
+- Counter limits (v0.3.17, Counters.java; rule 5 "The pieces provided are an absolute limit", 5.2, 17): from Mark's
+  inventory of his 500th Anniversary (2nd printing) copy, Google Sheet "Components Inventory for Here I Stand".
+  Land counters of 1, 2, 4 and 6: Ottoman 11/7/4/1, Hapsburg 12/7/4/1, England 9/5/2/1, France 10/5/3/1, Papacy
+  7/4/2/0, Protestant 8/5/2/0. Squadrons: Ottoman 9, Hapsburg 6, England 5, France 5, Papacy 2 (Genoa 1, Scotland 1,
+  Venice 4). Readings: regulars share counters with mercenaries/cavalry (one per denomination, two sides), so all
+  kinds draw on one pool; Ottoman corsairs are the backs of squadrons; the sheet marks the Hapsburg 2s "6?" and 7
+  are counted; minor powers' land units are not limited. Placing makes change (5.2): new counters first, else the
+  space's stack is re-made from free denominations; what can't be placed is logged. Builds are refused when the mix
+  is used up. Not done: making change in combat losses beyond Land's own.
+- VP (VP.java): totals only for the Papacy and the Protestant (the Two-Player scorers). Base VP still counts the
+  power card's boxes, and Land.control clones control markers rather than taking them off the power card, so base VP
+  from captured keys needs that fixed when key captures matter (6-player work).
+- Two-Player invasions (cards 202-216): the controller places the force in any space the invading power controls
+  (a port when it brings squadrons, as naval units sit only in ports or seas). The leader is moved from wherever he is,
+  or taken from the counter tray after Winter removed him (Two-Player 19), within the counter limits.
+- Two-Player peace (Two-Player 9): offered from the Turn menu at the start of the Diplomacy Phase, before the
+  Diplomatic cards. A Papal unit removed when suing is 1 strength point of a land counter or 1 squadron, of the
+  Papacy's choosing. The Excommunicated marker goes on the Papal card's excommunication strip, not over the exact name.
+- Two-Player Knights of St. John (208): "draw a card from the Main Deck" read as drawn only for its CP, then
+  discarded (no FAQ; the card text gives no hand to keep it in).
+- Land war (Land.java): a step waiting on another player is held in the global property Land and answered from the
+  Turn menu. Casualties: the cheapest first (mercenaries, then cavalry, then regulars) for bots and when there is no
+  real choice; a person chooses otherwise (v0.3.59-60, 14 step 9). LOC (12.1) is traced over land and over sea zones holding a friendly naval unit. Relief force losses that
+  tie (15.2: back inside) are simplified, so units inside stay inside. Naval units, Response and Combat cards are in (Naval, Response, Combat.java).
+- Debater values, zones and bonuses: as printed on the counters (src/data/debaters.json; PAC-3 has no table). A debater
+  is in the game when on the Religious Struggle card; committed = flipped. Debate bonuses (Eck, Gardiner, Aleander, Campeggio)
+  apply by themselves; the others are committed from the Turn menu (Bonus.java). Bullinger, Pole, Leipzig Debate and Here I
+  Stand substitutions are done (v0.3.41).
+- Impulses (11): enforced mode refuses ending an impulse with no card played or passed. Every action and every card
+  event is carried out by the engine (the early "effects by hand" stage is over; see the version notes). Translate
+  scripture goes to the New Testament until it is complete, then to the Full Bible (18: no Bible before the NT).
+  Debater bonuses are not applied yet (v0.3 debaters).
+- Diet of Worms (18.1): the winner flips the difference in hits (designer-reviewed FAQ 18.1). Flips may go next to a
+  space across a pass too. A committed card waits in its owner's hand (hands are private) and the chat names no card
+  until all three are in; the card's name is held in a global property, which a determined player could inspect.
+  If no German space is left to flip, the remaining flips are lost.
+- 2026-12-08: Mark asked for a fully rules-enforced module with bots for all six powers, to the standards of this project and the relevant CCUE ones. Repo created from core c226b4b.
+
+- Counter mix (v0.3.51): minor and independent land counters are two-sided (inventory "Land Unit (1/2)", "(2/4)");
+  Counters.MINOR holds {front, back, count}. Independents: 4 plain 1s + 10 1/2 (500th 2nd printing adds 5). Leaders
+  are unique named counters already. The palette still hands out unlimited units: force pools are the next step.
+- Edition (Mark, 2026-12-09): new-game box offers 500th Anniversary; the original edition is greyed out until Mark
+  supplies its rule book. Property Edition = 500th. Inventory differences to apply then: Copernicus 2 VP before the
+  Anniversary edition, unrest markers 23 vs 19, HCM counts (sheet column F).
+
+- Force Pool (v0.3.52): src/pool.py lays out the Force Pool map (image, data/pool.txt); Pool.java keeps each row at
+  the counters not in play (sync() after every Engine.act, set-up and free drag; Counters skips the pool map). Pool
+  counters turn over by right-click (HisMenu). Enforced: a pool drag onto a space in the Action Phase = spend
+  build action. Unit PieceSlots live in a hidden "Unit counters" PieceWindow (Religion.clone needs them). Leaders are
+  not in the pool yet. Delivered v0.3.52 as a file in the thread (Mark on ShinyMac; no GitHub sign-in there yet).
+
+- Click-to-move (v0.3.53, MoveTool.java): HisMenu adds "Move from X..." for a unit/leader when the active power may
+  move from that space; checklist dialog, then Land.moveBlock lights destinations (Map.pushMouseListener + a
+  Drawable); the click runs act move. HisMover (enforced): drops off the spaces refused; unit drags to another space
+  outside the Action/Spring Deployment phases refused; control markers can't be dragged off their space, and their
+  menu lists the guide's steps naming their space.
+
+## Module
+- Data (src/data, made by tools/import_community.py from the community module and checked by eye against the map
+  picture): spaces.json (134 spaces: home power, type, language zone), board.json (map zones and boxes),
+  displays.json (power cards, key boxes, Religious Struggle card), cards.json (142 cards, titles/CP/entry from the
+  rozzwell manifest), card-manifest.txt, scenarios.json (the Scenario Book set-ups).
+- Maps: Europe (zones: sea zones, tracks, displays, then a whole-map "Europe" zone whose regions are the 134
+  spaces, so a location is always a space or box name); Power Cards; Religious Struggle; Cards (8 DrawPiles); a hand
+  per major power (side-restricted).
+- Map as data: src/data/connections.json (204 connections, 16 passes, ports, sea-zone adjacency). Connections read
+  from the map picture by tools/read_connections.py (198 found), cross-checked with the open-source Saito Here I Stand
+  data, and the 22 more it lists checked by eye. Ports: 75 anchor badges on the map, counted per space, all agree.
+  Readings: Stirling has no anchor on the 500th map, so it is not a port (Saito says Irish Sea); Ragusa stands on tan
+  so it is in no language zone (2.5; Saito says Italian); Palma is Spanish (Balearics are not tan, unlike Corsica and
+  Sardinia). build.py fails if the data disagrees with itself. Both files go into the vmod at data/.
+- Sea zones are named points of the whole-map grid (layout.SEA_POINTS), not the community module's outlines, which
+  missed much of each sea; boxes with no places in them (Crossing Atlantic, Pregnancy Chart) are one place each.
+- Corrections to the community module's data: Cagliari added; Black Sea and Baltic Sea zones added; Scotland and
+  Milan homes fixed; the Turn Track zone extended to cover its number row.
+- Pieces: src/catalog.py (241). Every piece: Ctrl+F flip (two-sided pieces), Ctrl+D remove, both logged.
+  Cards are masked for their holder.
+- Set-up: build.py writes scenarios/<key>.txt (P/C/V/L lines); java Setup.run(key) plays them as one logged Command;
+  Welcome offers the choice when a new game starts with an empty map.
+- Two-Player set-up readings (Scenario Book, Two-Player Variant "Setup"): the Hungarian regular in Prague stays (Prague
+  is Hapsburg-controlled, Hungary a Hapsburg ally); Buda and Belgrade get 1 Ottoman regular and an Ottoman SCM; the
+  other Hungarian home spaces get Ottoman HCMs. 
+- Turn engine (java Engine, Data, Guide): state in global properties Turn, LastTurn, Phase (Start, Luther, Card Draw,
+  Diplomacy, Diet of Worms, Spring Deployment, Action, Winter, New World, Victory, Over), Impulse, Passes,
+  Ruler <power>, Mode (Enforced/Free), Scenario, ScenarioKey. Engine.act("next"|"pass"|"done"|"mode", ...) is the one
+  entry point (players through the Turn menu, tests by reflection, bots later). Data comes from data/map.txt and
+  data/powers.txt in the vmod (written by build.py from src/data; powers.json holds the power cards' boxes and the
+  rulers' admin and card bonus).
+- Card deal (6.2): base = the last uncovered key box (square control and Unrest markers on the power card cover
+  boxes); Protestant 5 with 4+ electorates under Protestant control, else 4; + ruler bonus; - each -1 Card marker on
+  that power card; +1 on Turn 4 for England and France in 1532, for all six in the Tournament scenario.
+  Checked: 1517 deals Ottoman 3, Hapsburg 5, England 3, France 4, Papacy 3, Protestant 4.
+- Religion (java Religion): a space is Protestant if its control marker shows the Protestant side (name ends
+  "(Protestant)") or is a Protestant control marker; else Catholic. Pending attempts in the global property Attempts
+  (kind|zones|count|flags, flags: theses, plus1); Targeted lists this impulse's targets. Dice per 18.3/18.4 (passes and
+  unrest excluded, one stack counts once, Ottoman and Henry VIII's English units unaligned). Check reproduces the
+  rule book's Reformation Attempt Example exactly. A space with no marker gets its home's marker (Germany: Hapsburg,
+  minors and independents: Independent) on flipping. Electorates bring their regulars on first conversion (21.6).
+- Political control of a space for the engine: the control marker within 45 px of the space, else its home power.
+- Undo/redo (Steps.java, v0.3.18), special and bonus VP (v0.3.26) and the phases' own steps (Diplomacy, Spring
+  Deployment, Winter, New World) are all done; the earlier "not done yet" note here is obsolete.
+- Toolbar: Roll dice, Pieces, Charts, Power cards, Religious Struggle, Cards, the six hands, Notes.
+
+## Reports
+- Report service id: `HereIStand`, registered (test reports arrive on vassal-module-issues, e.g. issue 108).
+
+## Tests
+- `Check`: Luther's 95 Theses and the rule book's Reformation example (18.3); impulses and CP (11, 11.1), translation, treatise, St Peter's,
+  burn books; the Diet of Worms (refusals, secret
+  commitments, reveal, dice, discards, the winner's flips; seeded); the turn engine through Turn 1 of 1517 (deal counts, hands, pass refused with a Home card, Free play,
+  six passes, base VP, Turn 2); empty table at start, all 142 cards in decks, the 1517 set-up (leaders, Electorate Display, Turn 1,
+  deck 68 / later 41 / home cards in hands), move/flip/remove logs, every space and sea zone named where printed.
+
+## Winter (v0.3.54)
+- Winter.java does 19.3 to 19.5; Engine's Winter case runs 19.1 to 19.8 in order. Readings: 19.3 paths may cross
+  any sea zones; "nearest" is by land/sea steps with control ignored, then the attrition test needs every space
+  after the first friendly and free of unrest; only the nearest fortified spaces (ties alike) are tried before a
+  capital. Next-space lists are cached (map data only): without the cache the bot game ran past its 45 s.
+- 9.3 step 4: the loser removes 2 units of its choice, so a French regular taken from Geneva on peace was legal.
+- Issue 108's late bot diplomacy messages: Bot.best logged the promise after the "done" act, so it fell in the next
+  turn; fixed in v0.3.55 (the promise is made first). A field battle with no defending units left is won by the attacker.
+- Earlier note: Once Mark
+  adds the report-files secrets, dispatch report-files.yml and read test-reports/108/.
+
+## v0.3.55 notes
+- Prompt.java: the "Your choice" window opens when the rules wait on this computer's player (EventStep, Land, Window,
+  Respond, Attempts, Sue, Intervene, own Diplomacy turn, own Spring Deployment). Buttons are Guide.options(), so the
+  one legality test serves it. "Later" hides it until the step changes. Test: out/prompt.png.
+- Arrivals.java (8.2): debater entry turns are from the counter backs (T:n); Cranmer, Coverdale and Latimer (T:4?)
+  wait for the reformer Cranmer. Arrived keeps who has entered so burnt/disgraced debaters never return. Two-Player:
+  Henry is taken as married to Anne Boleyn on Turn 4 (Two-Player 21.3), so Cranmer and cards 62-64 enter on Turn 5.
+- HisRoster overrides getSides (Vassal's side prompt starts from it) to leave out powers a bot plays.
+- Religion.at reads top-level pieces only (a stack shares its position) and Engine.control uses it: the bot game is
+  about 5x faster (CI had run past the 45 s budget).
+- Unruled: Schmalkaldic League leaders when no Protestant regulars stack exists (21.6 is silent): since v0.3.57 each enters
+  in the Protestant-controlled space nearest his named space (Wittenberg, Kassel), the rule's own measure, so nothing waits
+  on a hand placement; with none, he stays out of play.
+
+## Open items
+- Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
+  Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.
+- Mark's choice of milestone order (two-player first recommended); then v0.2 (connections, ports, passes).
+- Report service id HereIStand registered (fairplay-service PR 39, vassal-module-issues PR 107); live once Mark deploys the service.
+
+- v0.3.57 (UI pass from walk-throughs): Check.botGame6 with -Dbot.tour=true writes out/tour.txt, one entry per kind of
+  step the person meets (phase, step properties, option groups) with its choices; read it for wording and gaps.
+  Engine.personView / Engine.mine(): the "Your choice" window (Guide.personOptions), map menus, click-to-move and drags
+  never act for a bot's power (the Turn menu still can, to step in). Prompt drills into nested option groups one level
+  at a time (Back), and offers "let every move go on" for this impulse / this turn on Foul Weather / Gout windows
+  (kept on this computer only; it answers "respond pass" for the player). Spring deployment uses MoveTool's checklist
+  (Spring.targets / Spring.block, the same tests as deploy). Setup.say turns "1 dice"/"1 hits" into "1 die"/"1 hit".
+- v0.3.58: Guide.waitingOn() (turn bar): the powers with a step now (Bot.options per power, Halley's Comet and debater
+  bonuses ignored), worked out only when the state key changes. Land.lose order: mercenary, cavalry, regular (rules
+  example at 14). v0.3.59: field battles pause for a person's choice of losses (Land state losses|who|space|left|A/D|defender losses|kinds|rest~;
+  act loss <kind>|cheapest; Land.afterLosses runs the rest of the battle). v0.3.60: assaults too (stages SA/SD, rest = space~attacker~controller~hits; Land.assaultTail). Not yet for naval
+  battles or foreign wars.

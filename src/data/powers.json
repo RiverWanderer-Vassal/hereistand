@@ -1,0 +1,27 @@
+{
+ "_source": "Power cards (referencetotal.jpg, read 2026-12-09): each key box's cards and VP, left to right, the last box being Auto Win (4, 6.2). Rulers: the power cards and the ruler cards' text (cards 10, 14, 16, 19, 20, 21, 22, 23): admin rating (cards saved, 3.3) and card bonus.",
+ "boxes": {
+  "Ottoman": [[2, 2], [2, 4], [3, 6], [3, 8], [4, 10], [4, 12], [5, 14], [5, 16], [6, 18], [6, 20], [0, 0]],
+  "Hapsburg": [[1, 2], [2, 3], [2, 4], [3, 5], [3, 6], [4, 7], [4, 8], [5, 9], [5, 10], [6, 11], [6, 12], [7, 13], [7, 14], [0, 0]],
+  "England": [[1, 3], [1, 5], [2, 7], [2, 9], [3, 11], [3, 13], [4, 15], [4, 17], [0, 0]],
+  "France": [[1, 2], [1, 4], [1, 6], [2, 8], [2, 10], [3, 12], [3, 14], [4, 16], [4, 18], [5, 20], [0, 0]],
+  "Papacy": [[2, 2], [3, 4], [3, 6], [4, 8], [4, 10], [4, 12], [0, 0]]
+ },
+ "protestant_cards": {"electorates_for_5": 4, "five": 5, "four": 4},
+ "rulers": [
+  ["Suleiman", "Ottoman", 2, 0, "power card"],
+  ["Charles V", "Hapsburg", 2, 0, "power card"],
+  ["Henry VIII", "England", 1, 1, "power card"],
+  ["Edward VI", "England", 1, 0, "card 19"],
+  ["Mary I", "England", 1, 0, "card 21"],
+  ["Elizabeth I", "England", 2, 1, "card 23"],
+  ["Francis I", "France", 1, 1, "power card"],
+  ["Henry II", "France", 1, 0, "card 20"],
+  ["Leo X", "Papacy", 0, 0, "power card"],
+  ["Clement VII", "Papacy", 1, 0, "card 10"],
+  ["Paul III", "Papacy", 1, 1, "card 14"],
+  ["Julius III", "Papacy", 0, 1, "card 22"],
+  ["Luther", "Protestant", 2, 0, "power card"],
+  ["Calvin", "Protestant", 1, 0, "card 16"]
+ ]
+}

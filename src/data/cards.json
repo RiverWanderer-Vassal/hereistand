@@ -1,0 +1,1422 @@
+[
+ {
+  "number": 1,
+  "title": "Janissaries",
+  "cp": 5,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-001.svg",
+  "removed": "No"
+ },
+ {
+  "number": 2,
+  "title": "Holy Roman Emperor",
+  "cp": 5,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-002.svg",
+  "removed": "No"
+ },
+ {
+  "number": 3,
+  "title": "Six Wives of Henry VIII",
+  "cp": 5,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-003.svg",
+  "removed": "No"
+ },
+ {
+  "number": 4,
+  "title": "Patron of the Arts",
+  "cp": 5,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-004.svg",
+  "removed": "No"
+ },
+ {
+  "number": 5,
+  "title": "Papal Bull",
+  "cp": 4,
+  "type": "Home",
+  "entry": "1",
+  "two_player": true,
+  "image": "HIS-005-2P.svg",
+  "removed": "No"
+ },
+ {
+  "number": 5,
+  "title": "Papal Bull",
+  "cp": 4,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-005.svg",
+  "removed": "No"
+ },
+ {
+  "number": 6,
+  "title": "Leipzig Debate",
+  "cp": 3,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-006.svg",
+  "removed": "No"
+ },
+ {
+  "number": 7,
+  "title": "Here I Stand",
+  "cp": 5,
+  "type": "Home",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-007.svg",
+  "removed": "No"
+ },
+ {
+  "number": 8,
+  "title": "Luther's 95 Theses",
+  "cp": null,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-008.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 9,
+  "title": "Barbary Pirates",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-009.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 10,
+  "title": "Clement VII",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-010.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 11,
+  "title": "Defender of the Faith",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-011.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 12,
+  "title": "Master of Italy",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-012.svg",
+  "removed": "No"
+ },
+ {
+  "number": 13,
+  "title": "Schmalkaldic League",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": true,
+  "image": "HIS-013-2P.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 13,
+  "title": "Schmalkaldic League",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-013.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 14,
+  "title": "Paul III",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-014.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 15,
+  "title": "Society of Jesus",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-015.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 16,
+  "title": "Calvin",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-016.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 17,
+  "title": "Council of Trent",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-017.svg",
+  "removed": "No"
+ },
+ {
+  "number": 18,
+  "title": "Dragut",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-018.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 19,
+  "title": "Edward VI",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6*",
+  "two_player": false,
+  "image": "HIS-019.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 20,
+  "title": "Henry II",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-020.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 21,
+  "title": "Mary I",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "6*",
+  "two_player": false,
+  "image": "HIS-021.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 22,
+  "title": "Julius III",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "7",
+  "two_player": false,
+  "image": "HIS-022.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 23,
+  "title": "Elizabeth I",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "Variable",
+  "two_player": false,
+  "image": "HIS-023.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 24,
+  "title": "Arquebusiers",
+  "cp": 1,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-024.svg",
+  "removed": "No"
+ },
+ {
+  "number": 25,
+  "title": "Field Artillery",
+  "cp": 1,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-025.svg",
+  "removed": "No"
+ },
+ {
+  "number": 26,
+  "title": "Mercenaries Bribed",
+  "cp": 3,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-026.svg",
+  "removed": "No"
+ },
+ {
+  "number": 27,
+  "title": "Mercenaries Grow Restless",
+  "cp": 2,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-027.svg",
+  "removed": "No"
+ },
+ {
+  "number": 28,
+  "title": "Siege Mining",
+  "cp": 1,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-028.svg",
+  "removed": "No"
+ },
+ {
+  "number": 29,
+  "title": "Surprise Attack",
+  "cp": 2,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-029.svg",
+  "removed": "No"
+ },
+ {
+  "number": 30,
+  "title": "Tercios",
+  "cp": 2,
+  "type": "Combat",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-030.svg",
+  "removed": "No"
+ },
+ {
+  "number": 31,
+  "title": "Foul Weather",
+  "cp": 2,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-031.svg",
+  "removed": "No"
+ },
+ {
+  "number": 32,
+  "title": "Gout",
+  "cp": 2,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-032.svg",
+  "removed": "No"
+ },
+ {
+  "number": 33,
+  "title": "Landsknechts",
+  "cp": 1,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-033.svg",
+  "removed": "No"
+ },
+ {
+  "number": 34,
+  "title": "Professional Rowers",
+  "cp": 2,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-034.svg",
+  "removed": "No"
+ },
+ {
+  "number": 35,
+  "title": "Siege Artillery",
+  "cp": 1,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-035.svg",
+  "removed": "No"
+ },
+ {
+  "number": 36,
+  "title": "Swiss Mercenaries",
+  "cp": 1,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-036.svg",
+  "removed": "No"
+ },
+ {
+  "number": 37,
+  "title": "The Wartburg",
+  "cp": 2,
+  "type": "Response",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-037.svg",
+  "removed": "No"
+ },
+ {
+  "number": 38,
+  "title": "Halley's Comet",
+  "cp": 2,
+  "type": "Response",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-038.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 39,
+  "title": "Augsburg Confession",
+  "cp": 4,
+  "type": "Event",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-039.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 40,
+  "title": "Machiavelli: The Prince",
+  "cp": 3,
+  "type": "Event",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-040.svg",
+  "removed": "No"
+ },
+ {
+  "number": 41,
+  "title": "Marburg Colloquy",
+  "cp": 5,
+  "type": "Event",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-041.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 42,
+  "title": "Roxelana",
+  "cp": 4,
+  "type": "Event",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-042.svg",
+  "removed": "No"
+ },
+ {
+  "number": 43,
+  "title": "Zwingli Dons Armor",
+  "cp": 3,
+  "type": "Event",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-043.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 44,
+  "title": "Affair of the Placards",
+  "cp": 2,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-044.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 45,
+  "title": "Calvin Expelled",
+  "cp": 1,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-045.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 46,
+  "title": "Calvin's Institutes",
+  "cp": 5,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-046.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 47,
+  "title": "Copernicus",
+  "cp": 6,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-047.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 48,
+  "title": "Galleons",
+  "cp": 2,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-048.svg",
+  "removed": "No"
+ },
+ {
+  "number": 49,
+  "title": "Huguenot Raiders",
+  "cp": 2,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-049.svg",
+  "removed": "No"
+ },
+ {
+  "number": 50,
+  "title": "Mercator's Map",
+  "cp": 2,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-050.svg",
+  "removed": "No"
+ },
+ {
+  "number": 51,
+  "title": "Michael Servetus",
+  "cp": 4,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-051.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 52,
+  "title": "Michelangelo",
+  "cp": 4,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-052.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 53,
+  "title": "Plantations",
+  "cp": 2,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-053.svg",
+  "removed": "No"
+ },
+ {
+  "number": 54,
+  "title": "Potosi Silver Mines",
+  "cp": 3,
+  "type": "Event",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-054.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 55,
+  "title": "Jesuit Education",
+  "cp": 3,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-055.svg",
+  "removed": "No"
+ },
+ {
+  "number": 56,
+  "title": "Papal Inquisition",
+  "cp": 5,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-056.svg",
+  "removed": "No"
+ },
+ {
+  "number": 57,
+  "title": "Philip of Hesse's Bigamy",
+  "cp": 2,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-057.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 58,
+  "title": "Spanish Inquisition",
+  "cp": 5,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-058.svg",
+  "removed": "No"
+ },
+ {
+  "number": 59,
+  "title": "Lady Jane Grey",
+  "cp": 3,
+  "type": "Event",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-059.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 60,
+  "title": "Maurice of Saxony",
+  "cp": 4,
+  "type": "Event",
+  "entry": "6",
+  "two_player": true,
+  "image": "HIS-060-2P.svg",
+  "removed": "No"
+ },
+ {
+  "number": 60,
+  "title": "Maurice of Saxony",
+  "cp": 4,
+  "type": "Event",
+  "entry": "6",
+  "two_player": false,
+  "image": "HIS-060.svg",
+  "removed": "No"
+ },
+ {
+  "number": 61,
+  "title": "Mary Defies Council",
+  "cp": 1,
+  "type": "Event",
+  "entry": "7",
+  "two_player": false,
+  "image": "HIS-061.svg",
+  "removed": "No"
+ },
+ {
+  "number": 62,
+  "title": "Book of Common Prayer",
+  "cp": 2,
+  "type": "Event",
+  "entry": "Variable",
+  "two_player": false,
+  "image": "HIS-062.svg",
+  "removed": "No"
+ },
+ {
+  "number": 63,
+  "title": "Dissolution of the Monasteries",
+  "cp": 4,
+  "type": "Event",
+  "entry": "Variable",
+  "two_player": true,
+  "image": "HIS-063-2P.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 63,
+  "title": "Dissolution of the Monasteries",
+  "cp": 4,
+  "type": "Event",
+  "entry": "Variable",
+  "two_player": false,
+  "image": "HIS-063.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 64,
+  "title": "Pilgrimage of Grace",
+  "cp": 3,
+  "type": "Event",
+  "entry": "Variable",
+  "two_player": false,
+  "image": "HIS-064.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 65,
+  "title": "A Mighty Fortress",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-065.svg",
+  "removed": "No"
+ },
+ {
+  "number": 66,
+  "title": "Akinji Raiders",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-066.svg",
+  "removed": "No"
+ },
+ {
+  "number": 67,
+  "title": "Anabaptists",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-067.svg",
+  "removed": "No"
+ },
+ {
+  "number": 68,
+  "title": "Andrea Doria",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-068.svg",
+  "removed": "No"
+ },
+ {
+  "number": 69,
+  "title": "Auld Alliance",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-069.svg",
+  "removed": "No"
+ },
+ {
+  "number": 70,
+  "title": "Charles Bourbon",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": true,
+  "image": "HIS-070-2P.svg",
+  "removed": "No"
+ },
+ {
+  "number": 70,
+  "title": "Charles Bourbon",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-070.svg",
+  "removed": "No"
+ },
+ {
+  "number": 71,
+  "title": "City State Rebels",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": true,
+  "image": "HIS-071-2P.svg",
+  "removed": "No"
+ },
+ {
+  "number": 71,
+  "title": "City State Rebels",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-071.svg",
+  "removed": "No"
+ },
+ {
+  "number": 72,
+  "title": "Cloth Prices Fluctuate",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-072.svg",
+  "removed": "No"
+ },
+ {
+  "number": 73,
+  "title": "Diplomatic Marriage",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-073.svg",
+  "removed": "No"
+ },
+ {
+  "number": 74,
+  "title": "Diplomatic Overture",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-074.svg",
+  "removed": "No"
+ },
+ {
+  "number": 75,
+  "title": "Erasmus",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-075.svg",
+  "removed": "No"
+ },
+ {
+  "number": 76,
+  "title": "Foreign Recruits",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-076.svg",
+  "removed": "No"
+ },
+ {
+  "number": 77,
+  "title": "Fountain of Youth",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-077.svg",
+  "removed": "No"
+ },
+ {
+  "number": 78,
+  "title": "Frederick the Wise",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-078.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 79,
+  "title": "Fuggers",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-079.svg",
+  "removed": "No"
+ },
+ {
+  "number": 80,
+  "title": "Gabelle Revolt",
+  "cp": 1,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-080.svg",
+  "removed": "No"
+ },
+ {
+  "number": 81,
+  "title": "Indulgence Vendor",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-081.svg",
+  "removed": "No"
+ },
+ {
+  "number": 82,
+  "title": "Janissaries Rebel",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-082.svg",
+  "removed": "No"
+ },
+ {
+  "number": 83,
+  "title": "John Zapolya",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-083.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 84,
+  "title": "Julia Gonzaga",
+  "cp": 1,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-084.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 85,
+  "title": "Katherina Bora",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-085.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 86,
+  "title": "Knights of St. John",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-086.svg",
+  "removed": "No"
+ },
+ {
+  "number": 87,
+  "title": "Mercenaries Demand Pay",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-087.svg",
+  "removed": "No"
+ },
+ {
+  "number": 88,
+  "title": "Peasants' War",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-088.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 89,
+  "title": "Pirate Haven",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-089.svg",
+  "removed": "No"
+ },
+ {
+  "number": 90,
+  "title": "Printing Press",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-090.svg",
+  "removed": "No"
+ },
+ {
+  "number": 91,
+  "title": "Ransom",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-091.svg",
+  "removed": "No"
+ },
+ {
+  "number": 92,
+  "title": "Revolt in Egypt",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-092.svg",
+  "removed": "No"
+ },
+ {
+  "number": 93,
+  "title": "Revolt in Ireland",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-093.svg",
+  "removed": "No"
+ },
+ {
+  "number": 94,
+  "title": "Revolt of the Communeros",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-094.svg",
+  "removed": "No"
+ },
+ {
+  "number": 95,
+  "title": "Sack of Rome",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": true,
+  "image": "HIS-095-2P.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 95,
+  "title": "Sack of Rome",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-095.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 96,
+  "title": "Sale of Moluccas",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-096.svg",
+  "removed": "Yes"
+ },
+ {
+  "number": 97,
+  "title": "Scots Raid",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-097.svg",
+  "removed": "No"
+ },
+ {
+  "number": 98,
+  "title": "Search for Cibola",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-098.svg",
+  "removed": "No"
+ },
+ {
+  "number": 99,
+  "title": "Sebastian Cabot",
+  "cp": 1,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-099.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 100,
+  "title": "Shipbuilding",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-100.svg",
+  "removed": "No"
+ },
+ {
+  "number": 101,
+  "title": "Smallpox",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-101.svg",
+  "removed": "No"
+ },
+ {
+  "number": 102,
+  "title": "Spring Preparations",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-102.svg",
+  "removed": "No"
+ },
+ {
+  "number": 103,
+  "title": "Threat to Power",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-103.svg",
+  "removed": "No"
+ },
+ {
+  "number": 104,
+  "title": "Trace Italienne",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-104.svg",
+  "removed": "No"
+ },
+ {
+  "number": 105,
+  "title": "Treachery!",
+  "cp": 5,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-105.svg",
+  "removed": "No"
+ },
+ {
+  "number": 106,
+  "title": "Unpaid Mercenaries",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-106.svg",
+  "removed": "No"
+ },
+ {
+  "number": 107,
+  "title": "Unsanitary Camp",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-107.svg",
+  "removed": "No"
+ },
+ {
+  "number": 108,
+  "title": "Venetian Alliance",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-108.svg",
+  "removed": "No"
+ },
+ {
+  "number": 109,
+  "title": "Venetian Informant",
+  "cp": 1,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-109.svg",
+  "removed": "No"
+ },
+ {
+  "number": 110,
+  "title": "War in Persia",
+  "cp": 4,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-110.svg",
+  "removed": "No"
+ },
+ {
+  "number": 111,
+  "title": "Colonial Governor/Native Uprising",
+  "cp": 2,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-111.svg",
+  "removed": "No"
+ },
+ {
+  "number": 112,
+  "title": "Thomas More",
+  "cp": 3,
+  "type": "Event",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-112.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 113,
+  "title": "Imperial Coronation",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-113.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 114,
+  "title": "La Forêt's Embassy in Istanbul",
+  "cp": 2,
+  "type": "Mandatory",
+  "entry": "3",
+  "two_player": false,
+  "image": "HIS-114.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 115,
+  "title": "Thomas Cromwell",
+  "cp": 3,
+  "type": "Response",
+  "entry": "4",
+  "two_player": false,
+  "image": "HIS-115.svg",
+  "removed": "Yes*"
+ },
+ {
+  "number": 116,
+  "title": "Rough Wooing",
+  "cp": 3,
+  "type": "Event",
+  "entry": "5",
+  "two_player": false,
+  "image": "HIS-116.svg",
+  "removed": "No"
+ },
+ {
+  "number": 201,
+  "title": "Andrea Doria",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-201.svg",
+  "removed": ""
+ },
+ {
+  "number": 202,
+  "title": "French Constable Invades",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-202.svg",
+  "removed": ""
+ },
+ {
+  "number": 203,
+  "title": "Corsair Raid",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-203.svg",
+  "removed": ""
+ },
+ {
+  "number": 204,
+  "title": "Diplomatic Marriage",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-204.svg",
+  "removed": ""
+ },
+ {
+  "number": 205,
+  "title": "Diplomatic Pressure",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-205.svg",
+  "removed": ""
+ },
+ {
+  "number": 206,
+  "title": "French Invasion",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-206.svg",
+  "removed": ""
+ },
+ {
+  "number": 207,
+  "title": "Henry Petitions for Divorce",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-207.svg",
+  "removed": ""
+ },
+ {
+  "number": 208,
+  "title": "Knights of St. John",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-208.svg",
+  "removed": ""
+ },
+ {
+  "number": 209,
+  "title": "Plague",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-209.svg",
+  "removed": ""
+ },
+ {
+  "number": 210,
+  "title": "Shipbuilding",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-210.svg",
+  "removed": ""
+ },
+ {
+  "number": 211,
+  "title": "Spanish Invasion",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-211.svg",
+  "removed": ""
+ },
+ {
+  "number": 212,
+  "title": "Venetian Alliance",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "1",
+  "two_player": false,
+  "image": "HIS-212.svg",
+  "removed": ""
+ },
+ {
+  "number": 213,
+  "title": "Austrian Invasion",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-213.svg",
+  "removed": ""
+ },
+ {
+  "number": 214,
+  "title": "Imperial Invasion",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-214.svg",
+  "removed": ""
+ },
+ {
+  "number": 215,
+  "title": "Machiavelli",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-215.svg",
+  "removed": ""
+ },
+ {
+  "number": 216,
+  "title": "Ottoman Invasion",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-216.svg",
+  "removed": ""
+ },
+ {
+  "number": 217,
+  "title": "Secret Protestant Circle",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-217.svg",
+  "removed": ""
+ },
+ {
+  "number": 218,
+  "title": "Siege of Vienna",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-218.svg",
+  "removed": ""
+ },
+ {
+  "number": 219,
+  "title": "Spanish Inquisition",
+  "cp": null,
+  "type": "Diplomacy",
+  "entry": "Turn after SL",
+  "two_player": false,
+  "image": "HIS-219.svg",
+  "removed": ""
+ }
+]

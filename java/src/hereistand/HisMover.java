@@ -1,0 +1,122 @@
+package hereistand;
+
+import VASSAL.build.GameModule;
+import VASSAL.build.module.Map;
+import VASSAL.build.module.map.PieceMover;
+import VASSAL.command.Command;
+import VASSAL.counters.DragBuffer;
+import VASSAL.counters.GamePiece;
+import VASSAL.counters.Stack;
+
+import java.awt.Point;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Vassal's piece mover on the Europe map, with the rules checks: while the rules are enforced in the Action Phase, a
+ * drag of land units or leaders from one space to another is the Move formation action (13.1), made through
+ * Engine.act("move", from, to, ids) exactly as the Guide's menu makes it, so it is checked, paid and logged the same
+ * way; a refused drag is put back and says why. Naval units move through the Guide's Naval move (16.1). Drags from the
+ * palette, within a space, outside the Action Phase or in free play stay free.
+ */
+public class HisMover extends PieceMover {
+
+  /** How far from a space centre a drop still lands on it: the nearest centre wins, so this can be generous. */
+  static final int DROP = 100;
+
+  /** The space at a point of the Europe map: the nearest space centre within the radius, or null. */
+  static Data.Space spaceAt(Point pt, int radius) {
+    Data.Space best = null;
+    long bd = Long.MAX_VALUE;
+    for (Data.Space s : Data.SPACES.values()) {
+      final long dx = pt.x - s.x, dy = pt.y - s.y, d = dx * dx + dy * dy;
+      if (d <= (long) radius * radius && d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+
+  static List<GamePiece> flat(List<GamePiece> dragged) {
+    final List<GamePiece> out = new ArrayList<>();
+    for (GamePiece g : dragged) {
+      if (g instanceof Stack) out.addAll(((Stack) g).asList()); else out.add(g);
+    }
+    return out;
+  }
+
+  /**
+   * What a drag of these pieces to this point means: null when it stays a free drag; {"refuse", why} when it is put
+   * back; otherwise {action, from, to, ids} for act: "move" (13.1) or "deploy" (10).
+   */
+  static String[] route(List<GamePiece> pieces, Point drop) {
+    final boolean spring = "Spring Deployment".equals(Engine.prop("Phase"));
+    // a counter from the force pool is a new unit: in enforced play only the build action makes one (17)
+    if (!pieces.isEmpty() && Pool.inPool(pieces.get(0)) && Engine.enforced()) {
+      if (pieces.size() > 1) return new String[] {"refuse", "Build one unit at a time (17)."};
+      final GamePiece g = pieces.get(0);
+      final String build = Pool.buildFor(g);
+      final Data.Space to = spaceAt(drop, DROP);
+      if (build == null || to == null) return new String[] {"refuse", "Drop the counter on the space to build in (17)."};
+      if (!"Action".equals(Engine.prop("Phase"))) return new String[] {"refuse", "New units are built with CP in the Action Phase, or by an event's own step (17)."};
+      if (Land.isUnit(g) && Land.strength(g) != 1) return new String[] {"refuse", "A build adds one unit: drag a counter showing 1 (17.1)."};
+      return new String[] {"spend", build, to.name};
+    }
+    if (!Engine.enforced()) return null;
+    // control markers change only by the rules (Mark, 2026-12-09): their space's menu has the steps that change them
+    for (GamePiece g : pieces) {
+      if ("control".equals(String.valueOf(g.getProperty("Kind"))) && g.getMap() != null && Religion.EUROPE.equals(g.getMap().getMapName())) {
+        final Data.Space at = spaceAt(g.getPosition(), 45), to = spaceAt(drop, DROP);
+        if (at != null && at == to) return null;                                   // straightened within its space
+        return new String[] {"refuse", "Control changes only by the rules: right-click the marker for the steps that change it."};
+      }
+    }
+    final boolean moving = "Action".equals(Engine.prop("Phase")) || spring;
+    final List<GamePiece> army = new ArrayList<>();
+    boolean naval = false;
+    Data.Space from = null;
+    for (GamePiece g : pieces) {
+      final boolean land = Land.isUnit(g) || Land.isLeader(g), sea = Naval.isNaval(g) || Naval.isNavalLeader(g);
+      if (!land && !sea) continue;
+      if (g.getMap() == null || !Religion.EUROPE.equals(g.getMap().getMapName())) return null;   // from the palette or another map: a build or a set-up
+      final Data.Space at = spaceAt(g.getPosition(), 45);
+      if (at == null) return null;                                    // off the spaces (a display): free
+      if (from == null) from = at;
+      else if (from != at) return new String[] {"refuse", "Drag one formation at a time, from one space (13.1)."};
+      if (sea) naval = true; else army.add(g);
+    }
+    if (from == null) return null;
+    final Data.Space to = spaceAt(drop, DROP);
+    if (to == from) return null;                                       // within the space
+    // no drag to an illegal place (Mark, 2026-12-09)
+    if (to == null) return new String[] {"refuse", "Drop units on a space."};
+    if (!moving) return new String[] {"refuse", "Units move in the Action Phase (13); this step is in the turn menu."};
+    if (naval) return new String[] {"refuse", "Naval units move with Naval move in the Guide's Turn menu (16.1)."};
+    final String acting = spring ? Spring.next() : Actions.active();
+    if (!acting.isEmpty() && Bot.plays(acting) && !Engine.mine(acting)) return new String[] {"refuse", "A bot plays " + Data.the(acting) + ": its units are its own to move."};
+    if (spring) return new String[] {"deploy", from.name, to.name, Land.ids(army)};      // spring deployment (10)
+    return new String[] {"move", from.name, to.name, Land.ids(army)};
+  }
+
+  @Override
+  public Command movePieces(Map map, Point p) {
+    if (map == null || !Religion.EUROPE.equals(map.getMapName())) return super.movePieces(map, p);
+    final String[] r = route(flat(DragBuffer.getBuffer().asList()), p);
+    if (r == null) {
+      final Command free = super.movePieces(map, p);
+      if (free != null && !free.isNull()) Steps.recordDrag(free);                 // sent by the drop
+      return free == null ? null : free.append(Pool.sync());                     // the pool row closes up (5)
+    }
+    final String why;
+    if ("refuse".equals(r[0])) why = r[1];
+    else {
+      final Command c = Engine.act(r[0], java.util.Arrays.copyOfRange(r, 1, r.length));
+      if (Engine.refused.isEmpty()) {
+        Steps.record(c, false);
+        javax.swing.SwingUtilities.invokeLater(Guide::refresh);
+        return c;                                                        // sent and logged by the drop
+      }
+      why = Engine.refused;
+    }
+    GameModule.getGameModule().warn("Not allowed: " + why);
+    return null;                                                         // nothing moves: the pieces stay where they were
+  }
+}

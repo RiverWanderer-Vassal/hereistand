@@ -1,0 +1,101 @@
+{
+ "_source": "Battle and command ratings as printed on the army leader counters (5.1); read from the counter art in assets/. Suleiman 2/12, Ibrahim 1/6 and Charles V 2 agree with the rules examples (5.1, 14).",
+ "leaders": [
+  {
+   "name": "Suleiman",
+   "power": "Ottoman",
+   "battle": 2,
+   "command": 12
+  },
+  {
+   "name": "Ibrahim Pasha",
+   "power": "Ottoman",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Charles V",
+   "power": "Hapsburg",
+   "battle": 2,
+   "command": 10
+  },
+  {
+   "name": "Duke of Alva",
+   "power": "Hapsburg",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Ferdinand",
+   "power": "Hapsburg",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Henry VIII",
+   "power": "England",
+   "battle": 1,
+   "command": 8
+  },
+  {
+   "name": "Charles Brandon",
+   "power": "England",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Dudley",
+   "power": "England",
+   "battle": 0,
+   "command": 6
+  },
+  {
+   "name": "Francis I",
+   "power": "France",
+   "battle": 1,
+   "command": 8
+  },
+  {
+   "name": "Montmorency",
+   "power": "France",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Henry II",
+   "power": "France",
+   "battle": 0,
+   "command": 8
+  },
+  {
+   "name": "John Frederick",
+   "power": "Protestant",
+   "battle": 0,
+   "command": 6
+  },
+  {
+   "name": "Philip of Hesse",
+   "power": "Protestant",
+   "battle": 0,
+   "command": 6
+  },
+  {
+   "name": "Maurice of Saxony (Protestant)",
+   "power": "Protestant",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Maurice of Saxony (Hapsburg)",
+   "power": "Hapsburg",
+   "battle": 1,
+   "command": 6
+  },
+  {
+   "name": "Renegade leader",
+   "power": "Independent",
+   "battle": 1,
+   "command": 6
+  }
+ ]
+}

@@ -1,0 +1,458 @@
+package hereistand;
+
+import VASSAL.build.GameModule;
+import VASSAL.command.Command;
+import VASSAL.command.NullCommand;
+
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.Timer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The bots (docs/plan.md, v0.5): a bot plays a power through the same entry point and the same choices as a player.
+ * Each step it looks at what the Guide offers that power now (Guide.options, with Engine.botSide set so every rules
+ * check sees the bot's side), scores each choice with the power's policy plus a little randomness, and makes the best
+ * one the rules accept (Engine.act). Which powers the bots play is the global property Bots; only the computer that
+ * switched them on (BotHost) runs them, one action every {@link #PACE} ms.
+ *
+ * Policy (Two-Player Variant, Papacy and Protestant): from the rules' victory paths (23: VP from Protestant spaces,
+ * translations, debaters, St Peter's): the Protestant spreads the Reformation (treatises and translations in the
+ * German zone first, debates), the Papacy fights it (book burning, St Peter's, Jesuit universities, debates); cards
+ * go for CP unless they are Mandatory Events; attempts go to the best odds; combat cards and responses are kept for
+ * now. The phases a person may still need (Spring Deployment, Winter, New World, Victory) wait for a person unless
+ * every power is a bot.
+ */
+final class Bot {
+  private Bot() { }
+
+  static final int PACE = 600;
+  /** This computer's id for BotHost: a random id kept in this computer's Java preferences, so a saved game reopened
+   *  here goes on with its bots. Never GameModule.getUserId(), which is the player's Vassal password and would go to
+   *  every player in the game file. */
+  static final String HOST = hostId();
+
+  private static String hostId() {
+    try {
+      final java.util.prefs.Preferences p = java.util.prefs.Preferences.userNodeForPackage(Bot.class);
+      String id = p.get("botHost", "");
+      if (id.isEmpty()) { id = java.util.UUID.randomUUID().toString(); p.put("botHost", id); }
+      return id;
+    }
+    catch (RuntimeException e) { return java.util.UUID.randomUUID().toString(); }
+  }
+  static Random random = new Random();
+  private static Timer timer;
+  private static boolean busy;
+  private static String stepKey = "";
+  private static int steps;
+  private static final List<String> recent = new ArrayList<>();
+  /** The last thing the bots could not do, for the tests and the log. */
+  static String stuck = "";
+
+  /** Phases where nothing is done by hand, so a bot may move the game on when no person has a choice left. */
+  private static final Set<String> AUTO = Set.of("Luther", "Card Draw", "Diplomacy", "Diet of Worms", "Action", "New World");
+
+  static List<String> bots() {
+    final List<String> out = new ArrayList<>();
+    for (String s : Engine.prop("Bots").split(",")) if (!s.isBlank()) out.add(s.trim());
+    return out;
+  }
+
+  static boolean plays(String power) { return bots().contains(power); }
+
+  /** act("bots", "Papacy,Protestant"): the powers the bots play from now on ("" stops them), run on this computer. */
+  static Command choose(String list) {
+    final Set<String> ps = new LinkedHashSet<>();
+    for (String s : list.split(",")) {
+      if (s.isBlank()) continue;
+      if (!Engine.players().contains(s.trim())) return Engine.refuse(s.trim() + " is not a player in this game.");
+      ps.add(s.trim());
+    }
+    final String now = String.join(",", ps);
+    return Engine.set("Bots", now).append(Engine.set("BotHost", HOST))
+      .append(Setup.say(ps.isEmpty() ? "No bots now: people play every power (" + Engine.who() + ")."
+                                     : "Bots now play the " + String.join(" and the ", ps) + " (" + Engine.who() + ")."));
+  }
+
+  interface Item { JMenuItem make(String text, String action, String... args); }
+
+  /** The Guide's Bots menu: a bot for each player power, on or off. */
+  static JMenu menu(Item item) {
+    final JMenu m = new JMenu("Bots");
+    final List<String> on = bots();
+    for (String p : Engine.players()) {
+      final List<String> next = new ArrayList<>(on);
+      if (on.contains(p)) next.remove(p); else next.add(p);
+      m.add(item.make(on.contains(p) ? "Stop the " + p + " bot" : "A bot plays " + Data.the(p), "bots", String.join(",", next)));
+    }
+    m.addSeparator();
+    for (String p : Engine.players()) {                                    // one click: you play one power, bots the rest
+      final List<String> rest = new ArrayList<>(Engine.players());
+      rest.remove(p);
+      m.add(item.make("I play " + Data.the(p) + "; bots play the rest", "bots", String.join(",", rest)));
+    }
+    if (!on.isEmpty()) m.add(item.make("No bots: people play every power", "bots", ""));
+    return m;
+  }
+
+  // ------------------------------------------------------------------ running
+
+  static void install() {
+    if (timer != null) return;
+    timer = new Timer(PACE, e -> tick());
+    timer.start();
+  }
+
+  static void uninstall() {
+    if (timer != null) timer.stop();
+    timer = null;
+  }
+
+  private static void tick() {
+    if (busy || bots().isEmpty() || "true".equals(System.getProperty("vbase.test"))) return;   // the tests drive step() themselves
+    final GameModule gm = GameModule.getGameModule();
+    if (!gm.getGameState().isGameStarted() || !HOST.equals(Engine.prop("BotHost"))) return;
+    busy = true;
+    try {
+      final Command c = step();
+      if (c != null && !c.isNull()) {
+        idle = 0;
+        gm.sendAndLog(c);
+        Steps.record(c, true);
+        Guide.refresh();
+      }
+      else waiting(gm);
+    }
+    catch (RuntimeException ex) {
+      stuck = "error: " + ex;
+      final StackTraceElement[] st = ex.getStackTrace();
+      final StringBuilder where = new StringBuilder();
+      for (int i = 0; i < st.length && where.length() < 300; i++) {
+        if (st[i].getClassName().startsWith("hereistand.")) where.append(where.length() == 0 ? "" : " < ").append(st[i].getClassName().substring(11)).append('.').append(st[i].getMethodName()).append(':').append(st[i].getLineNumber());
+      }
+      // in the game log too, so a test report carries it; the bots stop, and their powers are open to players again
+      gm.sendAndLog(Engine.set("Bots", "").append(Setup.say("The bots hit an error and stop (" + ex + (where.length() > 0 ? " at " + where : "")
+                    + "). Their powers are now open to players. Please send a report (Help > Report).")));
+    }
+    finally { busy = false; }
+  }
+
+  private static int idle;
+  private static String told = "";
+
+  /** A bot's own impulse with nothing it can do: after about 20 seconds, say so once in the log, with the last refusal,
+   *  so a stalled game is reported with what the bot was stuck on (Mark's game, 2026-12-10: the Hapsburg bot stopped). */
+  private static void waiting(GameModule gm) {
+    final String imp = Engine.prop("Impulse");
+    if (!"Action".equals(Engine.phase()) || !plays(imp)) { idle = 0; return; }
+    if (++idle % 10 != 0) return;   // look about every 6 seconds
+    for (String p : Engine.players()) if (!plays(p) && !options(p).isEmpty()) { idle = 0; return; }   // waiting on a person
+    final String key = Engine.prop("Turn") + "|" + imp + "|" + Engine.prop("Played");
+    if (idle * PACE < 20_000 || key.equals(told)) return;
+    told = key;
+    final Command c = Setup.say("The " + imp + " bot can't find a step it may take (" + (stuck.isEmpty() ? "no choice offered" : stuck)
+                                + "; land: " + Engine.prop("Land") + "; event step: " + Engine.prop("EventStep") + "; combat cards: "
+                                + Engine.prop("Window") + "; response: " + Engine.prop("Respond") + "). Please send a report (Help > Report).");
+    gm.sendAndLog(c);
+  }
+
+  /** One bot action, executed here and returned to send, or null when no bot has anything to do. */
+  static Command step() {
+    Data.load();
+    if (bots().isEmpty() || Engine.prop("ScenarioKey").isEmpty() || "Over".equals(Engine.phase())) return null;
+    final String key = Engine.prop("Turn") + "|" + Engine.phase() + "|" + Engine.prop("Impulse");
+    if (!key.equals(stepKey)) { stepKey = key; steps = 0; }
+    // a loop guard: only actions count, not the twice-a-second looks while a person thinks (issue 109: the bots
+    // stopped about four minutes into a person's impulse, because every idle look was counted)
+    if (steps >= 400) {
+      stuck = "more than 400 actions in " + key + "; last: " + String.join(" ; ", recent);
+      return Engine.set("Bots", "").append(Setup.say("The bots stop: more than 400 bot actions in one impulse (the last: "
+                                                     + String.join("; ", recent) + "). Please report it (Help > Report)."));
+    }
+    for (String b : bots()) {
+      final List<String[]> opts = options(b);
+      if (opts.isEmpty()) continue;
+      final Command c = best(b, opts);
+      if (c != null) { steps++; return c; }
+    }
+    if (mayAdvance()) {
+      final Command c = Engine.act("next");
+      if (Engine.refused.isEmpty()) { steps++; return c; }
+      stuck = "next: " + Engine.refused;
+    }
+    return null;
+  }
+
+  static List<String[]> options(String side) {
+    Engine.botSide = side;
+    try { return Guide.options(); }
+    finally { Engine.botSide = null; }
+  }
+
+  /** Bots move the phase on when every player is a bot, or in a phase with nothing by hand when no person has a choice. */
+  private static boolean mayAdvance() {
+    final List<String> people = new ArrayList<>(Engine.players());
+    people.removeAll(bots());
+    if (people.isEmpty()) return true;
+    if (!AUTO.contains(Engine.phase()) || !Engine.enforced()) return false;
+    for (String p : people) if (!options(p).isEmpty()) return false;
+    return true;
+  }
+
+  private static Command best(String side, List<String[]> opts) {
+    final List<double[]> order = new ArrayList<>();
+    for (int i = 0; i < opts.size(); i++) order.add(new double[] {score(side, opts.get(i)) + random.nextDouble() * 3, i});
+    order.sort(Comparator.comparingDouble((double[] d) -> -d[0]));
+    Engine.botSide = side;
+    try {
+      for (double[] d : order) {
+        final String[] o = opts.get((int) d[1]);
+        final String drafting = Deals.draftPartner();   // a draft set aside: no other offer to that partner this turn
+        final boolean talks = "dseg".equals(o[2]) && "Negotiation".equals(Segments.seg()) && side.equals(Segments.turnOf());
+        // the word comes before "X is done" in the log: Segments.done may not refuse the power whose turn it is here
+        final Command word = talks && Engine.mayAct(side) && Engine.prop("Intervene").isEmpty() && Sue.pending() == null
+                             ? promise(side) : null;
+        Command c = Engine.act(o[2], Arrays.copyOfRange(o, 3, o.length));
+        if (word != null) c = word.append(c);
+        if (Engine.refused.isEmpty() && "draft".equals(o[2]) && o.length > 3 && "clear".equals(o[3]) && !drafting.isEmpty()) Policy.offeredTo(side, drafting);
+        if (Engine.refused.isEmpty()) {
+          if ("propose".equals(o[2])) Policy.offeredTo(side, Deals.lastPartner);
+          recent.add(side + ": " + o[1]);
+          if (recent.size() > 8) recent.remove(0);
+          return c;
+        }
+        stuck = side + " " + o[1] + ": " + Engine.refused;
+      }
+    }
+    finally { Engine.botSide = null; }
+    return null;
+  }
+
+  /** The bot's word at the end of its negotiations (not binding, 9.1; Policy.promises): said in the log and remembered,
+   *  so that breaking it adds to the grudge of the power it lied to. */
+  private static Command promise(String side) {
+    Command c = new NullCommand();
+    for (String[] p : Policy.promises(side, random)) {
+      c = c.append(Segments.add("Promises", side + ">" + p[0]))
+           .append(Setup.say(side + " to " + p[0] + ": \u201c" + p[1].substring(0, 1).toUpperCase() + p[1].substring(1) + "\u201d (a promise, not binding, 9.1)."));
+    }
+    return c;
+  }
+
+  /** The bots' offers floated as the Diplomacy Phase begins (Policy.floats; not binding, 9.1). Kept in Floated as
+   *  speaker>listener>offer:ITEM; Deals strikes one off when it is kept, and Segments turns the rest into grudges. */
+  static Command floatOffers() {
+    Command c = new NullCommand();
+    for (String side : bots()) {
+      if (!Data.MAJORS.contains(side)) continue;
+      for (String[] f : Policy.floats(side, random)) {
+        c = c.append(Segments.add("Floated", side + ">" + f[0] + ">" + f[1]))
+             .append(Setup.say(side + " to " + f[0] + ": \u201c" + f[2].substring(0, 1).toUpperCase() + f[2].substring(1) + "\u201d (an offer, not binding, 9.1)."));
+      }
+    }
+    return c;
+  }
+
+  // ------------------------------------------------------------------ policy
+
+  private static final Pattern CP = Pattern.compile("\\((\\d) CP\\)");
+  private static final Pattern PCT = Pattern.compile("\\((\\d+)%\\)");
+
+  private static int num(Pattern p, String s, int dflt) {
+    final Matcher m = p.matcher(s);
+    return m.find() ? Integer.parseInt(m.group(1)) : dflt;
+  }
+
+  private static Data.Card card(String name) { return Data.CARDS.get(name); }
+
+  /** How much the power wants this choice; higher is better. */
+  static double score(String side, String[] o) {
+    final String label = o[1], action = o[2];
+    final String a1 = o.length > 3 ? o[3] : "", a2 = o.length > 4 ? o[4] : "";
+    switch (action) {
+      case "theses": return 100;
+      case "worms": return num(CP, label, 1) * 10;                                // the Diet of Worms: the best card (18.1)
+      case "cp": {
+        final Data.Card c = card(a1);
+        if (c != null && "Mandatory".equals(c.type)) return 0;                     // Mandatory Events are played as events (6.1)
+        return 20 + 8 * num(CP, label, 1);
+      }
+      case "event": {
+        final Data.Card c = card(a1);
+        if (c == null) return 6;
+        if ("Mandatory".equals(c.type)) return 200;
+        return eventValue(side, c.number);
+      }
+      case "spend": return spend(side, a1, a2);
+      case "newworld": return "circumnavigate".equals(a1) ? 9 : "Amazon River".equals(a1) ? 8 : 6;   // the most VP (20.2)
+      case "attempt": return 50 + num(PCT, label, 50) / 2.0;                    // the best odds (18.3, 18.4)
+      case "flip": return 10;
+      case "bonus": return 40;                                                   // a debater's bonus is free (18.2)
+      case "move": return move(side, a1, a2, o.length > 5 ? o[5] : "");
+      case "transport": return 4;
+      case "intercept": return "none".equals(a1) ? 10 : 6;
+      case "avoid": return 6;
+      case "withdraw": return 8;
+      case "fight": return 7;
+      case "retreat": return 5;
+      case "loss": return "cheapest".equals(a1) ? 10 : 2;                    // the cheapest units go first
+      case "respond": return "pass".equals(a1) ? 10 : 4;
+      case "combat": {
+        if ("done".equals(a1)) return 10;
+        final Data.Card c = card(a1);
+        return c != null && "Combat".equals(c.type) ? 12 : 4;              // extra dice now beat 1 or 2 CP later
+      }
+      case "janissaries": return "play".equals(a1) ? 9 : 8;                    // more dice now; the event can wait
+      case "artillery": return "pass".equals(a1) ? 8 : 6;
+      case "rowers": return rowers(side, a1);
+      case "deploy": return "none".equals(a1) ? 10 : Policy.deployScore(side, a1, a2);   // towards a war, or keep the army home (10)
+      // the Diplomacy Phase (9): wars on natural enemies only, peace when losing, deals that pay (Policy)
+      case "dow": return Policy.wantsWar(side, a1) ? 14 : -5;
+      case "sue": {
+        if (o.length == 4) return Policy.losing(side, a1) ? 12 : -3;
+        // 9.3 steps 5 to 7: what to regain, paying the winner a War Winner VP or a card draw. A VP is a step to the
+        // winner's victory (23.3), so the bot pays with a card while it holds one; non-key spaces score no VP, so they
+        // are not worth a VP marker (strategy notes: don't feed the leader).
+        final String pay = o[o.length - 1];
+        final boolean card = "card".equals(pay) && !Engine.hand(side).isEmpty();
+        switch (a1) {
+          case "key": return card ? 11 : "vp".equals(pay) ? 9 : 5;
+          case "leader": return card ? 9 : "vp".equals(pay) ? 7 : 5;
+          case "spaces": return card ? 7 : "vp".equals(pay) ? 3 : 5;
+          case "marriage": return 13;
+          case "done": return 6;
+          default: return 5;
+        }
+      }
+      case "peace": return "sue".equals(a1) ? (Policy.losing(side, a2) ? 12 : -3) : "bull".equals(a1) ? 9 : 5;
+      case "intervene": return "yes".equals(a1) ? 8 : 6;
+      case "ransom": return 9;
+      case "unexcommunicate": return 7;
+      case "dseg": return 6;
+      case "draft": return "clear".equals(a1) ? Policy.clearScore(side) : Policy.draftScore(side, a1, a2);
+      case "propose": return Policy.proposeScore(side);
+      case "confirm": return Policy.dealFor(side, a1) >= 0 ? 12 : 4;
+      case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
+      case "done": return 1;
+      case "pass": return 0.5;
+      default: return 5;                                                         // event steps, Diplomatic cards, peace, invasions
+    }
+  }
+
+  /**
+   * What playing this card as an event is worth to the power, on the same scale as a CP play (20 + 8 per CP): a
+   * strong event for the power beats its CP; an event that helps the other side is worth nothing. From each card's
+   * text (rozzwell manifest, src/data/cards.json); events not listed are worth 6, so the card goes for CP.
+   */
+  /** Professional Rowers (card 34): for its own side or a friend's when that side is not ahead on hits; else keep it. */
+  static double rowers(String side, String a1) {
+    final String[] rr = Naval.rollPending();
+    if (rr != null) {   // an interception or avoid battle roll: help a friend over 9, or an enemy under it
+      if ("pass".equals(a1)) return 8;
+      final int t = Integer.parseInt(rr[4]);
+      final boolean f = rr[1].equals(side) || Policy.allies(side, rr[1]), e = Land.atWar(side, rr[1]);
+      if ("+2".equals(a1)) return f && t < 9 && t + 2 >= 9 ? 9 : 1;
+      return e && t >= 9 && t - 2 < 9 ? 9 : 1;
+    }
+    final String[] r = Combat.rowersPending();
+    if (r == null || "pass".equals(a1)) return 8;
+    final String for_ = "A".equals(a1) ? r[0] : r[1], other = "A".equals(a1) ? r[1] : r[0];
+    final int mine = Debate.hits(Combat.ints("A".equals(a1) ? r[5] : r[6])), theirs = Debate.hits(Combat.ints("A".equals(a1) ? r[6] : r[5]));
+    final boolean friend = for_.equals(side) || Policy.allies(side, for_) || (Land.atWar(side, other) && !Land.atWar(side, for_));
+    return friend && mine <= theirs ? 9 : 1;
+  }
+
+  static double eventValue(String side, int n) {
+    final boolean prot = "Protestant".equals(side);
+    final int turn = Engine.turn();
+    switch (n) {
+      // the Protestant's Reformation events
+      case 65: return prot ? 95 : 0;                                    // A Mighty Fortress: 6 attempts, German
+      case 90: return prot ? 90 : 0;                                    // Printing Press: +1 die all turn, 3 attempts
+      case 85: return prot ? 85 : 0;                                    // Katherina Bora: 5 attempts, all zones
+      case 46: return prot ? 80 : 0;                                    // Calvin's Institutes: 5 attempts, French, +1
+      case 78: return prot ? 75 : 0;                                    // Frederick the Wise
+      case 44: return prot ? 70 : 0;                                    // Affair of the Placards: 4 attempts, French
+      case 62: return prot ? 62 : 0;                                    // Book of Common Prayer
+      case 39: return prot ? 62 : 0;                                    // Augsburg Confession
+      case 41: return prot ? 60 : 0;                                    // Marburg Colloquy
+      case 63: return prot ? 55 : 0;                                    // Dissolution of the Monasteries
+      case 75: return turn <= 2 ? (prot ? 65 : 0) : (prot ? 0 : 60);    // Erasmus: Protestant on Turns 1-2, Papacy after
+      // the Papacy's Counter Reformation events
+      case 56: return prot ? 0 : "Papacy".equals(side) ? 80 : 20;                                    // Papal Inquisition
+      case 67: return prot ? 0 : "Papacy".equals(side) ? 72 : 18;                                    // Anabaptists
+      case 55: return prot ? 0 : "Papacy".equals(side) ? 72 : 18;                                    // Jesuit Education
+      case 58: return prot ? 0 : "Papacy".equals(side) ? 70 : "Hapsburg".equals(side) ? 60 : 17;                                    // Spanish Inquisition
+      case 51: return prot ? 0 : "Papacy".equals(side) ? 66 : 16;                                    // Michael Servetus: 1 VP and a Protestant discard
+      case 52: return prot ? 0 : "Papacy".equals(side) ? 64 : 16;                                    // Michelangelo: 2 dice of St Peter's CP
+      case 81: return prot ? 0 : "Papacy".equals(side) ? 60 : 15;                                    // Indulgence Vendor
+      case 61: return prot ? 0 : "Papacy".equals(side) ? 56 : 14;                                    // Mary Defies Council
+      case 6: return prot ? 0 : 58;                                     // Leipzig Debate (Papal Home card)
+      case 57: return prot ? 0 : "Papacy".equals(side) ? 50 : 12;                                    // Philip of Hesse's Bigamy
+      case 43: return prot ? 0 : "Papacy".equals(side) ? 45 : 11;                                    // Zwingli Dons Armor
+      case 45: return prot ? 0 : "Papacy".equals(side) ? 45 : 11;                                    // Calvin Expelled
+      // the six-power cards (Policy.sixEvent)
+      case 1: case 2: case 3: case 4: case 9: case 42: case 48: case 50: case 53: case 54: case 101: case 66: case 69: case 92: case 110:
+      case 93: case 94: case 80: case 97: case 113: case 114: case 115: case 116: case 105: case 83:
+        return Policy.sixEvent(side, n);
+      // either side
+      case 47: return 58;                                               // Copernicus: VP
+      case 79: return 42;                                               // Fuggers: 2 cards now
+      case 7: return prot ? 55 : 0;                                     // Here I Stand (Protestant Home card)
+      default: return 6;
+    }
+  }
+
+  /** A move (13.1): toward a fight the formation should win, or onto an enemy's space; otherwise little. */
+  private static double move(String side, String fromName, String toName, String ids) {
+    final Data.Space to = Data.SPACES.get(toName);
+    if (to == null) return 8;
+    final List<VASSAL.counters.GamePiece> f = Land.byIds(ids);
+    final String mover = f.isEmpty() ? side : Land.owner(f.get(0));
+    int enemy = 0;
+    for (String o : Land.powersIn(to, null)) if (Land.atWar(mover, o)) enemy += Land.units(Land.army(to, o, null));
+    final int ours = Land.units(f);
+    final double aim = Policy.towardTarget(mover, fromName, toName);  // the power's campaign targets (Policy.TARGETS)
+    if (enemy > 0) return ours >= enemy + 2 ? 40 + aim : 2;           // battle only with the odds (14)
+    if (Land.atWar(mover, Engine.control(to))) return (to.fortified() ? 30 : 34) + aim;   // siege or take control (12, 15)
+    return 8 + aim;
+  }
+
+  private static double spend(String side, String what, String where) {
+    final boolean prot = "Protestant".equals(side);
+    final String zone = where.contains("|") ? where.split("\\|")[0] : where;
+    final double z = "German".equals(zone) ? 6 : "English".equals(zone) ? 3 : "French".equals(zone) ? 2 : 0;
+    switch (what) {
+      case "Publish treatise": return prot ? 60 + z : 30 + z;
+      case "Translate scripture": return 64 + z;
+      case "Call theological debate": return 50 + z;
+      case "Burn books": return prot ? 0 : 60 + z;
+      case "Build Saint Peter's": return 55;
+      case "Found Jesuit university": return 62;
+      case "Assault or foreign war": return 45;
+      case "Raise regular troop": return "Ottoman".equals(side) ? 24 : 22;
+      case "Raise cavalry (Sipahi)": return 20;                     // cheap units, +1 to intercept and avoid (notes)
+      case "Build corsair": return 21;                              // piracy after Barbary Pirates (21.1)
+      case "Initiate piracy in sea zone": return 40;
+      case "Buy mercenary": return 18;
+      case "Control unfortified space": {
+        final Data.Space s = Data.SPACES.get(where);
+        return s != null && Land.atWar(side, Engine.control(s)) ? 38 : 10;   // take an enemy's space (12.2)
+      }
+      case "Build naval squadron": return 8;
+      case "Conquer": return 24;     // VP now and cards later (20.3, 20.4)
+      case "Explore": return 18;     // VP for a discovery (20.2)
+      case "Colonize": return 14;    // a card most turns (20.1, 20.4)
+      default: return 3;
+    }
+  }
+}

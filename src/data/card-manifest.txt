@@ -1,0 +1,136 @@
+# Here I Stand card manifest: Number|Title|Type|CP|Turn of entry|Removed after event. From https://rozzwell.com/hismanifest/ (Mark, 2026-12-08); "*" marks a condition given on the card or in its FAQ.
+1|Janissaries|Home|5|1|No
+2|Holy Roman Emperor|Home|5|1|No
+3|Six Wives of Henry VIII|Home|5|1|No
+4|Patron of the Arts|Home|5|1|No
+5|Papal Bull|Home|4|1|No
+6|Leipzig Debate|Home|3|1|No
+7|Here I Stand|Home|5|1|No
+8|Luther's 95 Theses|Mandatory||1|Yes
+9|Barbary Pirates|Mandatory|2|1|Yes
+10|Clement VII|Mandatory|2|1|Yes
+11|Defender of the Faith|Mandatory|2|1|Yes
+12|Master of Italy|Mandatory|2|1|No
+13|Schmalkaldic League|Mandatory|2|1|Yes*
+14|Paul III|Mandatory|2|3|Yes
+15|Society of Jesus|Mandatory|2|5|Yes
+16|Calvin|Mandatory|2|6|Yes
+17|Council of Trent|Mandatory|2|6|No
+18|Dragut|Mandatory|2|6|Yes
+19|Edward VI|Mandatory|2|6*|Yes
+20|Henry II|Mandatory|2|6|Yes
+21|Mary I|Mandatory|2|6*|Yes
+22|Julius III|Mandatory|2|7|Yes
+23|Elizabeth I|Mandatory|2|Variable|Yes
+24|Arquebusiers|Combat|1|1|No
+25|Field Artillery|Combat|1|1|No
+26|Mercenaries Bribed|Combat|3|1|No
+27|Mercenaries Grow Restless|Combat|2|1|No
+28|Siege Mining|Combat|1|1|No
+29|Surprise Attack|Combat|2|1|No
+30|Tercios|Combat|2|1|No
+31|Foul Weather|Response|2|1|No
+32|Gout|Response|2|1|No
+33|Landsknechts|Response|1|1|No
+34|Professional Rowers|Response|2|1|No
+35|Siege Artillery|Response|1|1|No
+36|Swiss Mercenaries|Response|1|1|No
+37|The Wartburg|Response|2|1|No
+38|Halley's Comet|Response|2|3|Yes
+39|Augsburg Confession|Event|4|3|Yes
+40|Machiavelli: The Prince|Event|3|3|No
+41|Marburg Colloquy|Event|5|3|Yes
+42|Roxelana|Event|4|3|No
+43|Zwingli Dons Armor|Event|3|3|Yes
+44|Affair of the Placards|Event|2|4|Yes
+45|Calvin Expelled|Event|1|4|Yes
+46|Calvin's Institutes|Event|5|4|Yes
+47|Copernicus|Event|6|5|Yes
+48|Galleons|Event|2|4|No
+49|Huguenot Raiders|Event|2|4|No
+50|Mercator's Map|Event|2|4|No
+51|Michael Servetus|Event|4|4|Yes
+52|Michelangelo|Event|4|4|Yes
+53|Plantations|Event|2|4|No
+54|Potosi Silver Mines|Event|3|4|Yes
+55|Jesuit Education|Event|3|5|No
+56|Papal Inquisition|Event|5|5|No
+57|Philip of Hesse's Bigamy|Event|2|5|Yes
+58|Spanish Inquisition|Event|5|5|No
+59|Lady Jane Grey|Event|3|6|Yes
+60|Maurice of Saxony|Event|4|6|No
+61|Mary Defies Council|Event|1|7|No
+62|Book of Common Prayer|Event|2|Variable|No
+63|Dissolution of the Monasteries|Event|4|Variable|Yes
+64|Pilgrimage of Grace|Event|3|Variable|Yes
+65|A Mighty Fortress|Event|4|1|No
+66|Akinji Raiders|Event|3|1|No
+67|Anabaptists|Event|3|1|No
+68|Andrea Doria|Event|5|1|No
+69|Auld Alliance|Event|3|1|No
+70|Charles Bourbon|Event|4|1|No
+71|City State Rebels|Event|4|1|No
+72|Cloth Prices Fluctuate|Event|3|1|No
+73|Diplomatic Marriage|Event|5|1|No
+74|Diplomatic Overture|Event|5|1|No
+75|Erasmus|Event|3|1|No
+76|Foreign Recruits|Event|4|1|No
+77|Fountain of Youth|Event|2|1|No
+78|Frederick the Wise|Event|3|1|Yes
+79|Fuggers|Event|3|1|No
+80|Gabelle Revolt|Event|1|1|No
+81|Indulgence Vendor|Event|3|1|No
+82|Janissaries Rebel|Event|2|1|No
+83|John Zapolya|Event|3|1|Yes
+84|Julia Gonzaga|Event|1|1|Yes
+85|Katherina Bora|Event|3|1|Yes
+86|Knights of St. John|Event|2|1|No
+87|Mercenaries Demand Pay|Event|2|1|No
+88|Peasants' War|Event|3|1|Yes
+89|Pirate Haven|Event|3|1|No
+90|Printing Press|Event|5|1|No
+91|Ransom|Event|3|1|No
+92|Revolt in Egypt|Event|3|1|No
+93|Revolt in Ireland|Event|3|1|No
+94|Revolt of the Communeros|Event|2|1|No
+95|Sack of Rome|Event|5|1|Yes*
+96|Sale of Moluccas|Event|3|1|Yes
+97|Scots Raid|Mandatory|2|3|No
+98|Search for Cibola|Event|2|1|No
+99|Sebastian Cabot|Event|1|1|Yes*
+100|Shipbuilding|Event|2|1|No
+101|Smallpox|Event|4|1|No
+102|Spring Preparations|Event|3|1|No
+103|Threat to Power|Event|3|1|No
+104|Trace Italienne|Event|3|1|No
+105|Treachery!|Event|5|1|No
+106|Unpaid Mercenaries|Event|3|1|No
+107|Unsanitary Camp|Event|2|1|No
+108|Venetian Alliance|Event|4|1|No
+109|Venetian Informant|Event|1|1|No
+110|War in Persia|Event|4|1|No
+111|Colonial Governor/Native Uprising|Event|2|1|No
+112|Thomas More|Event|3|1|Yes*
+113|Imperial Coronation|Mandatory|2|3|Yes*
+114|La Forêt's Embassy in Istanbul|Mandatory|2|3|Yes*
+115|Thomas Cromwell|Response|3|4|Yes*
+116|Rough Wooing|Event|3|5|No
+201|Andrea Doria|Diplomacy||1|
+202|French Constable Invades|Diplomacy||1|
+203|Corsair Raid|Diplomacy||1|
+204|Diplomatic Marriage|Diplomacy||1|
+205|Diplomatic Pressure|Diplomacy||1|
+206|French Invasion|Diplomacy||1|
+207|Henry Petitions for Divorce|Diplomacy||1|
+208|Knights of St. John|Diplomacy||1|
+209|Plague|Diplomacy||1|
+210|Shipbuilding|Diplomacy||1|
+211|Spanish Invasion|Diplomacy||1|
+212|Venetian Alliance|Diplomacy||1|
+213|Austrian Invasion|Diplomacy||Turn after SL|
+214|Imperial Invasion|Diplomacy||Turn after SL|
+215|Machiavelli|Diplomacy||Turn after SL|
+216|Ottoman Invasion|Diplomacy||Turn after SL|
+217|Secret Protestant Circle|Diplomacy||Turn after SL|
+218|Siege of Vienna|Diplomacy||Turn after SL|
+219|Spanish Inquisition|Diplomacy||Turn after SL|

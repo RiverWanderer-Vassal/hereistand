@@ -1,0 +1,1077 @@
+[
+ {
+  "name": "Gibraltar",
+  "x": 1494,
+  "y": 2935,
+  "home": "Hapsburg",
+  "type": "fortress",
+  "language": "Spanish"
+ },
+ {
+  "name": "Seville",
+  "x": 1442,
+  "y": 2766,
+  "home": "Hapsburg",
+  "type": "key",
+  "language": "Spanish"
+ },
+ {
+  "name": "Granada",
+  "x": 1676,
+  "y": 2781,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Córdoba",
+  "x": 1566,
+  "y": 2654,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Cartagena",
+  "x": 1949,
+  "y": 2716,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Valencia",
+  "x": 1992,
+  "y": 2457,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Madrid",
+  "x": 1670,
+  "y": 2358,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Valladolid",
+  "x": 1514,
+  "y": 2180,
+  "home": "Hapsburg",
+  "type": "capital",
+  "language": "Spanish"
+ },
+ {
+  "name": "Corunna",
+  "x": 1136,
+  "y": 1996,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Bilbao",
+  "x": 1653,
+  "y": 1950,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Navarre",
+  "x": 1822,
+  "y": 1939,
+  "home": "Hapsburg",
+  "type": "key",
+  "language": "Spanish"
+ },
+ {
+  "name": "Zaragoza",
+  "x": 1897,
+  "y": 2150,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Barcelona",
+  "x": 2227,
+  "y": 2186,
+  "home": "Hapsburg",
+  "type": "key",
+  "language": "Spanish"
+ },
+ {
+  "name": "Palma",
+  "x": 2341,
+  "y": 2392,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Spanish"
+ },
+ {
+  "name": "Bordeaux",
+  "x": 1899,
+  "y": 1690,
+  "home": "France",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Toulouse",
+  "x": 2110,
+  "y": 1862,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Avignon",
+  "x": 2410,
+  "y": 1771,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Marseille",
+  "x": 2506,
+  "y": 1905,
+  "home": "France",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Nice",
+  "x": 2700,
+  "y": 1858,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Grenoble",
+  "x": 2556,
+  "y": 1716,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Lyon",
+  "x": 2430,
+  "y": 1567,
+  "home": "France",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Limoges",
+  "x": 2094,
+  "y": 1522,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Nantes",
+  "x": 1770,
+  "y": 1434,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Brest",
+  "x": 1528,
+  "y": 1299,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Tours",
+  "x": 1969,
+  "y": 1403,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Rouen",
+  "x": 1926,
+  "y": 1123,
+  "home": "France",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Orléans",
+  "x": 2138,
+  "y": 1345,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Paris",
+  "x": 2128,
+  "y": 1188,
+  "home": "France",
+  "type": "capital",
+  "language": "French"
+ },
+ {
+  "name": "Boulogne",
+  "x": 2075,
+  "y": 1005,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "St. Quentin",
+  "x": 2211,
+  "y": 1059,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "St. Dizier",
+  "x": 2322,
+  "y": 1170,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Dijon",
+  "x": 2321,
+  "y": 1332,
+  "home": "France",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Stirling",
+  "x": 1382,
+  "y": 204,
+  "home": "Scotland",
+  "type": "fortress",
+  "language": "English"
+ },
+ {
+  "name": "Glasgow",
+  "x": 1403,
+  "y": 362,
+  "home": "Scotland",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Edinburgh",
+  "x": 1540,
+  "y": 254,
+  "home": "Scotland",
+  "type": "key",
+  "language": "English"
+ },
+ {
+  "name": "Amsterdam",
+  "x": 2363,
+  "y": 672,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Antwerp",
+  "x": 2287,
+  "y": 795,
+  "home": "Hapsburg",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Brussels",
+  "x": 2320,
+  "y": 947,
+  "home": "Hapsburg",
+  "type": "fortress",
+  "language": "French"
+ },
+ {
+  "name": "Liege",
+  "x": 2471,
+  "y": 908,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Metz",
+  "x": 2503,
+  "y": 1118,
+  "home": "Independent",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Besançon",
+  "x": 2510,
+  "y": 1292,
+  "home": "Hapsburg",
+  "type": "fortress",
+  "language": "French"
+ },
+ {
+  "name": "Basel",
+  "x": 2675,
+  "y": 1338,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Zürich",
+  "x": 2830,
+  "y": 1342,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Geneva",
+  "x": 2593,
+  "y": 1491,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "French"
+ },
+ {
+  "name": "Turin",
+  "x": 2702,
+  "y": 1655,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Genoa",
+  "x": 2844,
+  "y": 1750,
+  "home": "Genoa",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Bastia",
+  "x": 2903,
+  "y": 1951,
+  "home": "Genoa",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Milan",
+  "x": 2864,
+  "y": 1495,
+  "home": "Independent",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Pavia",
+  "x": 2917,
+  "y": 1630,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Trent",
+  "x": 3051,
+  "y": 1436,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Modena",
+  "x": 3069,
+  "y": 1613,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Trieste",
+  "x": 3337,
+  "y": 1514,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Venice",
+  "x": 3205,
+  "y": 1524,
+  "home": "Venice",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Innsbruck",
+  "x": 3135,
+  "y": 1295,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Florence",
+  "x": 3094,
+  "y": 1769,
+  "home": "Independent",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Siena",
+  "x": 3106,
+  "y": 1932,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Ravenna",
+  "x": 3247,
+  "y": 1720,
+  "home": "Papacy",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Ancona",
+  "x": 3357,
+  "y": 1878,
+  "home": "Papacy",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Rome",
+  "x": 3241,
+  "y": 2045,
+  "home": "Papacy",
+  "type": "capital",
+  "language": "Italian"
+ },
+ {
+  "name": "Cerignola",
+  "x": 3544,
+  "y": 2042,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Taranto",
+  "x": 3716,
+  "y": 2205,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Naples",
+  "x": 3475,
+  "y": 2213,
+  "home": "Hapsburg",
+  "type": "key",
+  "language": "Italian"
+ },
+ {
+  "name": "Palermo",
+  "x": 3378,
+  "y": 2546,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Messina",
+  "x": 3594,
+  "y": 2553,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "Italian"
+ },
+ {
+  "name": "Malta",
+  "x": 3498,
+  "y": 2839,
+  "home": "Hapsburg",
+  "type": "fortress",
+  "language": null
+ },
+ {
+  "name": "Candia",
+  "x": 4603,
+  "y": 2791,
+  "home": "Venice",
+  "type": "fortress",
+  "language": null
+ },
+ {
+  "name": "Rhodes",
+  "x": 4851,
+  "y": 2646,
+  "home": "Independent",
+  "type": "fortress",
+  "language": null
+ },
+ {
+  "name": "Corfu",
+  "x": 3987,
+  "y": 2333,
+  "home": "Venice",
+  "type": "fortress",
+  "language": null
+ },
+ {
+  "name": "Ragusa",
+  "x": 3779,
+  "y": 1874,
+  "home": "Independent",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Zara",
+  "x": 3492,
+  "y": 1696,
+  "home": "Venice",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Agram",
+  "x": 3578,
+  "y": 1496,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Graz",
+  "x": 3491,
+  "y": 1331,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Mohacs",
+  "x": 3829,
+  "y": 1477,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Belgrade",
+  "x": 4010,
+  "y": 1574,
+  "home": "Hungary",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Szegedin",
+  "x": 3964,
+  "y": 1393,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Buda",
+  "x": 3865,
+  "y": 1232,
+  "home": "Hungary",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Pressburg",
+  "x": 3731,
+  "y": 1207,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Brunn",
+  "x": 3645,
+  "y": 966,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Breslau",
+  "x": 3585,
+  "y": 765,
+  "home": "Hungary",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Prague",
+  "x": 3346,
+  "y": 912,
+  "home": "Hungary",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Vienna",
+  "x": 3594,
+  "y": 1144,
+  "home": "Hapsburg",
+  "type": "capital",
+  "language": "German"
+ },
+ {
+  "name": "Linz",
+  "x": 3406,
+  "y": 1172,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Berwick",
+  "x": 1692,
+  "y": 308,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Carlisle",
+  "x": 1569,
+  "y": 404,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "York",
+  "x": 1715,
+  "y": 499,
+  "home": "England",
+  "type": "key",
+  "language": "English"
+ },
+ {
+  "name": "Shrewsbury",
+  "x": 1657,
+  "y": 646,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Wales",
+  "x": 1518,
+  "y": 758,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Lincoln",
+  "x": 1828,
+  "y": 658,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Norwich",
+  "x": 2016,
+  "y": 663,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Bristol",
+  "x": 1674,
+  "y": 812,
+  "home": "England",
+  "type": "key",
+  "language": "English"
+ },
+ {
+  "name": "Plymouth",
+  "x": 1517,
+  "y": 1023,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "Portsmouth",
+  "x": 1784,
+  "y": 945,
+  "home": "England",
+  "type": "unfortified",
+  "language": "English"
+ },
+ {
+  "name": "London",
+  "x": 1904,
+  "y": 830,
+  "home": "England",
+  "type": "capital",
+  "language": "English"
+ },
+ {
+  "name": "Calais",
+  "x": 2142,
+  "y": 869,
+  "home": "England",
+  "type": "key",
+  "language": "French"
+ },
+ {
+  "name": "Bucharest",
+  "x": 4576,
+  "y": 1552,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Varna",
+  "x": 4772,
+  "y": 1747,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Nicopolis",
+  "x": 4454,
+  "y": 1694,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Nezh",
+  "x": 4188,
+  "y": 1776,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Sofia",
+  "x": 4392,
+  "y": 1890,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Edirne",
+  "x": 4651,
+  "y": 1964,
+  "home": "Ottoman",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Istanbul",
+  "x": 4892,
+  "y": 2014,
+  "home": "Ottoman",
+  "type": "capital",
+  "language": null
+ },
+ {
+  "name": "Scutari",
+  "x": 3937,
+  "y": 1984,
+  "home": "Ottoman",
+  "type": "fortress",
+  "language": null
+ },
+ {
+  "name": "Durazzo",
+  "x": 3963,
+  "y": 2164,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Salonika",
+  "x": 4283,
+  "y": 2134,
+  "home": "Ottoman",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Larissa",
+  "x": 4249,
+  "y": 2307,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Lepanto",
+  "x": 4177,
+  "y": 2446,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Athens",
+  "x": 4404,
+  "y": 2470,
+  "home": "Ottoman",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Coron",
+  "x": 4264,
+  "y": 2634,
+  "home": "Ottoman",
+  "type": "unfortified",
+  "language": null
+ },
+ {
+  "name": "Stettin",
+  "x": 3332,
+  "y": 436,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Lübeck",
+  "x": 3103,
+  "y": 382,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Hamburg",
+  "x": 2877,
+  "y": 471,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Bremen",
+  "x": 2714,
+  "y": 547,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Münster",
+  "x": 2620,
+  "y": 662,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Brunswick",
+  "x": 2842,
+  "y": 692,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Magdeburg",
+  "x": 3052,
+  "y": 660,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Brandenburg",
+  "x": 3196,
+  "y": 590,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Wittenberg",
+  "x": 3247,
+  "y": 731,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Leipzig",
+  "x": 3101,
+  "y": 813,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Erfurt",
+  "x": 2942,
+  "y": 875,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Kassel",
+  "x": 2785,
+  "y": 839,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Cologne",
+  "x": 2617,
+  "y": 848,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Trier",
+  "x": 2636,
+  "y": 1018,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Mainz",
+  "x": 2783,
+  "y": 992,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Nuremberg",
+  "x": 2954,
+  "y": 1049,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Regensburg",
+  "x": 3152,
+  "y": 1079,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Salzburg",
+  "x": 3267,
+  "y": 1233,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Augsburg",
+  "x": 2981,
+  "y": 1203,
+  "home": "Protestant",
+  "type": "electorate",
+  "language": "German"
+ },
+ {
+  "name": "Worms",
+  "x": 2823,
+  "y": 1133,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Strasburg",
+  "x": 2698,
+  "y": 1194,
+  "home": "Protestant",
+  "type": "unfortified",
+  "language": "German"
+ },
+ {
+  "name": "Oran",
+  "x": 2041,
+  "y": 2944,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "note": "green lower half: may become an Ottoman pirate haven (21.1)",
+  "language": null
+ },
+ {
+  "name": "Algiers",
+  "x": 2394,
+  "y": 2779,
+  "home": "Independent",
+  "type": "key",
+  "note": "green lower half: may become an Ottoman pirate haven (21.1)",
+  "language": null
+ },
+ {
+  "name": "Tunis",
+  "x": 3064,
+  "y": 2720,
+  "home": "Independent",
+  "type": "key",
+  "language": null
+ },
+ {
+  "name": "Tripoli",
+  "x": 3435,
+  "y": 3153,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "note": "green lower half: may become an Ottoman pirate haven (21.1)",
+  "language": null
+ },
+ {
+  "name": "Cagliari",
+  "x": 2947,
+  "y": 2440,
+  "home": "Hapsburg",
+  "type": "unfortified",
+  "language": null
+ }
+]

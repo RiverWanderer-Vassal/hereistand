@@ -1,0 +1,211 @@
+{
+ "_source": "Debate values, language zones (counter colour) and bonuses as printed on the debater counters (18.2, PAC-3); read from the counter art in assets/. Turn of entry ('turn') as printed on the counter backs (T:n, 8.2); 'after_cranmer': printed T:4?, they wait for the reformer Cranmer (8.2).",
+ "debaters": [
+  {
+   "name": "Aleander",
+   "zone": "Papacy",
+   "value": 2,
+   "bonus": "If concludes debate, winner flips an extra space",
+   "turn": 1
+  },
+  {
+   "name": "Cajetan",
+   "zone": "Papacy",
+   "value": 1,
+   "bonus": "Target 3 spaces with burn books",
+   "turn": 1
+  },
+  {
+   "name": "Campeggio",
+   "zone": "Papacy",
+   "value": 2,
+   "bonus": "Roll die after debate loss; if 5 or 6 result is ignored",
+   "turn": 1
+  },
+  {
+   "name": "Canisius",
+   "zone": "Papacy",
+   "value": 3,
+   "bonus": "+1 die for Cntr Ref within 2 spaces of Regensburg",
+   "turn": 6
+  },
+  {
+   "name": "Caraffa",
+   "zone": "Papacy",
+   "value": 2,
+   "bonus": "Target 3 spaces in any zone with burn books",
+   "turn": 5
+  },
+  {
+   "name": "Contarini",
+   "zone": "Papacy",
+   "value": 2,
+   "bonus": "+1 die for Cntr Ref within 2 spaces of Charles V",
+   "turn": 2
+  },
+  {
+   "name": "Eck",
+   "zone": "Papacy",
+   "value": 3,
+   "bonus": "+1 die in debate attacks",
+   "turn": 1
+  },
+  {
+   "name": "Faber",
+   "zone": "Papacy",
+   "value": 3,
+   "bonus": "+2 dice for Cntr Ref against an electorate",
+   "turn": 6
+  },
+  {
+   "name": "Gardiner",
+   "zone": "Papacy",
+   "value": 3,
+   "bonus": "+1 die in debate in English zone if attacker",
+   "turn": 7
+  },
+  {
+   "name": "Loyola",
+   "zone": "Papacy",
+   "value": 4,
+   "bonus": "Found Jesuit University for only 2 CP",
+   "turn": 6
+  },
+  {
+   "name": "Pole",
+   "zone": "Papacy",
+   "value": 3,
+   "bonus": "+1 die for Papacy if present at Council of Trent",
+   "turn": 5
+  },
+  {
+   "name": "Tetzel",
+   "zone": "Papacy",
+   "value": 1,
+   "bonus": "1CP to St. Peter's with burn books",
+   "turn": 1
+  },
+  {
+   "name": "Bucer",
+   "zone": "German",
+   "value": 2,
+   "bonus": "+1 die for Ref within 2 spaces of Strasburg",
+   "turn": 1
+  },
+  {
+   "name": "Bullinger",
+   "zone": "German",
+   "value": 2,
+   "bonus": "Insert in 2nd round of debate in any zone",
+   "turn": 3
+  },
+  {
+   "name": "Carlstadt",
+   "zone": "German",
+   "value": 1,
+   "bonus": "Target 3 German spaces w/ treatise; unrest if fails",
+   "turn": 1
+  },
+  {
+   "name": "Luther",
+   "zone": "German",
+   "value": 4,
+   "bonus": "Bonus CP for translation in German zone",
+   "turn": 1
+  },
+  {
+   "name": "Melanchthon",
+   "zone": "German",
+   "value": 3,
+   "bonus": "Bonus CP for translation in German zone",
+   "turn": 1
+  },
+  {
+   "name": "Oekolampadius",
+   "zone": "German",
+   "value": 2,
+   "bonus": "+1 die for Ref within 2 spaces of Basel",
+   "turn": 2
+  },
+  {
+   "name": "Zwingli",
+   "zone": "German",
+   "value": 3,
+   "bonus": "+1 die for Ref within 2 spaces of Zurich",
+   "turn": 2
+  },
+  {
+   "name": "Calvin",
+   "zone": "French",
+   "value": 4,
+   "bonus": "Target 3 French-speaking spaces with a treatise",
+   "turn": 4
+  },
+  {
+   "name": "Cop",
+   "zone": "French",
+   "value": 2,
+   "bonus": "+1 die for Ref within 2 spaces of Paris",
+   "turn": 4
+  },
+  {
+   "name": "Farel",
+   "zone": "French",
+   "value": 2,
+   "bonus": "+1 die for Ref within 2 spaces of Geneva",
+   "turn": 4
+  },
+  {
+   "name": "Olivetan",
+   "zone": "French",
+   "value": 1,
+   "bonus": "Bonus CP for translation in French zone",
+   "turn": 4
+  },
+  {
+   "name": "Coverdale",
+   "zone": "English",
+   "value": 2,
+   "bonus": "Bonus CP for translation in English zone",
+   "turn": 4,
+   "after_cranmer": true
+  },
+  {
+   "name": "Cranmer",
+   "zone": "English",
+   "value": 3,
+   "bonus": "+1 die for Ref within 2 spaces of London",
+   "turn": 4,
+   "after_cranmer": true
+  },
+  {
+   "name": "Knox",
+   "zone": "English",
+   "value": 3,
+   "bonus": "+1 die for Ref in England or Scotland",
+   "turn": 6
+  },
+  {
+   "name": "Latimer",
+   "zone": "English",
+   "value": 1,
+   "bonus": "+1 die for Ref attempts in England",
+   "turn": 4,
+   "after_cranmer": true
+  },
+  {
+   "name": "Tyndale",
+   "zone": "English",
+   "value": 2,
+   "bonus": "Bonus CP for translation in English zone",
+   "turn": 2
+  },
+  {
+   "name": "Wishart",
+   "zone": "English",
+   "value": 1,
+   "bonus": "+1 die for Ref attempts in Scotland",
+   "turn": 6
+  }
+ ]
+}

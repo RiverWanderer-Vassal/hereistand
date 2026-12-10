@@ -1,0 +1,255 @@
+package hereistand;
+
+import VASSAL.build.GameModule;
+
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Frame;
+import java.awt.Point;
+import java.awt.Window;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * "Your choice": a small window that opens by itself when the rules wait on this player for a step that isn't an
+ * ordinary card play (an event's step, a retreat, a Combat card window, a response, a Diplomacy turn, Reformation
+ * attempts, Spring Deployment, the start of the player's own impulse). It lists the same choices as the turn menu (Guide.options, the one legality test), so
+ * nobody has to hunt for them (Mark, 2026-12-10: "not obvious how"). "Later" hides it until the step changes.
+ */
+final class Prompt {
+  private Prompt() { }
+
+  private static JDialog dialog;
+  private static String shown = "";      // the step the window was built for
+  private static String dismissed = "";  // the step the player put off with "Later"
+  private static String drill = "";
+  /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
+   *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
+  private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
+
+  /** What the rules are waiting on, as one string: when it changes the window is rebuilt. */
+  private static String step(String me) {
+    return String.join("#", me, Engine.phase(), Engine.prop("Impulse"), Engine.prop("EventStep"), Engine.prop("Land"),
+                       Engine.prop("Window"), Engine.prop("Respond"), Engine.prop("Attempts"), Engine.prop("DSeg"),
+                       Engine.prop("DTurn"), Engine.prop("Sue"), Engine.prop("Intervene"), Engine.prop("Deployed"),
+                       Engine.prop("DealDraft"), Engine.prop("Deals"), Engine.prop("CP"), Engine.prop("Played"));
+  }
+
+  /** Is the game waiting on the player at this computer for something other than an ordinary card play? */
+  private static boolean waiting(String me) {
+    if (!Engine.prop("EventStep").isEmpty() || !Engine.prop("Land").isEmpty() || !Engine.prop("Window").isEmpty()
+        || !Engine.prop("Respond").isEmpty() || Religion.pending() != null || !Engine.prop("Sue").isEmpty()
+        || !Engine.prop("Intervene").isEmpty()) return true;
+    if (!Engine.prop("DSeg").isEmpty() && me.equals(Engine.prop("DTurn"))) return true;
+    // the start of this player's impulse: which card to play, for CP or as an event, or pass (11)
+    if ("Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse"))) return true;   // and the CP to spend (spending())
+    return "Spring Deployment".equals(Engine.phase()) && me.equals(Spring.next());
+  }
+
+  /** The power this player acts for now: one of the side's powers that the game waits on, else its first (a side
+   *  holding two powers, Scenario Book, Games with 3 to 5 players). */
+  static String current() {
+    final List<String> mine = Engine.myPowers();
+    for (String p : mine) if (!Bot.plays(p) && ownStep(p)) return p;
+    for (String p : mine) if (!Bot.plays(p) && waiting(p)) return p;
+    return mine.isEmpty() ? "" : mine.get(0);
+  }
+
+  /** Is the step now this power's own (its impulse, its Diplomacy segment, its deployment, its response)? */
+  private static boolean ownStep(String p) {
+    if (p.equals(Engine.prop("Impulse")) && "Action".equals(Engine.phase())) return true;
+    if (p.equals(Engine.prop("DTurn"))) return true;
+    if ("Spring Deployment".equals(Engine.phase()) && p.equals(Spring.next())) return true;
+    final String[] rw = Response.window();
+    return rw != null && p.equals(Response.responder(rw));
+  }
+
+  /** Called twice a second by the turn guide. */
+  static void refresh() {
+    final GameModule gm = GameModule.getGameModule();
+    if (java.awt.GraphicsEnvironment.isHeadless()) return;
+    if (gm == null || !gm.getGameState().isGameStarted() || !Engine.enforced()) { hide(); return; }
+    final String me = current();
+    if (me.isEmpty() || !Engine.players().contains(me) || Bot.plays(me)) { hide(); return; }
+    // the player asked not to be asked again this impulse or turn: answer "let it go on" for them (6.1)
+    final String[] rw = Response.window();
+    if (rw != null && me.equals(Response.responder(rw)) && quiet(rw) && (autoPass.equals(impulseKey()) || autoPass.equals(turnKey()))) {
+      javax.swing.SwingUtilities.invokeLater(() -> { if (Response.window() != null && me.equals(Response.responder(Response.window()))) Guide.run("respond", "pass"); });
+      return;
+    }
+    final String now = step(me);
+    // "Later" while spending CP holds for the rest of the impulse; otherwise until the step changes
+    final String later = spending(me) ? "spend#" + Engine.prop("Turn") + "#" + Engine.prop("Impulse") + "#" + Engine.prop("Played") : now;
+    if (now.equals(shown) || later.equals(dismissed)) return;
+    shown = now;
+    if (!waiting(me)) { hide(); return; }
+    List<String[]> opts = Guide.personOptions();
+    String hint = "";
+    if (spending(me)) {
+      // spending CP: the steps that name a space are on the map (click a stack to move it; right-click a space or a
+      // piece for its steps); the window keeps the rest (religious and New World actions, naval moves, ending the impulse)
+      final java.util.List<String[]> rest = new java.util.ArrayList<>();
+      for (String[] o : opts) if (!namesSpace(o)) rest.add(o);
+      opts = rest;
+      hint = me + " has " + Actions.cp() + " CP to spend. On the map: click a stack to move it; right-click a space or a piece for what you may do there.";
+    }
+    else if ("Spring Deployment".equals(Engine.phase()) && me.equals(Spring.next())) {
+      hint = "To choose which units and leaders deploy, click the stack in your capital on the map; or pick a whole formation here (10).";
+    }
+    if (hint.isEmpty() && opts.stream().filter(Prompt::namesSpace).count() > 12) {
+      hint = "A long list: you can also right-click the space on the map to choose it there.";
+    }
+    if (opts.isEmpty() && hint.isEmpty()) { hide(); return; }
+    show(opts, later, hint);
+  }
+
+  private static void hide() {
+    shown = "";
+    drill = "";
+    if (dialog != null) dialog.setVisible(false);
+  }
+
+  /** This player's impulse, a card played and CP left, nothing else pending. */
+  private static boolean spending(String me) {
+    return "Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && !Actions.played().isEmpty() && Actions.cp() > 0
+        && Engine.prop("EventStep").isEmpty() && Engine.prop("Land").isEmpty() && Engine.prop("Window").isEmpty()
+        && Engine.prop("Respond").isEmpty() && Religion.pending() == null;
+  }
+
+  private static boolean namesSpace(String[] o) {
+    for (int i = 3; i < o.length; i++) if (Data.SPACES.containsKey(o[i])) return true;
+    return false;
+  }
+
+  private static void show(List<String[]> opts, String now, String hint) {
+    final Frame owner = GameModule.getGameModule().getPlayerWindow();
+    if (dialog == null) {
+      dialog = new JDialog(owner, "Here I Stand: your choice", false);
+      dialog.setFocusableWindowState(false);   // never takes the keyboard from the map or the chat
+      dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
+    }
+    final JPanel list = new JPanel();
+    list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+    list.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+    if (!hint.isEmpty()) {
+      final JLabel h = new JLabel("<html><body style='width:300px'>" + esc(hint) + "</body></html>");
+      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+      list.add(h);
+    }
+    // choices nested in submenus (deals, targets) open in this window one level at a time, so it never shows a wall
+    // of buttons: a "Deal with France ..." button lists that deal's choices, and "Back" returns
+    if (!drill.isEmpty() && opts.stream().noneMatch(o -> o[0].equals(drill) || o[0].startsWith(drill + " > "))) drill = "";
+    final String at = drill;
+    if (!at.isEmpty()) {
+      final JButton back = new JButton("< Back");
+      back.setAlignmentX(0f);
+      back.addActionListener(ev -> { final int k = at.lastIndexOf(" > "); drill = k < 0 || at.indexOf(" > ") == k ? "" : at.substring(0, k); shown = ""; refresh(); });
+      list.add(back);
+    }
+    final Map<String, java.util.List<String[]>> byGroup = new LinkedHashMap<>();
+    final Map<String, java.util.Set<String>> subs = new LinkedHashMap<>();
+    for (String[] o : opts) {
+      final String g = o[0];
+      if (at.isEmpty()) {
+        final String[] parts = g.split(" > ");
+        if (parts.length == 1) byGroup.computeIfAbsent(g, k -> new java.util.ArrayList<>()).add(o);
+        else {
+          byGroup.computeIfAbsent(parts[0], k -> new java.util.ArrayList<>());
+          subs.computeIfAbsent(parts[0], k -> new java.util.LinkedHashSet<>()).add(parts[0] + " > " + parts[1]);
+        }
+      }
+      else if (g.equals(at)) byGroup.computeIfAbsent(at, k -> new java.util.ArrayList<>()).add(o);
+      else if (g.startsWith(at + " > ")) {
+        byGroup.computeIfAbsent(at, k -> new java.util.ArrayList<>());
+        subs.computeIfAbsent(at, k -> new java.util.LinkedHashSet<>()).add(at + " > " + g.substring(at.length() + 3).split(" > ")[0]);
+      }
+    }
+    for (Map.Entry<String, java.util.List<String[]>> e : byGroup.entrySet()) {
+      if (!e.getKey().isEmpty() || byGroup.size() > 1) {
+        final String head = e.getKey().isEmpty() ? "Or" : e.getKey().replace(" > ", ": ");
+        final JLabel h = new JLabel("<html><body style='width:300px'><b>" + esc(head) + "</b></body></html>");
+        h.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+        list.add(h);
+      }
+      for (String[] o : e.getValue()) {
+        final JButton b = new JButton("<html><body style='width:280px'>" + esc(o[1]) + "</body></html>");
+        b.setAlignmentX(0f);
+        b.setHorizontalAlignment(JButton.LEFT);
+        final String action = o[2];
+        final String[] args = java.util.Arrays.copyOfRange(o, 3, o.length);
+        final String tip = Guide.cardTip(args);   // the card's text on hover
+        if (tip != null) b.setToolTipText(tip);
+        b.addActionListener(ev -> { drill = ""; Guide.run(action, args); shown = ""; refresh(); });
+        list.add(b);
+      }
+      for (String sub : subs.getOrDefault(e.getKey(), java.util.Set.of())) {
+        final String label = sub.substring(sub.lastIndexOf(" > ") + 3);
+        final JButton b = new JButton("<html><body style='width:280px'>" + esc(label) + " &#9656;</body></html>");
+        b.setAlignmentX(0f);
+        b.setHorizontalAlignment(JButton.LEFT);
+        b.addActionListener(ev -> { drill = sub; shown = ""; refresh(); });
+        list.add(b);
+      }
+    }
+    final String[] rwin = Response.window();
+    if (rwin != null && quiet(rwin) && GameModule.getGameModule() != null && Engine.myPowers().contains(Response.responder(rwin))) {
+      final JLabel h = new JLabel("<html><body style='width:300px'><b>Don't ask me again</b></body></html>");
+      h.setBorder(BorderFactory.createEmptyBorder(6, 0, 2, 0));
+      list.add(h);
+      for (String[] q : new String[][] {{"Let every move go on for the rest of this impulse", "i"}, {"Let every move go on until the end of this turn", "t"}}) {
+        final JButton b = new JButton("<html><body style='width:280px'>" + q[0] + "</body></html>");
+        b.setAlignmentX(0f);
+        b.setHorizontalAlignment(JButton.LEFT);
+        b.addActionListener(ev -> { autoPass = "i".equals(q[1]) ? impulseKey() : turnKey(); drill = ""; Guide.run("respond", "pass"); shown = ""; refresh(); });
+        list.add(b);
+      }
+    }
+    final JButton later = new JButton("Later");
+    later.setToolTipText("Hide this until the next step; the same choices are in the Turn menu and on the pieces.");
+    later.addActionListener(ev -> { dismissed = now; dialog.setVisible(false); });
+    final JPanel bottom = new JPanel(new BorderLayout());
+    bottom.add(later, BorderLayout.EAST);
+    final JScrollPane scroll = new JScrollPane(list);
+    scroll.setBorder(null);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);   // the text wraps; never scroll sideways
+    scroll.getVerticalScrollBar().setUnitIncrement(16);
+    dialog.getContentPane().removeAll();
+    dialog.getContentPane().add(scroll, BorderLayout.CENTER);
+    dialog.getContentPane().add(bottom, BorderLayout.SOUTH);
+    dialog.pack();
+    final Dimension d = dialog.getSize();
+    dialog.setSize(new Dimension(Math.min(Math.max(d.width + 20, 360), 440), Math.min(d.height, 460)));
+    if (!dialog.isVisible() && owner != null && owner.isShowing()) {
+      final Point p = owner.getLocationOnScreen();
+      dialog.setLocation(p.x + owner.getWidth() - dialog.getWidth() - 40, p.y + 90);   // the top right of the map
+    }
+    dialog.setVisible(true);
+  }
+
+  /** Response windows on moves, transports, assaults and naval moves (Foul Weather, Gout): the ones that come often. */
+  private static boolean quiet(String[] w) { return java.util.Set.of("move", "transport", "assault", "naval").contains(w[0]); }
+
+  private static String impulseKey() { return "i#" + Engine.prop("Turn") + "#" + Engine.prop("Impulse") + "#" + Engine.prop("Played"); }
+
+  private static String turnKey() { return "t#" + Engine.prop("Turn"); }
+
+  private static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
+
+  static void dispose() {
+    if (dialog != null) { dialog.dispose(); dialog = null; }
+    shown = "";
+    drill = "";
+    dismissed = "";
+  }
+
+  @SuppressWarnings("unused")
+  private static Window window() { return dialog; }
+}

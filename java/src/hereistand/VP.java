@@ -1,0 +1,174 @@
+package hereistand;
+
+import VASSAL.command.Command;
+import VASSAL.command.NullCommand;
+import VASSAL.counters.GamePiece;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Victory points (23.2) and the victories decided in the Victory Determination Phase (23.3), with the Two-Player
+ * Variant's Domination Victory (Scenario Book, Two-Player 19). Totals are computed for the Papacy and the Protestant,
+ * the two powers that score in the Two-Player game; the other powers' totals are their base VP only for now.
+ * Global property VPHistory keeps each turn's totals for breaking ties: "turn:power=vp,power=vp;...".
+ */
+final class VP {
+  private VP() { }
+
+  /** The Protestant Spaces Track, as printed on the Religious Struggle card: the Papal (purple) and Protestant (brown)
+   *  special VP for 0 to 49 Protestant spaces; 50 is a Religious Victory (23.1). */
+  static final int[] PAPAL = new int[50], PROTESTANT = new int[50];
+  static {
+    final int[][] bands = {{0, 15}, {4, 14}, {7, 13}, {10, 12}, {14, 11}, {17, 10}, {20, 9}, {24, 8}, {27, 7}, {30, 6},
+                           {34, 5}, {37, 4}, {40, 3}, {44, 2}, {47, 1}};
+    for (int i = 0; i < bands.length; i++) {
+      final int end = i + 1 < bands.length ? bands[i + 1][0] : 50;
+      for (int n = bands[i][0]; n < end; n++) { PAPAL[n] = bands[i][1]; PROTESTANT[n] = 15 - bands[i][1]; }
+    }
+  }
+
+  static int protestantSpaces(boolean countUnrest) {
+    int n = 0;
+    for (Data.Space s : Data.SPACES.values()) if (Religion.protestant(s) && (countUnrest || !Religion.unrest(s))) n++;
+    return n;
+  }
+
+  static int special(String power) {
+    final int ps = Math.min(49, protestantSpaces(true));
+    switch (power) {
+      case "Papacy": return PAPAL[ps] + Engine.intProp("StPetersVP", 0);
+      case "Protestant": return PROTESTANT[ps];
+      case "Ottoman": return Engine.intProp("PiracyVP", 0);                         // piracy (16.4, 23.2)
+      case "Hapsburg": {                                                             // electorates, after the League (23.2)
+        if (!"true".equals(Engine.prop("Schmalkaldic"))) return 0;
+        int n = 0;
+        for (String e : Data.ELECTORATES) { final Data.Space s = Data.SPACES.get(e); if ("Hapsburg".equals(Engine.control(s)) && !Religion.unrest(s)) n++; }
+        return n;
+      }
+      case "England": {                                                              // male heir, English Protestant spaces (23.2)
+        if (Engine.twoPlayer()) return 0;
+        int en = 0;
+        for (Data.Space s : Data.SPACES.values()) if ("England".equals(s.home) && Religion.protestant(s)) en++;
+        return Henry.heirVP() + en / 2;
+      }
+      case "France": return Engine.intProp("ChateauxVP", 0);                         // chateaux (23.2)
+      default: return 0;
+    }
+  }
+
+  /** Bonus VP (23.2): debaters burned or disgraced, the Full Bible, events, and War Winner markers in the power's Bonus VP box. */
+  static int bonus(String power) {
+    int n = 0;
+    if ("Papacy".equals(power)) n += Engine.intProp("DebateVP Papacy", 0);
+    if ("Protestant".equals(power)) n += Engine.intProp("DebateVP Protestant", 0) + Engine.intProp("BibleVP", 0);
+    n += Engine.intProp("EventVP " + power, 0);   // Copernicus (47), Michael Servetus (51)
+    n -= Phony.vp(power);
+    n += NewWorld.vp(power);   // discoveries and conquests (20.2, 20.3)   // Phony War markers (9.6 step 6)
+    final java.awt.Rectangle box = Peace.zone("Power Cards", (Diplo.adj(power).equals("Papal") ? "Papacy" : Diplo.adj(power)) + " Bonus VP");
+    if (box != null) {
+      for (GamePiece g : Engine.pieces(Engine.map("Power Cards"))) {
+        if (!box.contains(g.getPosition())) continue;
+        if ("War Winner 1 VP".equals(Engine.name(g))) n += 1;
+        if ("War Winner 2 VP".equals(Engine.name(g))) n += 2;
+      }
+    }
+    return n;
+  }
+
+  static int total(String power) { return Engine.baseVP(power) + special(power) + bonus(power); }
+
+  static String line(String power) {
+    return power + " " + total(power) + " (base " + Engine.baseVP(power) + ", special " + special(power) + ", bonus " + bonus(power) + ")";
+  }
+
+  /** The Victory Determination Phase (23.3; Two-Player 19). Returns the winner, or "" if the game goes on. */
+  static String decide(StringBuilder why) {
+    final List<String> ps = Engine.players();
+    final int turn = Engine.turn();
+    String best = "";
+    int top = -1;
+    boolean tie = false;
+    for (String pw : ps) {
+      final int v = total(pw);
+      if (v > top) { top = v; best = pw; tie = false; }
+      else if (v == top) tie = true;
+    }
+    final int standard = "Tournament".equals(Engine.prop("ScenarioKey")) ? 23 : 25;   // Tournament scenario, special rule 3
+    if (top >= standard) {
+      final String w = tie ? tieBreak(ps, top) : best;
+      why.append("Standard Victory: ").append(w.isEmpty() ? "a tie that earlier turns do not break" : w + " wins with " + top + " VP").append(" (23.3).");
+      return w.isEmpty() ? "tie" : w;
+    }
+    if (turn >= 4) {
+      final int margin = Engine.twoPlayer() ? 8 : 5;
+      for (String pw : ps) {
+        boolean dom = true;
+        for (String o : ps) if (!o.equals(pw) && total(pw) - total(o) < margin) dom = false;
+        if (dom) {
+          why.append("Domination Victory: ").append(pw).append(" leads every other power by ").append(margin).append(" VP or more (")
+             .append(Engine.twoPlayer() ? "Two-Player 19" : "23.3").append(").");
+          return pw;
+        }
+      }
+    }
+    if (turn >= Engine.intProp("LastTurn", 9)) {
+      final String w = tie ? tieBreak(ps, top) : best;
+      why.append("Time Limit Victory: ").append(w.isEmpty() ? "a tie that earlier turns do not break" : w + " wins with " + top + " VP").append(" (23.3).");
+      return w.isEmpty() ? "tie" : w;
+    }
+    return "";
+  }
+
+  /** 23.3: the tied power with the highest total in the previous turn, going back a turn at a time. */
+  static String tieBreak(List<String> ps, int top) {
+    final List<String> tied = new ArrayList<>();
+    for (String pw : ps) if (total(pw) == top) tied.add(pw);
+    final String[] turns = Engine.prop("VPHistory").isEmpty() ? new String[0] : Engine.prop("VPHistory").split(";");
+    for (int i = turns.length - 1; i >= 0; i--) {
+      final java.util.Map<String, Integer> m = new java.util.HashMap<>();
+      for (String kv : turns[i].substring(turns[i].indexOf(':') + 1).split(",")) {
+        final String[] f = kv.split("=");
+        if (f.length == 2) m.put(f[0], Integer.parseInt(f[1]));
+      }
+      int hi = -1;
+      String w = "";
+      boolean t = false;
+      for (String pw : tied) {
+        final int v = m.getOrDefault(pw, -1);
+        if (v > hi) { hi = v; w = pw; t = false; }
+        else if (v == hi) t = true;
+      }
+      if (!t && !w.isEmpty()) return w;
+    }
+    return "";
+  }
+
+  static Command record() {
+    final List<String> kv = new ArrayList<>();
+    for (String pw : Engine.players()) kv.add(pw + "=" + total(pw));
+    final String h = Engine.prop("VPHistory");
+    return Engine.set("VPHistory", (h.isEmpty() ? "" : h + ";") + Engine.turn() + ":" + String.join(",", kv));
+  }
+
+  /** 23.1 Military Victory: a power (not the Protestant) whose Auto Win box is open in the Action Phase, the keys
+   *  it needs free of unrest (Engine.covered counts a key in unrest as covering a box). Six-power game only. */
+  static Command militaryVictory() {
+    if ("Over".equals(Engine.phase()) || Engine.twoPlayer()) return new NullCommand();
+    for (String pw : Engine.players()) {
+      if ("Protestant".equals(pw) || !Data.BOXES.containsKey(pw)) continue;
+      if (Engine.covered(pw) > 0) continue;
+      return Engine.set("Phase", "Over").append(Setup.say("Military Victory: " + Data.the(pw) + " controls enough keys to open the Auto Win box"
+                                                          + " on its power card. The " + pw + " wins (23.1)."));
+    }
+    return new NullCommand();
+  }
+
+  /** 23.1 Religious Victory: 50 Protestant spaces, none in unrest; checked after every action. */
+  static Command religiousVictory() {
+    if ("Over".equals(Engine.phase()) || !Engine.players().contains("Protestant")) return new NullCommand();
+    if (protestantSpaces(false) < 50) return new NullCommand();
+    return Engine.set("Phase", "Over").append(Setup.say("Religious Victory: 50 spaces under Protestant religious influence, none in unrest."
+                                                        + " The Protestant wins (23.1)."));
+  }
+}

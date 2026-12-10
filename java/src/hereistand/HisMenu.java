@@ -1,0 +1,209 @@
+package hereistand;
+
+import VASSAL.build.GameModule;
+
+import VASSAL.build.module.map.MenuDisplayer;
+import VASSAL.counters.GamePiece;
+import VASSAL.counters.KeyBuffer;
+import VASSAL.counters.Stack;
+import VASSAL.tools.swing.SwingUtils;
+
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
+import java.awt.Point;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The right-click menu of every map (in place of Vassal's MenuDisplayer): the legal steps for the piece clicked come
+ * first, then the piece's own commands. A card offers its plays (for CP, as an event, as a response or combat card,
+ * at the Diet of Worms, in the Diplomacy Phase); a unit or leader offers its moves and the actions in its space. The
+ * steps are the turn guide's own choices (Guide.options), so the same legality test serves the guide, the bots, drags
+ * and these menus (Mark, 2026-12-09: "It has to be easier to take actions in the legal order").
+ */
+public class HisMenu extends MenuDisplayer {
+
+  private Point pressedAt;
+
+  @Override
+  public void mousePressed(MouseEvent e) {
+    pressedAt = e.getPoint();
+    super.mousePressed(e);
+  }
+
+  /** A plain left click on a space with a stack the active power may move (Mark's test report, 2026-12-10: "Too hard
+   *  to select and move a stack"): its other steps first if it has any, else the checklist of units to move straight
+   *  away; then the lit destinations (MoveTool). A drag is not a click: the mover handles it. */
+  @Override
+  public void mouseReleased(MouseEvent e) {
+    super.mouseReleased(e);
+    if (e.isConsumed() || !javax.swing.SwingUtilities.isLeftMouseButton(e) || e.isShiftDown() || e.isControlDown() || e.isMetaDown()) return;
+    if (pressedAt == null || pressedAt.distance(e.getPoint()) > 4 || !Religion.EUROPE.equals(map.getMapName()) || MoveTool.armed()) return;
+    GamePiece p = map.findPiece(e.getPoint(), targetSelector);
+    if (p instanceof Stack) p = ((Stack) p).topPiece();
+    if (p == null || !(Land.isUnit(p) || Land.isLeader(p))) return;
+    final Data.Space here = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
+    final String mover = MoveTool.mover(here);
+    if (mover == null) return;
+    final List<String[]> acts = new ArrayList<>(of(p));
+    acts.removeIf(o -> "deploy".equals(o[2]));   // spring deployment: the checklist is the way to choose (10)
+    if (acts.isEmpty()) { javax.swing.SwingUtilities.invokeLater(() -> MoveTool.choose(here, mover)); return; }
+    final JPopupMenu pop = new JPopupMenu();
+    final JMenuItem mv = new JMenuItem(moveLabel(here));
+    mv.addActionListener(a -> MoveTool.choose(here, mover));
+    pop.add(mv);
+    pop.addSeparator();
+    for (JMenuItem it : items(acts)) pop.add(it);
+    final Point sp = map.mapToComponent(e.getPoint());
+    pop.show(map.getView(), sp.x, sp.y);
+  }
+
+  private static String moveLabel(Data.Space here) {
+    return ("Spring Deployment".equals(Engine.prop("Phase")) ? "Spring deployment from " : "Move from ") + here.name + "...";
+  }
+
+  @Override
+  protected void maybePopup(MouseEvent e, boolean once) {
+    if (!SwingUtils.isContextMouseButtonDown(e) && !e.isPopupTrigger()) { super.maybePopup(e, once); return; }
+    GamePiece p = map.findPiece(e.getPoint(), targetSelector);
+    if (p instanceof Stack) p = ((Stack) p).topPiece();
+    if (p != null && Pool.inPool(p) && !Pool.otherSide(p).isEmpty()) {   // a force pool counter: turn it over (5.2)
+      e.consume();
+      if (e.getID() != MouseEvent.MOUSE_PRESSED) return;
+      final GamePiece piece = p;
+      final JPopupMenu pop = new JPopupMenu();
+      final JMenuItem it = new JMenuItem("Turn over to " + Pool.otherSide(p));
+      it.addActionListener(a -> GameModule.getGameModule().sendAndLog(Pool.flip(piece)));
+      pop.add(it);
+      final Point s = map.mapToComponent(e.getPoint());
+      pop.show(map.getView(), s.x, s.y);
+      return;
+    }
+    if (p == null && Religion.EUROPE.equals(map.getMapName())) {   // a space with no piece: the steps that name it
+      final Data.Space at = HisMover.spaceAt(e.getPoint(), 45);
+      final List<String[]> here = at == null ? new ArrayList<>() : ofSpace(at);
+      if (!here.isEmpty()) {
+        e.consume();
+        if (e.getID() != MouseEvent.MOUSE_PRESSED) return;
+        final JPopupMenu pop = new JPopupMenu(at.name);
+        final JMenuItem title = new JMenuItem(at.name);
+        title.setEnabled(false);
+        pop.add(title);
+        pop.addSeparator();
+        for (JMenuItem it : items(here)) pop.add(it);
+        final Point sp = map.mapToComponent(e.getPoint());
+        pop.show(map.getView(), sp.x, sp.y);
+        return;
+      }
+    }
+    final List<String[]> acts = p == null ? new ArrayList<>() : of(p);
+    // click-to-move: the checklist of units and leaders in the space, then the lit destinations (MoveTool; 13.1)
+    final Data.Space here = p == null || !Religion.EUROPE.equals(map.getMapName()) ? null
+      : Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
+    final String mover = (p != null && (Land.isUnit(p) || Land.isLeader(p))) ? MoveTool.mover(here) : null;
+    if (acts.isEmpty() && mover == null) { super.maybePopup(e, once); return; }
+    e.consume();
+    if (e.getID() != MouseEvent.MOUSE_PRESSED) return;     // one menu a click (the release would open a second)
+    JPopupMenu pop = MenuDisplayer.createPopup(p, true);
+    if (pop == null) pop = new JPopupMenu();
+    int i = 0;
+    if (mover != null) {
+      final JMenuItem mv = new JMenuItem(moveLabel(here));
+      mv.addActionListener(a -> MoveTool.choose(here, mover));
+      pop.insert(mv, i++);
+    }
+    for (JMenuItem it : items(acts)) pop.insert(it, i++);
+    final String why = p == null ? "" : eventWhyNot(p, acts);
+    if (!why.isEmpty()) {   // the event can't happen now: say so, greyed, with the reason on hover
+      final JMenuItem no = new JMenuItem("Play as an event (not now)");
+      no.setEnabled(false);
+      no.setToolTipText(why);
+      pop.insert(no, i++);
+    }
+    if (pop.getComponentCount() > i) pop.insert(new JPopupMenu.Separator(), i);
+    if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
+    final Point s = map.mapToComponent(e.getPoint());
+    pop.show(map.getView(), s.x, s.y);
+  }
+
+  /** The guide's choices that name this space (build, control, attempts...), moves left out: {menu text, action, args...}. */
+  static List<String[]> ofSpace(Data.Space at) {
+    final List<String[]> out = new ArrayList<>();
+    for (String[] o : Guide.personOptions()) {
+      if ("move".equals(o[2]) || !Arrays.asList(o).subList(3, o.length).contains(at.name)) continue;
+      final String[] r = new String[o.length - 1];
+      r[0] = text(o, false);
+      System.arraycopy(o, 2, r, 1, o.length - 2);
+      out.add(r);
+    }
+    return out;
+  }
+
+  /** The guide's choices that name this piece: {menu text, action, args...}. */
+  static List<String[]> of(GamePiece p) {
+    final String name = Engine.name(p), id = p.getId();
+    final String kind = String.valueOf(p.getProperty("Kind"));
+    final boolean card = "card".equals(kind);
+    final Data.Space at = card ? null : Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
+    final List<String[]> out = new ArrayList<>();
+    for (String[] o : Guide.personOptions()) {
+      final List<String> args = Arrays.asList(o).subList(3, o.length);
+      boolean mine = false;
+      for (String a : args) {
+        if (card && a.equals(name)) mine = true;
+        if (!card && id != null && Arrays.asList(a.split(",")).contains(id)) mine = true;
+      }
+      if (!mine && at != null && !card && (Land.isUnit(p) || "control".equals(kind)) && args.contains(at.name) && !"move".equals(o[2])) mine = true;
+      if (!mine) continue;
+      final String[] r = new String[o.length - 1];
+      r[0] = text(o, card);
+      System.arraycopy(o, 2, r, 1, o.length - 2);
+      out.add(r);
+    }
+    return out;
+  }
+
+  /** Why this card in the active power's hand can't be played as an event now, when its other plays are offered; else "". */
+  static String eventWhyNot(GamePiece p, List<String[]> acts) {
+    if (!"card".equals(String.valueOf(p.getProperty("Kind"))) || !Engine.enforced()) return "";
+    if (acts.stream().noneMatch(o -> "cp".equals(o[1])) || acts.stream().anyMatch(o -> "event".equals(o[1]))) return "";
+    final String pw = Actions.active();
+    if (!Actions.eventCards(pw).contains(p)) return "";
+    final int num = Engine.cardNumber(p);
+    if (num == 102 || num == 109) return Engine.name(p) + " is played as an event only in the Spring Deployment Phase (6.1).";
+    return Events.block(num, pw);
+  }
+
+  private static String text(String[] o, boolean card) {
+    if (card && "cp".equals(o[2])) return "Play for CP: " + o[1];
+    if (card && "event".equals(o[2])) return "Play as an event";
+    final String[] path = o[0].split(" > ");
+    final String last = path[path.length - 1];
+    return last.isEmpty() ? o[1] : last + ": " + o[1];
+  }
+
+  /** Long lists (a formation's moves) go in submenus by their first part. */
+  private static List<JMenuItem> items(List<String[]> acts) {
+    final Map<String, List<String[]>> groups = new LinkedHashMap<>();
+    for (String[] a : acts) {
+      final int c = a[0].indexOf(": ");
+      groups.computeIfAbsent(acts.size() > 8 && c > 0 ? a[0].substring(0, c) : "", k -> new ArrayList<>()).add(a);
+    }
+    final List<JMenuItem> out = new ArrayList<>();
+    for (Map.Entry<String, List<String[]>> g : groups.entrySet()) {
+      if (g.getKey().isEmpty() || g.getValue().size() == 1) {
+        for (String[] a : g.getValue()) out.add(Guide.item(a[0], a[1], Arrays.copyOfRange(a, 2, a.length)));
+        continue;
+      }
+      final JMenu m = new JMenu(g.getKey());
+      for (String[] a : g.getValue()) m.add(Guide.item(a[0].substring(g.getKey().length() + 2), a[1], Arrays.copyOfRange(a, 2, a.length)));
+      out.add(m);
+    }
+    return out;
+  }
+}

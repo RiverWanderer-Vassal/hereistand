@@ -1,0 +1,25 @@
+# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# Copies this module's test-report game files (private on the report service) to this repo's private branch
+# test-reports and links them from the public issue (tools/report-files.py; docs/core-rules.md, "Reporting").
+# Secrets: RELAY_ADMIN_TOKEN (the report service's ADMIN_TOKEN) and ISSUES_TOKEN (fine-grained: Issues read and
+# write on RiverWanderer-Vassal/vassal-module-issues). Without RELAY_ADMIN_TOKEN it does nothing.
+name: Test-report files
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: report-files
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy new test-report files
+        env:
+          RELAY_ADMIN_TOKEN: ${{ secrets.RELAY_ADMIN_TOKEN }}
+          ISSUES_TOKEN: ${{ secrets.ISSUES_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/report-files.py

@@ -1,0 +1,750 @@
+{
+ "_source": "Scenario Book 2023 (500th Anniversary Edition), pages 3-6 and 38-40. Units per space: power -> {space: [items]}. Items: 'N regular(s)', 'N merc(s)', 'N cavalry', 'N squadron(s)', 'N corsair(s)', a leader's name, 'SCM' (square control marker, Catholic side), 'HCM' / 'hcm' (hex control marker, Catholic / Protestant side). Minor powers and independents use their own units.",
+ "1517": {
+  "title": "1517 Scenario",
+  "turns": [
+   1,
+   9
+  ],
+  "units": {
+   "Ottoman": {
+    "Istanbul": [
+     "Suleiman",
+     "Ibrahim Pasha",
+     "7 regulars",
+     "1 cavalry",
+     "1 squadron",
+     "SCM"
+    ],
+    "Edirne": [
+     "1 regular",
+     "SCM"
+    ],
+    "Salonika": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Athens": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ]
+   },
+   "Hapsburg": {
+    "Valladolid": [
+     "Charles V",
+     "Duke of Alva",
+     "4 regulars",
+     "SCM"
+    ],
+    "Seville": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Barcelona": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Navarre": [
+     "1 regular",
+     "SCM"
+    ],
+    "Tunis": [
+     "1 regular",
+     "SCM"
+    ],
+    "Naples": [
+     "2 regulars",
+     "1 squadron",
+     "SCM"
+    ],
+    "Besançon": [
+     "1 regular"
+    ],
+    "Brussels": [
+     "1 regular"
+    ],
+    "Vienna": [
+     "Ferdinand",
+     "4 regulars",
+     "SCM"
+    ],
+    "Antwerp": [
+     "3 regulars",
+     "SCM"
+    ]
+   },
+   "England": {
+    "London": [
+     "Henry VIII",
+     "Charles Brandon",
+     "3 regulars",
+     "1 squadron",
+     "SCM"
+    ],
+    "Portsmouth": [
+     "1 squadron"
+    ],
+    "Calais": [
+     "2 regulars",
+     "SCM"
+    ],
+    "York": [
+     "1 regular",
+     "SCM"
+    ],
+    "Bristol": [
+     "1 regular",
+     "SCM"
+    ]
+   },
+   "France": {
+    "Paris": [
+     "Francis I",
+     "Montmorency",
+     "4 regulars",
+     "SCM"
+    ],
+    "Rouen": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Bordeaux": [
+     "2 regulars",
+     "SCM"
+    ],
+    "Lyon": [
+     "1 regular",
+     "SCM"
+    ],
+    "Marseille": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Turin": [
+     "HCM"
+    ],
+    "Milan": [
+     "2 regulars",
+     "SCM"
+    ]
+   },
+   "Papacy": {
+    "Rome": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Ravenna": [
+     "1 regular",
+     "SCM"
+    ]
+   },
+   "Protestant": {},
+   "Venice": {
+    "Venice": [
+     "2 regulars",
+     "3 squadrons"
+    ],
+    "Corfu": [
+     "1 regular"
+    ],
+    "Candia": [
+     "1 regular"
+    ]
+   },
+   "Genoa": {
+    "Genoa": [
+     "Andrea Doria",
+     "2 regulars",
+     "1 squadron"
+    ]
+   },
+   "Hungary": {
+    "Belgrade": [
+     "1 regular"
+    ],
+    "Buda": [
+     "5 regulars"
+    ],
+    "Prague": [
+     "1 regular"
+    ]
+   },
+   "Scotland": {
+    "Edinburgh": [
+     "3 regulars",
+     "1 squadron"
+    ]
+   },
+   "Independent": {
+    "Rhodes": [
+     "1 regular"
+    ],
+    "Metz": [
+     "1 regular"
+    ],
+    "Florence": [
+     "1 regular"
+    ]
+   }
+  },
+  "hapsburg_protestant_home_hcm": true,
+  "electorates": {
+   "Wittenberg": 2,
+   "Augsburg": 2,
+   "Cologne": 1,
+   "Trier": 1,
+   "Mainz": 1,
+   "Brandenburg": 1
+  },
+  "scm_on_card": {
+   "Ottoman": 7,
+   "Hapsburg": 6,
+   "England": 5,
+   "France": 5,
+   "Papacy": 5
+  },
+  "vp": {
+   "Ottoman": 8,
+   "Hapsburg": 9,
+   "England": 9,
+   "France": 12,
+   "Papacy": 19,
+   "Protestant": 0
+  },
+  "protestant_spaces": 0,
+  "english_home_spaces": 0,
+  "debaters": {
+   "Papacy": [
+    "Eck",
+    "Campeggio",
+    "Aleander",
+    "Tetzel",
+    "Cajetan"
+   ],
+   "German": [
+    "Luther",
+    "Melanchthon",
+    "Bucer",
+    "Carlstadt"
+   ]
+  },
+  "war": [
+   [
+    "Hapsburg",
+    "France"
+   ],
+   [
+    "France",
+    "Papacy"
+   ],
+   [
+    "Ottoman",
+    "Hungary"
+   ]
+  ],
+  "allied": [],
+  "cards_out": [
+   [
+    14,
+    23
+   ],
+   [
+    38,
+    64
+   ],
+   [
+    113,
+    116
+   ]
+  ],
+  "notes": [
+   "Henry's Marital Status: Catherine of Aragon",
+   "St Peter's: 0 CP, 0 VP",
+   "Excommunicated: none",
+   "Piracy VP 0; Chateaux VP 0",
+   "All translations not started",
+   "Crossing Atlantic: Hapsburg Conquest Underway and Exploration Underway (-1 Uncharted)",
+   "Stirling: fortress only with the 500th Anniversary Upgrade Kit",
+   "All 21 Protestant home spaces: Hapsburg HCM (Catholic side)"
+  ],
+  "new_world": {
+   "_source": "Scenario Book 2023, 1517 set-up: all 9 VP markers on the New World display; Hapsburg Conquest Underway and Exploration Underway (-1 Uncharted) in the Crossing Atlantic box",
+   "props": {
+    "NWUnderway": "Hapsburg:explore;Hapsburg:conquer"
+   }
+  }
+ },
+ "1532": {
+  "title": "1532 Scenario",
+  "turns": [
+   4,
+   9
+  ],
+  "units": {
+   "Ottoman": {
+    "Istanbul": [
+     "Suleiman",
+     "Ibrahim Pasha",
+     "5 regulars",
+     "1 cavalry",
+     "1 squadron",
+     "SCM"
+    ],
+    "Edirne": [
+     "1 regular",
+     "SCM"
+    ],
+    "Salonika": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Athens": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Algiers": [
+     "Barbarossa",
+     "2 regulars",
+     "2 corsairs",
+     "SCM"
+    ],
+    "Buda": [
+     "3 regulars",
+     "1 cavalry",
+     "SCM"
+    ],
+    "Belgrade": [
+     "1 regular",
+     "SCM"
+    ],
+    "Mohacs": [
+     "HCM"
+    ],
+    "Szegedin": [
+     "HCM"
+    ],
+    "Agram": [
+     "HCM"
+    ],
+    "Rhodes": [
+     "HCM"
+    ]
+   },
+   "Hapsburg": {
+    "Valladolid": [
+     "Charles V",
+     "Duke of Alva",
+     "4 regulars",
+     "SCM"
+    ],
+    "Seville": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Barcelona": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Navarre": [
+     "1 regular",
+     "SCM"
+    ],
+    "Naples": [
+     "2 regulars",
+     "1 squadron",
+     "SCM"
+    ],
+    "Besançon": [
+     "1 regular"
+    ],
+    "Brussels": [
+     "1 regular"
+    ],
+    "Vienna": [
+     "Ferdinand",
+     "4 regulars",
+     "2 mercs",
+     "SCM"
+    ],
+    "Antwerp": [
+     "3 regulars",
+     "SCM"
+    ],
+    "Prague": [
+     "SCM"
+    ],
+    "Breslau": [
+     "hcm"
+    ],
+    "Brunn": [
+     "HCM"
+    ],
+    "Pressburg": [
+     "HCM"
+    ],
+    "Regensburg": [
+     "HCM"
+    ],
+    "Salzburg": [
+     "HCM"
+    ],
+    "Münster": [
+     "HCM"
+    ],
+    "Cologne": [
+     "HCM"
+    ],
+    "Trier": [
+     "HCM"
+    ]
+   },
+   "England": {
+    "London": [
+     "Henry VIII",
+     "Charles Brandon",
+     "3 regulars",
+     "2 mercs",
+     "1 squadron",
+     "SCM"
+    ],
+    "Plymouth": [
+     "1 squadron"
+    ],
+    "Portsmouth": [
+     "1 squadron"
+    ],
+    "Calais": [
+     "2 regulars",
+     "SCM"
+    ],
+    "York": [
+     "1 regular",
+     "SCM"
+    ],
+    "Bristol": [
+     "1 regular",
+     "SCM"
+    ]
+   },
+   "France": {
+    "Paris": [
+     "Francis I",
+     "Montmorency",
+     "4 regulars",
+     "2 mercs",
+     "SCM"
+    ],
+    "Rouen": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ],
+    "Bordeaux": [
+     "1 regular",
+     "SCM"
+    ],
+    "Lyon": [
+     "1 regular",
+     "SCM"
+    ],
+    "Marseille": [
+     "1 regular",
+     "1 squadron",
+     "SCM"
+    ]
+   },
+   "Papacy": {
+    "Rome": [
+     "1 regular",
+     "1 merc",
+     "1 squadron",
+     "SCM"
+    ],
+    "Ravenna": [
+     "1 regular",
+     "1 merc",
+     "SCM"
+    ],
+    "Florence": [
+     "1 regular",
+     "SCM"
+    ],
+    "Siena": [
+     "HCM"
+    ]
+   },
+   "Protestant": {
+    "Brandenburg": [
+     "1 regular"
+    ],
+    "Wittenberg": [
+     "John Frederick",
+     "Luther",
+     "2 regulars"
+    ],
+    "Mainz": [
+     "Philip of Hesse",
+     "1 regular",
+     "2 mercs"
+    ],
+    "Augsburg": [
+     "2 regulars"
+    ]
+   },
+   "Venice": {
+    "Venice": [
+     "2 regulars",
+     "3 squadrons"
+    ],
+    "Corfu": [
+     "1 regular"
+    ],
+    "Candia": [
+     "1 regular"
+    ]
+   },
+   "Genoa": {
+    "Genoa": [
+     "Andrea Doria",
+     "2 regulars",
+     "1 squadron"
+    ]
+   },
+   "Hungary": {
+    "Prague": [
+     "1 regular"
+    ]
+   },
+   "Scotland": {
+    "Edinburgh": [
+     "3 regulars",
+     "1 squadron"
+    ]
+   },
+   "Independent": {
+    "Malta": [
+     "Knights of St. John",
+     "HCM"
+    ],
+    "Metz": [
+     "1 regular"
+    ],
+    "Milan": [
+     "1 regular"
+    ],
+    "Tunis": [
+     "1 regular"
+    ],
+    "Basel": [
+     "hcm"
+    ],
+    "Zürich": [
+     "hcm"
+    ]
+   }
+  },
+  "electorates": {
+   "Cologne": 1,
+   "Trier": 1
+  },
+  "scm_on_card": {
+   "Ottoman": 4,
+   "Hapsburg": 6,
+   "England": 5,
+   "France": 6,
+   "Papacy": 4
+  },
+  "vp": {
+   "Ottoman": 16,
+   "Hapsburg": 18,
+   "England": 9,
+   "France": 12,
+   "Papacy": 17,
+   "Protestant": 13
+  },
+  "protestant_spaces": 19,
+  "protestant_home_pcm": true,
+  "_protestant_home_pcm_source": "Scenario Book 2023, 1532 set-up: Protestant Spaces 19 = the Protestant home spaces the Hapsburg list does not give an HCM (16), plus Breslau, Basel and Zurich (hcm, Protestant side); the Schmalkaldic League (#13) has formed (removed as a 1517 card; Hapsburgs and Papacy at war with the Protestant)",
+  "league_formed": true,
+  "war_winners": {
+   "Ottoman": 2,
+   "Hapsburg": 1
+  },
+  "_war_winners_source": "Scenario Book 2023, 1532 set-up: Ottoman 'Bonus VP Box: 2 War Winners'; Hapsburg Bonus VP box 1 War Winner (1 VP markers; the Initial VP Count needs them: Ottoman 16, Hapsburg 18)",
+  "english_home_spaces": 0,
+  "debaters": {
+   "Papacy": [
+    "Eck",
+    "Campeggio",
+    "Aleander",
+    "Contarini",
+    "Tetzel",
+    "Cajetan"
+   ],
+   "German": [
+    "Luther",
+    "Melanchthon",
+    "Bucer",
+    "Oekolampadius",
+    "Bullinger",
+    "Carlstadt"
+   ],
+   "English": [
+    "Tyndale"
+   ]
+  },
+  "war": [
+   [
+    "Ottoman",
+    "Hapsburg"
+   ],
+   [
+    "Hapsburg",
+    "Protestant"
+   ],
+   [
+    "Papacy",
+    "Protestant"
+   ]
+  ],
+  "allied": [
+   [
+    "Hapsburg",
+    "Hungary"
+   ]
+  ],
+  "cards_removed": [
+   8,
+   9,
+   11,
+   13,
+   38,
+   39,
+   41,
+   43,
+   78,
+   83,
+   85,
+   88,
+   95,
+   96,
+   112,
+   113
+  ],
+  "notes": [
+   "The Protestant spaces at start are not listed by space in the Scenario Book (19 Protestant spaces; a 20th when Calvin is placed in the first Card Draw Phase)",
+   "Henry's Marital Status: Ask for Divorce; England and France each get 1 extra card on Turn 4",
+   "Papacy: Clement VII rules (card 10 over Leo X); Luther excommunicated; St Peter's 0 CP, 1 VP",
+   "German New Testament complete; French New Testament 4 CP; English New Testament 2 CP; Bibles not started",
+   "Zwingli reformer and debater out of game; Rut, Verrazano out of game",
+   "Ottoman Bonus VP: 2 War Winners; Piracy VP 0; Chateaux VP 2",
+   "French Exploration Underway (0: Charts Available) in Crossing Atlantic",
+   "Cards entering on Turn 3 go in at once: 14, 40, 42, 97, 114; add Turn 4 cards, debaters and reformers in the first Card Draw Phase (8.2)",
+   "Hapsburg Bonus VP: 1 War Winner, Circumnavigation, Pacific Strait, Aztecs (depleted); Magellan on Circumnavigation, Cortes on Aztecs; colonies Puerto Rico, Cuba; Cordova, Leon, Narvaez out of game"
+  ],
+  "tracks": {
+   "NT German": 6,
+   "NT French": 4,
+   "NT English": 2,
+   "StPetersVP": 1,
+   "ChateauxVP": 2
+  },
+  "new_world": {
+   "_source": "Scenario Book 2023, 1532 set-up: Circumnavigation, Pacific Strait, Aztecs (depleted) in the Hapsburg Bonus VP box; Magellan on Circumnavigation, Cortes on Aztecs; colonies Puerto Rico, Cuba; out of game Cordova, Leon, Narvaez, Rut, Verrazano; every Exploration Underway marker on Charts Available; French Exploration Underway in the Crossing Atlantic box",
+   "props": {
+    "NWUnderway": "France:explore",
+    "NWCharted": "Hapsburg,England,France",
+    "NWOut": "Magellan,Cortés,Córdoba (conquistador),de León,Narvaez,Rut,Verrazano",
+    "NWClaims": "Circumnavigation=Hapsburg:Magellan:;Pacific Strait=Hapsburg::;Aztec=Hapsburg:Cortés:depleted",
+    "NWColonies": "Hapsburg:Puerto Rico;Hapsburg:Cuba"
+   }
+  }
+ },
+ "Tournament": {
+  "title": "Tournament Scenario",
+  "same_as": "1532",
+  "turns": [
+   4,
+   6
+  ],
+  "notes": [
+   "All six powers get one extra card at the start of Turn 4, besides those of the 1532 scenario"
+  ]
+ },
+ "TwoPlayer": {
+  "title": "Two-Player Variant (Papacy and Protestant)",
+  "same_as": "1517",
+  "turns": [
+   1,
+   9
+  ],
+  "changes": [
+   "Every stack of land units outside the German and Italian language zones holds just 1 regular and no other land units",
+   "The only naval units on the map are those in Marseille, Genoa, Naples, Venice and Rome",
+   "Prague, Brunn and Breslau are under Hapsburg control (Hapsburg SCM in Prague, Hapsburg HCMs in Brunn and Breslau); Hungary is a Hapsburg ally; every other space in Hungary is under Ottoman control; Buda and Belgrade hold 1 Ottoman regular each",
+   "The only leader on the map at the start is Andrea Doria (in Genoa)"
+  ],
+  "cards_removed": [
+   1,
+   2,
+   3,
+   4,
+   9,
+   18,
+   30,
+   34,
+   40,
+   42,
+   48,
+   49,
+   50,
+   53,
+   54,
+   58,
+   59,
+   66,
+   68,
+   69,
+   72,
+   73,
+   74,
+   77,
+   80,
+   82,
+   83,
+   84,
+   86,
+   87,
+   89,
+   92,
+   93,
+   94,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   103,
+   108,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116
+  ]
+ }
+}

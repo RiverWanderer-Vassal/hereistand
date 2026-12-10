@@ -1,0 +1,35 @@
+# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# Builds the module and runs the headless tests on each pull request.
+# The .vmod is kept as a workflow artifact for 14 days (not a release).
+name: Build and test
+# Pull requests only, Linux only, not for docs-only changes; a newer commit cancels the older run (Mark, 2026-12-10:
+# the organisation's free Actions minutes were 90% used). The same code is checked once before it merges.
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+concurrency:
+  group: build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # 25: the Java Vassal 3.8.4 bundles on a Mac
+          java-version: '25'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module
+          path: dist/*.vmod
+          retention-days: 14
