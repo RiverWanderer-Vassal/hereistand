@@ -465,7 +465,8 @@ final class Bot {
       // 6 attempts (the Full Bible's at +1, and 1 VP) when its CP are all in; book burning 2 Counter Reformation attempts
       case "Publish treatise": return (prot ? 36 : 20) + 44 * Policy.zoneRate(zone, true, 2) + z / 2;
       case "Translate scripture": return 36 + 40 * Policy.zoneRate(zone, true, 6) + z / 2;
-      case "Call theological debate": return (prot ? 50 : 46) + z + 16 * Policy.debateEdge(side, where);   // with the odds (18.5)
+      // with the odds (18.5); the Protestant scores by treatises and translations first, so it debates only with a big edge
+      case "Call theological debate": return (prot ? 40 : 46) + z + 16 * Policy.debateEdge(side, where);
       case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
       case "Build Saint Peter's": return 55;
       case "Found Jesuit university": return 50 + Policy.jesuitPlace(where);   // where the Reformation presses (18.4)

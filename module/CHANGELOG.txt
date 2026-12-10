@@ -1,3 +1,8 @@
+v0.3.85
+- Protestant bot: it debates only when its debaters have a clear edge, and otherwise publishes treatises and
+  translates scripture, which win it more (18.3, 18.4, 18.5). Since v0.3.84 it had been debating about ten times a
+  game in their place and fell to the lowest score.
+
 v0.3.84
 - Bots debate with the odds: a theological debate is called where the caller's debaters (on average, since both
   sides' debaters are drawn at random) outroll the other side's, and against committed debaters (one die less) when

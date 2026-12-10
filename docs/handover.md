@@ -513,6 +513,10 @@ Status on 10 December 2026:
   Policy.TARGETS (independent spaces need no declaration).
   Seeds 2-4, first game each, v0.3.82 then v0.3.84: Papacy 13/13/10 -> 20/22/14, Protestant 18/17/18 -> 12/6/12.
   The Protestant is now lowest: next, its debates and treatises against the stronger Papacy.
+- v0.3.85: the Protestant's debate base 50 -> 40 (it had swapped treatises and translations for ~10 debates a game).
+  Seeds 2-4: Ottoman 18, Hapsburg 20, England 21, France 22, Papacy 12, Protestant 20. The Papacy is lowest again:
+  its v0.3.84 gain came mostly from the Protestant's weak play. Next for the Papacy: St Peter's, Papal Bull targets,
+  burning books with Paul III (strategy notes).
 
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
