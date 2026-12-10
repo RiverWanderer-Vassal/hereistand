@@ -61,12 +61,17 @@ public class HisMover extends PieceMover {
       return new String[] {"spend", build, to.name};
     }
     if (!Engine.enforced()) return null;
-    // control markers change only by the rules (Mark, 2026-12-09): their space's menu has the steps that change them
+    // control markers change only by the rules (Mark, 2026-12-09): the rules place and flip them. Mark, 2026-12-10:
+    // players shouldn't have to drag them; a marker dropped on a space you may take control of now (12.2, 1 CP) is
+    // that step, else a click on the space offers the steps that change it
     for (GamePiece g : pieces) {
-      if ("control".equals(String.valueOf(g.getProperty("Kind"))) && g.getMap() != null && Religion.EUROPE.equals(g.getMap().getMapName())) {
-        final Data.Space at = spaceAt(g.getPosition(), 45), to = spaceAt(drop, DROP);
+      if (!"control".equals(String.valueOf(g.getProperty("Kind")))) continue;
+      final Data.Space to = spaceAt(drop, DROP);
+      if (to != null && HisMenu.controlStep(to) != null) return new String[] {"spend", "Control unfortified space", to.name};
+      if (g.getMap() != null && Religion.EUROPE.equals(g.getMap().getMapName())) {
+        final Data.Space at = spaceAt(g.getPosition(), 45);
         if (at != null && at == to) return null;                                   // straightened within its space
-        return new String[] {"refuse", "Control changes only by the rules: right-click the marker for the steps that change it."};
+        return new String[] {"refuse", "Control markers are placed and flipped by the rules: no need to drag them. Click a space for the steps that change its control."};
       }
     }
     final boolean winter = "Winter".equals(Engine.prop("Phase"));

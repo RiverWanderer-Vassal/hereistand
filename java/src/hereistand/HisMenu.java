@@ -46,7 +46,14 @@ public class HisMenu extends MenuDisplayer {
     if (pressedAt == null || pressedAt.distance(e.getPoint()) > 4 || !Religion.EUROPE.equals(map.getMapName()) || MoveTool.armed()) return;
     GamePiece p = map.findPiece(e.getPoint(), targetSelector);
     if (p instanceof Stack) p = ((Stack) p).topPiece();
-    if (p == null || !(Land.isUnit(p) || Land.isLeader(p))) return;
+    if (p == null || "control".equals(String.valueOf(p.getProperty("Kind")))) {
+      // a click on a control marker or an empty space: the steps that name the space (take control, remove unrest...),
+      // so nobody has to drag a marker (Mark, 2026-12-10)
+      final Data.Space at = p == null ? HisMover.spaceAt(e.getPoint(), 45) : Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
+      if (at != null) spaceMenu(at, map.mapToComponent(e.getPoint()));
+      return;
+    }
+    if (!(Land.isUnit(p) || Land.isLeader(p))) return;
     final Data.Space here = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
     final String mover = MoveTool.mover(here);
     if (mover == null) return;
@@ -131,6 +138,29 @@ public class HisMenu extends MenuDisplayer {
     if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
     final Point s = map.mapToComponent(e.getPoint());
     pop.show(map.getView(), s.x, s.y);
+  }
+
+  /** The steps that name a space, as a menu at a point of the map view (nothing if there are none). */
+  static void spaceMenu(Data.Space at, Point where) {
+    final List<String[]> here = ofSpace(at);
+    if (here.isEmpty()) return;
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    if (m == null) return;
+    final JPopupMenu pop = new JPopupMenu(at.name);
+    final JMenuItem title = new JMenuItem(at.name);
+    title.setEnabled(false);
+    pop.add(title);
+    pop.addSeparator();
+    for (JMenuItem it : items(here)) pop.add(it);
+    final JMenuItem no = new JMenuItem("Not now");
+    pop.add(no);
+    pop.show(m.getView(), where.x, where.y);
+  }
+
+  /** The person's "Control unfortified space" step for this space now (12.2), or null. */
+  static String[] controlStep(Data.Space at) {
+    for (String[] o : ofSpace(at)) if (o.length > 2 && "Control unfortified space".equals(o[2])) return o;
+    return null;
   }
 
   /** The guide's choices that name this space (build, control, attempts...), moves left out: {menu text, action, args...}. */

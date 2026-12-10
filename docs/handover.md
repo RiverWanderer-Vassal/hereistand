@@ -548,6 +548,12 @@ Status on 10 December 2026:
 - Piracy (16.4), checked for Mark: one attempt per sea zone, at most 4 a turn; any number of corsairs, even one; no
   naval leader needed; the corsairs must be in the sea zone (not in port). Piracy.block matches.
 
+## Control markers (v0.3.90)
+- Mark, 2026-12-10: key and control markers shouldn't need dragging. The rules already place and flip them (Land.control
+  and the events); taking an unfortified space is a 1 CP action (12.2), so it can't be automatic on entry. Instead:
+  MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
+  or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.
