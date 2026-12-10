@@ -111,7 +111,7 @@ public class HisMover extends PieceMover {
       final Command c = Engine.act(r[0], java.util.Arrays.copyOfRange(r, 1, r.length));
       if (Engine.refused.isEmpty()) {
         Steps.record(c, false);
-        javax.swing.SwingUtilities.invokeLater(Guide::refresh);
+        javax.swing.SwingUtilities.invokeLater(() -> { Guide.deselect(); Guide.refresh(); });
         return c;                                                        // sent and logged by the drop
       }
       why = Engine.refused;

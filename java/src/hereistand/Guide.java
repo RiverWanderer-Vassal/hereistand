@@ -327,11 +327,6 @@ final class Guide {
     if ("Action".equals(ph) && Engine.mayAct(Actions.active()) && !busy) {
       final String pw = Actions.active();
       if (Actions.played().isEmpty()) {
-        final javax.swing.JMenu cp = new javax.swing.JMenu(pw + ": play a card for CP");
-        for (VASSAL.counters.GamePiece c : Actions.cpCards(pw)) {
-          cp.add(item(Engine.name(c) + " (" + Worms.cp(c) + " CP)", "cp", Engine.name(c)));
-        }
-        m.add(cp);
         final javax.swing.JMenu ev = new javax.swing.JMenu(pw + ": play a card as an event");
         for (VASSAL.counters.GamePiece c : Actions.eventCards(pw)) {
           // a card whose event can't happen now is shown greyed, with the reason on hover (the same test as Actions.playEvent)
@@ -343,6 +338,12 @@ final class Guide {
           ev.add(ei);
         }
         m.add(ev);
+        // the events first, then the CP plays (Mark, 2026-12-10: valid event play above the CP choices)
+        final javax.swing.JMenu cp = new javax.swing.JMenu(pw + ": play a card for CP");
+        for (VASSAL.counters.GamePiece c : Actions.cpCards(pw)) {
+          cp.add(item(Engine.name(c) + " (" + Worms.cp(c) + " CP)", "cp", Engine.name(c)));
+        }
+        m.add(cp);
         if ("England".equals(pw) && !Engine.twoPlayer() && Actions.inHandNamed(pw, "3 Six Wives of Henry VIII")) {
           final javax.swing.JMenu sw = new javax.swing.JMenu("England: Six Wives of Henry VIII, declare war then 5 CP");
           for (String t : new String[] {"France", "Hapsburg", "Scotland"}) {
@@ -590,6 +591,15 @@ final class Guide {
     }
     GameModule.getGameModule().sendAndLog(c);
     Steps.record(c, false);
+    deselect();
     refresh();
+  }
+
+  /** After a step is taken the pieces it used are no longer selected (Mark, 2026-12-10: "deselect stacked pieces after
+   *  use"), so the next click or key starts afresh. */
+  static void deselect() {
+    if (VASSAL.counters.KeyBuffer.getBuffer().isEmpty()) return;
+    VASSAL.counters.KeyBuffer.getBuffer().clear();
+    for (VASSAL.build.module.Map m : VASSAL.build.module.Map.getMapList()) m.repaint();
   }
 }

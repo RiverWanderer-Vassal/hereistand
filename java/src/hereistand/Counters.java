@@ -125,6 +125,40 @@ final class Counters {
     return null;
   }
 
+  private static int sum(int[] a) { int n = 0; for (int x : a) n += x; return n; }
+
+  /** Every stack of land units on the map made up again with the fewest counters the counter mix allows (5.2:
+   *  "replacing several pieces ... with a stronger piece"; Mark, 2026-12-10: exchange with the pool for the minimum
+   *  pieces). Done at the end of each impulse and after Winter, when no move or battle holds pieces by id. */
+  static Command tidy() {
+    Command c = new NullCommand();
+    for (Data.Space s : Data.SPACES.values()) {
+      final java.util.Set<String> types = new java.util.LinkedHashSet<>();
+      for (GamePiece g : Religion.at(s)) if (Land.isUnit(g)) types.add(Engine.name(g).replaceFirst(" \\(\\d\\)$", ""));
+      for (String type : types) c = c.append(tidy(type, s));
+    }
+    return c;
+  }
+
+  static Command tidy(String type, Data.Space s) {
+    final List<GamePiece> here = stack(type, s);
+    if (here.size() < 2) return new NullCommand();
+    final String pw = power(type);
+    Command c = new NullCommand();
+    if (MINOR.containsKey(pw)) {
+      final List<Integer> use = minorChange(pw, Land.units(here), minorInUse(pw, here), type);
+      if (use == null || use.size() >= here.size()) return c;
+      for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+      for (int d : use) { final GamePiece g = Religion.clone(type + " (" + d + ")"); if (g != null) c = c.append(Land.place(g, s)); }
+      return c;
+    }
+    if (!LAND.containsKey(pw)) return c;
+    final int[] use = change(Land.units(here), free(pw, here), type);
+    if (use == null || sum(use) >= here.size()) return c;
+    for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+    return c.append(place(type, use, s));
+  }
+
   private static int idx(int d) { return d == 1 ? 0 : d == 2 ? 1 : d == 4 ? 2 : 3; }
 
   private static String power(String type) { return type.substring(0, type.indexOf(' ')); }
@@ -208,9 +242,11 @@ final class Counters {
     if (k <= 0) return new NullCommand();
     final List<GamePiece> here = stack(type, s);
     final int[] free = free(pw, new ArrayList<>());
-    // the simple way first: new counters only, the stack as it is
+    // new counters only, the stack as it is, unless making the whole stack up again uses fewer pieces (Mark,
+    // 2026-12-10: "exchange military units, optimally with the pool for minimum pieces used")
     final int[] plainUse = change(k, free, type);
-    if (plainUse != null) return place(type, plainUse, s);
+    final int[] whole = change(Land.units(here) + k, free(pw, here), type);
+    if (plainUse != null && (whole == null || here.size() + sum(plainUse) <= sum(whole))) return place(type, plainUse, s);
     // otherwise make the whole stack up again (5.2: "replacing several pieces ... with a stronger piece")
     final int[] use = change(Land.units(here) + k, free(pw, here), type);
     Command c = new NullCommand();

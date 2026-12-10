@@ -448,6 +448,7 @@ final class Actions {
   static Command endOfImpulse() {
     Command c = new NullCommand();
     if (cp() > 0) c = c.append(Setup.say(cp() + " CP unspent and lost (11)."));
+    c = c.append(Counters.tidy());   // the stacks made up with the fewest counters (5.2)
     return c.append(Engine.set("Played", "")).append(Engine.set("CP", "0")).append(Bonus.newImpulse()).append(Land.newImpulse())
             .append(Engine.set("NavalBeaten", "")).append(Engine.set("BuildOnly", "")).append(Engine.set("OnlyCard", ""));
   }

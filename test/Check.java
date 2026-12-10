@@ -2359,6 +2359,14 @@ public class Check extends VassalTest {
     }
   }
 
+  private static Object sMap(java.lang.reflect.Method act, String name) {
+    try {
+      final java.lang.reflect.Method m = act.getDeclaringClass().getDeclaredMethod("map", String.class);
+      m.setAccessible(true);
+      return m.invoke(null, name);
+    } catch (Exception e) { throw new RuntimeException(e); }
+  }
+
   /** A fresh game set up with the scenario. */
   static void newScenario(GameModule gm, ClassLoader cl, String key) throws Exception {
     javax.swing.SwingUtilities.invokeAndWait(() -> {
@@ -2417,6 +2425,37 @@ public class Check extends VassalTest {
     expect("1532: Mainz is under Protestant control", control.invoke(null, spaces.get("Mainz")), "Protestant");
     expect("1532: Trier is under Hapsburg control", control.invoke(null, spaces.get("Trier")), "Hapsburg");
     startVP(cl, "1532", "Ottoman 16; Hapsburg 18; England 9; France 12; Papacy 17; Protestant 13; ");
+    { // Mark, 2026-12-10: stacks made up with the fewest counters (Counters.tidy; 5.2), the units the same
+      final Class<?> landC = Class.forName("hereistand.Land", true, cl), countersC = Class.forName("hereistand.Counters", true, cl);
+      final java.lang.reflect.Method isUnit = landC.getDeclaredMethod("isUnit", VASSAL.counters.GamePiece.class), strength = landC.getDeclaredMethod("strength", VASSAL.counters.GamePiece.class);
+      final java.lang.reflect.Method tidy = countersC.getDeclaredMethod("tidy");
+      isUnit.setAccessible(true); strength.setAccessible(true); tidy.setAccessible(true);
+      final java.util.function.Supplier<int[]> count = () -> {
+        final int[] n = new int[2];
+        for (VASSAL.counters.GamePiece g : VASSAL.build.module.Map.getMapById(((VASSAL.build.module.Map) sMap(act, "Europe")).getId()).getAllPieces()) {
+          for (VASSAL.counters.GamePiece q : g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : java.util.List.of(g)) {
+            try { if ((Boolean) isUnit.invoke(null, q)) { n[0]++; n[1] += (Integer) strength.invoke(null, q); } } catch (Exception e) { throw new RuntimeException(e); }
+          }
+        }
+        return n;
+      };
+      final int[] before = count.get();
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { gm.sendAndLog((VASSAL.command.Command) tidy.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); } });
+      final int[] after = count.get();
+      expect("1532: tidying the stacks keeps every unit (" + before[1] + ")", after[1], before[1]);
+      expect("1532: and uses no more counters (" + before[0] + " -> " + after[0] + ")", after[0] <= before[0], true);
+      // two loose 1s added to Paris are made up with the stack there into fewer counters
+      final java.lang.reflect.Method clone = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+      final java.lang.reflect.Method place = landC.getDeclaredMethod("place", VASSAL.counters.GamePiece.class, spaces.values().iterator().next().getClass());
+      clone.setAccessible(true); place.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        for (int i = 0; i < 2; i++) gm.sendAndLog((VASSAL.command.Command) place.invoke(null, clone.invoke(null, "France regular (1)"), spaces.get("Paris")));
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      final int[] loose = count.get();
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { gm.sendAndLog((VASSAL.command.Command) tidy.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); } });
+      final int[] made = count.get();
+      expect("two loose regulars in Paris join the stack: same units, fewer counters (" + loose[0] + " -> " + made[0] + ")", made[1] == loose[1] && made[0] < loose[0], true);
+    }
     { // the bots aim Reformation attempts where they can land (Policy.zoneRate; 18.3): the German zone, not the Spanish
       final java.lang.reflect.Method zr = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("zoneRate", String.class, boolean.class, int.class);
       zr.setAccessible(true);

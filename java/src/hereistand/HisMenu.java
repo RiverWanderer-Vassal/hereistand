@@ -117,6 +117,8 @@ public class HisMenu extends MenuDisplayer {
       mv.addActionListener(a -> MoveTool.choose(here, mover));
       pop.insert(mv, i++);
     }
+    // a card's valid event first, above its CP play (Mark, 2026-12-10)
+    acts.sort(java.util.Comparator.comparingInt(o -> "event".equals(o[1]) ? 0 : 1));
     for (JMenuItem it : items(acts)) pop.insert(it, i++);
     final String why = p == null ? "" : eventWhyNot(p, acts);
     if (!why.isEmpty()) {   // the event can't happen now: say so, greyed, with the reason on hover
