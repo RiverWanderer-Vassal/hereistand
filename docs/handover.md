@@ -485,6 +485,16 @@ Status on 10 December 2026:
   in the Protestant-controlled space nearest his named space (Wittenberg, Kassel), the rule's own measure, so nothing waits
   on a hand placement; with none, he stays out of play.
 
+## Undo of a card play (v0.3.79)
+- Mark, 2026-12-10: "undo needs to be able to take back a card play unless hidden information (e.g. another player's
+  decision) has been revealed". Steps.record: "cp", "event" and "diplo" are no longer reveals; a card moving out of
+  the impulse power's own hand is not one either (Steps.handMove(c, own)); a hidden-hand "play" check is not one
+  (HisHands.reveals). Still reveals: dice, a card into any hand or out of another power's, worms/combat/respond/halley/
+  theses, and any other hidden-hand step; another power's or a bot's step stops Undo (vbase.undo's own-steps rule).
+- A refused undo by key shows "- Undo: it stops at ..." in this player's chat only (Steps.HOST wraps STEPS).
+- Not yet tried against the live Fair Play service: undoing a hidden card's play puts its slot back from the game
+  state (HH power), the card having been seen by the others.
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.

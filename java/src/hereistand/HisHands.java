@@ -489,6 +489,14 @@ final class HisHands implements CommandEncoder {
   }
 
   /** Whether a step holds a hidden-hand move (a reveal for Undo). */
+  /** Whether the step shows hidden hand information for Undo (Steps): any hidden-hand move, save the player's own card
+   *  played from its hand ({@code ownPlay}), which may be taken back (Mark, 2026-12-10). */
+  static boolean reveals(Command c, boolean ownPlay) {
+    if (c instanceof Check) return !(ownPlay && "play".equals(((Check) c).kind));
+    for (Command s : c.getSubCommands()) if (reveals(s, ownPlay)) return true;
+    return false;
+  }
+
   static boolean inStep(Command c) {
     if (c instanceof Check) return true;
     for (Command s : c.getSubCommands()) if (inStep(s)) return true;

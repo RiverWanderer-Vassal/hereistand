@@ -1,3 +1,10 @@
+v0.3.79
+- Undo takes back a card you played from your own hand, for CP or as an event, with the rest of your impulse up to
+  that point (Mark: "undo needs to be able to take back a card play unless hidden information (e.g. another player's
+  decision) has been revealed"). It still stops at dice, a card drawn or taken into a hand, a card taken from another
+  power's hand, and another power's or a bot's answer (an interception, avoiding battle, a Response card).
+- When Undo can't go back (the key pressed), your chat says why and names the step it stops at. Only you see it.
+
 v0.3.77
 - Core synced (vassal-module-core 02df49f, base v0.12.0): the pending-moves badge is standard. Here I Stand starts it
   as it opens; it asks once for all your modules (or follows your last answer), and Preferences > General turns it off
