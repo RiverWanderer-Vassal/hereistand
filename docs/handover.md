@@ -508,6 +508,11 @@ Status on 10 December 2026:
   debaters (strongest first), Florence by way of Modena; the Ottoman is now lowest.
 - v0.3.82: the Ottoman's corsairs sail for piracy (Policy.corsairsToSail, navalAdd, pirateSea; Bot scores "Naval
   move" and "naval add/go"). Seeds 1-3 (3 games): Ottoman 14 -> 18, about 5 piracy actions a game.
+- v0.3.84: debates with the odds (Policy.debateEdge: mean attacker dice v mean defender dice in the chosen pool, /3
+  = expected hits a round) and Policy.bonusCost (6 per value point over 2). Florence by way of Modena was already in
+  Policy.TARGETS (independent spaces need no declaration).
+  Seeds 2-4, first game each, v0.3.82 then v0.3.84: Papacy 13/13/10 -> 20/22/14, Protestant 18/17/18 -> 12/6/12.
+  The Protestant is now lowest: next, its debates and treatises against the stronger Papacy.
 
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the

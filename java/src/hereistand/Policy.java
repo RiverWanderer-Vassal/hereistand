@@ -310,6 +310,40 @@ final class Policy {
     return sum / n;
   }
 
+  /** A debate's expected edge for the caller (18.5 steps 4 to 7): hits expected per round (5 or 6 hits, one die in three)
+   *  of the caller's average uncommitted debater (value + 3 dice; Eck +1, Gardiner +1 in the English zone) less those
+   *  of the average defender in the chosen pool (value + 2 dice uncommitted, + 1 committed). The attacker and defender
+   *  are both drawn at random, so the average is the right measure (strategy notes: weak debaters lose). */
+  static double debateEdge(String power, String arg) {
+    final String[] a = arg.split("\\|");
+    final String zone = a[0];
+    final boolean papal = "Papacy".equals(power);
+    final List<VASSAL.counters.GamePiece> att = Debate.pool(papal, zone, false);
+    final List<String> pools = Debate.defenderPools(power, zone);
+    final String which = a.length > 1 ? a[1] : pools.isEmpty() ? "uncommitted" : pools.get(0);
+    final List<VASSAL.counters.GamePiece> def = Debate.pool(!papal, zone, "committed".equals(which));
+    if (att.isEmpty() || def.isEmpty()) return 0;
+    double an = 0, dn = 0;
+    for (VASSAL.counters.GamePiece p : att) {
+      final Data.Debater d = Debate.data(p);
+      if (d == null) continue;
+      an += d.value + 3 + ("Eck".equals(d.name) || ("Gardiner".equals(d.name) && "English".equals(zone)) ? 1 : 0);
+    }
+    for (VASSAL.counters.GamePiece p : def) {
+      final Data.Debater d = Debate.data(p);
+      if (d != null) dn += d.value + ("committed".equals(which) ? 1 : 2);
+    }
+    return (an / att.size() - dn / def.size()) / 3.0;
+  }
+
+  /** What a debater's bonus costs the Papacy's later debates (18.2: a committed debater no longer attacks, and defends
+   *  with one die less): nothing for a weak one, more the stronger it is (strategy notes: use the bonuses, but don't
+   *  spend the strong debaters). */
+  static double bonusCost(String name) {
+    final Data.Debater d = Data.DEBATERS.get(name);
+    return d == null ? 0 : 6 * Math.max(0, d.value - 2);
+  }
+
   /** Where a Jesuit university helps most (18.4: 2 Papal dice in its space, 1 in each neighbour): a Catholic space with
    *  Protestant neighbours it defends, and Protestant neighbours it can win back; 0 to 16. */
   static double jesuitPlace(String where) {
