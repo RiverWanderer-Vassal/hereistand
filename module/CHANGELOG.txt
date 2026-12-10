@@ -1,3 +1,9 @@
+v0.3.92
+- Counter Reformation attempts from an event played by another power (Erasmus, Defender of the Faith, Mary Defies
+  Council) are now placed by the Papacy, as 18.4 says ("the Papal power picks a target space"); before, the power that
+  played the card chose the spaces. Reformation attempts from another power's event are likewise the Protestant's
+  (18.3); England still makes its own.
+
 v0.3.91
 - Foreign wars (Revolt in Egypt, Revolt in Ireland, War in Persia): you can send several units from a space in one
   step ("3 regulars from Belgrade") instead of one click per unit (21.7).

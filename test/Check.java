@@ -302,6 +302,20 @@ public class Check extends VassalTest {
     expect("not enough CP (11.1)", act(act, "spend", "Burn books", "German") + refusedF.get(null), "Finish the attempts under way first (18).");
     setP.accept("Attempts", "");
     expect("not enough CP (11.1)", act(act, "spend", "Burn books", "German") + refusedF.get(null), "Burn books costs 2 CP; Papacy has 1 left (11.1).");
+    { // who picks the spaces: the Papacy for Counter Reformation (18.4), the Protestant (or England) for Reformation (18.3),
+      // whoever played the event (Erasmus by the Ottoman, seen in a walk-through 2026-12-10)
+      final java.lang.reflect.Method actorM = Class.forName("hereistand.Bonus", true, cl).getDeclaredMethod("actor");
+      actorM.setAccessible(true);
+      setP.accept("Impulse", "Ottoman");
+      setP.accept("Attempts", "Counter Reformation|English,French,German,Italian,Spanish|4|");
+      expect("Counter Reformation attempts from an Ottoman event are the Papacy's to place (18.4)", actorM.invoke(null), "Papacy");
+      setP.accept("Attempts", "Reformation|German|2|");
+      expect("Reformation attempts from an Ottoman event are the Protestant's (18.3)", actorM.invoke(null), "Protestant");
+      setP.accept("Impulse", "England");
+      expect("England makes its own Reformation attempts (18.3)", actorM.invoke(null), "England");
+      setP.accept("Attempts", "");
+      setP.accept("Impulse", "Papacy");
+    }
     // a theological debate (18.5), seeded
     setP.accept("CP", "6");
     seeded.set(null, new java.util.Random(1519));
