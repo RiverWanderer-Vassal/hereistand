@@ -1,3 +1,7 @@
+v0.3.110
+- Fix (from v0.3.107): a power allied with France was offered France's Scottish units to move. A minor power's units
+  belong only to the major power it is allied to (22.3).
+
 v0.3.109
 - Winter: when a nearer fortress of yours is full (4 land units) but holds your own units, choosing units that must go
   home now says so: "Buda is full: send some of the units there to a capital first, and it takes these too" (19.3).

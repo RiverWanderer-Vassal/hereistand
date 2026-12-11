@@ -69,7 +69,7 @@ final class Land {
     if (m.matches()) pw = m.group(1);
     else if (isLeader(p)) pw = Data.LEADERS.get(Engine.name(p)).power;
     else return "";
-    if (!ORDER.contains(pw)) for (String maj : ORDER) if (allied(maj, pw)) return maj;
+    if (!ORDER.contains(pw)) { final String a = Minor.MINORS.contains(pw) ? Minor.ally(pw) : ""; return a.isEmpty() ? pw : a; }   // 22.3
     return pw;
   }
 
@@ -288,9 +288,6 @@ final class Land {
 
   static boolean allied(String a, String b) {
     if (a.equals(b)) return true;
-    // 22.3: an active minor power's units and spaces are treated as its major ally's
-    final String ma = Minor.MINORS.contains(a) ? Minor.ally(a) : "", mb = Minor.MINORS.contains(b) ? Minor.ally(b) : "";
-    if (!ma.isEmpty() || !mb.isEmpty()) return allied(ma.isEmpty() ? a : ma, mb.isEmpty() ? b : mb);
     if (Engine.twoPlayer() && "true".equals(Engine.prop("Schmalkaldic")) && Set.of(a, b).equals(Set.of("Hapsburg", "Papacy"))) return true;
     return status("Allied", a, b);
   }

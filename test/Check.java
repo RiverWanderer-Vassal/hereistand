@@ -1477,6 +1477,27 @@ public class Check extends VassalTest {
     expect("France answers first (card 3)", run.apply("spend", new String[] {"Translate scripture", "English"}), "France decides first whether to intervene for Scotland (card 3; 9.6).");
     final String iv6 = run.apply("intervene", new String[] {"yes"});
     logged("France intervenes (card 3, 9.6)", iv6, "intervenes for Scotland without a card (card 3, 21.3)");
+    {   // Scottish units are France's alone, even when France has another ally (22.3; Mark: the Ottoman was offered them)
+      final java.lang.reflect.Method allyM = Class.forName("hereistand.Diplo", true, cl).getDeclaredMethod("ally", String.class, String.class);
+      allyM.setAccessible(true);
+      final java.lang.reflect.Method ownerL = landC.getDeclaredMethod("owner", VASSAL.counters.GamePiece.class);
+      ownerL.setAccessible(true);
+      final Object[] got = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          made.add((VASSAL.command.Command) allyM.invoke(null, "Ottoman", "France"));
+          for (VASSAL.counters.GamePiece g : java.util.Arrays.asList(VASSAL.build.module.Map.getMapById("Europe").getAllPieces()))
+            for (VASSAL.counters.GamePiece p : g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : java.util.List.of(g))
+              if (got[0] == null && p.getName().startsWith("Scotland regular")) got[0] = ownerL.invoke(null, p);
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final java.lang.reflect.Method unallyM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("unally", String.class, String.class);
+      unallyM.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { made.add((VASSAL.command.Command) unallyM.invoke(null, "Ottoman", "France")); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a Scottish regular is France's, not its ally the Ottoman's (22.3)", got[0], "France");
+    }
     logged("an immediate naval battle in the English Channel (9.6)", iv6, "an immediate naval battle (9.6)");
     expect("the battle is fought, or Combat cards come first (9.6, 16.2)", iv6.contains("Naval combat in English Channel") || iv6.contains("may declare Combat cards for "), true);
     expect("England has 5 CP (card 3)", String.valueOf(prop.invoke(null, "CP")), "5");
