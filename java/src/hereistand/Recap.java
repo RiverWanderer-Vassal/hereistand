@@ -51,6 +51,7 @@ final class Recap {
 
   static Map<String, String> snapshot(String me) {
     final Map<String, String> m = new LinkedHashMap<>();
+    m.put("scenario", Engine.prop("ScenarioKey"));   // empty before the set-up
     for (Data.Space s : Data.SPACES.values()) {
       final String c = Engine.control(s);
       m.put("ctl:" + s.name, c);
@@ -96,6 +97,13 @@ final class Recap {
   static List<String> diff(String me, Map<String, String> a, Map<String, String> b) {
     final List<String> out = new ArrayList<>();
     if (a == null) return out;
+    if (a.getOrDefault("scenario", "").isEmpty() && !b.getOrDefault("scenario", "").isEmpty()) {
+      // the first summary after the set-up: the scenario and the cards dealt, not the whole set-up as changes (Mark)
+      out.add("New game: " + Engine.prop("Scenario") + " (Scenario Book).");
+      final String h = b.getOrDefault("hand", "");
+      out.add(h.isEmpty() ? "No cards in your hand yet." : "Your cards: " + list(List.of(h.split("\u0001", -1))) + ".");
+      return out;
+    }
     final List<String> lost = new ArrayList<>(), taken = new ArrayList<>(), unrest = new ArrayList<>(), calm = new ArrayList<>();
     final List<String> besieged = new ArrayList<>(), lifted = new ArrayList<>();
     for (Data.Space s : Data.SPACES.values()) {
