@@ -108,8 +108,36 @@ public class HisMover extends PieceMover {
     return new String[] {"move", from.name, to.name, Land.ids(army)};
   }
 
+  /** Why these pieces may not be dropped into the force pool, or "" (5; Mark, 2026-12-11: a control marker and units
+   *  from Candia went into the pool and could not be got back). Counters already in the pool may be rearranged. */
+  static String poolBlock(List<GamePiece> pieces) {
+    for (GamePiece g : pieces) {
+      if (Pool.inPool(g)) continue;
+      if (Engine.enforced()) return "Units go back to the force pool only by the rules (losses, eliminations): no drags into it (5).";
+      if (!(Land.isUnit(g) || Naval.isNaval(g))) return Engine.name(g) + " is not a land or naval unit: only those go in the force pool (5).";
+      boolean cell = false;
+      for (Pool.Cell c : Pool.cells()) if (c.shows(Engine.name(g))) cell = true;
+      if (!cell) return Engine.name(g) + " has no row in the force pool (5).";
+    }
+    return "";
+  }
+
+  private Command poolDrop(Map map, Point p) {
+    final String why = poolBlock(flat(DragBuffer.getBuffer().asList()));
+    if (!why.isEmpty()) {
+      GameModule.getGameModule().warn("Not allowed: " + why);
+      return null;
+    }
+    final Command c = super.movePieces(map, p);
+    if (c == null || c.isNull()) return c;
+    final Command all = c.append(Pool.sync());
+    Steps.recordDrag(all);   // undoable like any other drag
+    return all;
+  }
+
   @Override
   public Command movePieces(Map map, Point p) {
+    if (Pool.isPool(map)) return poolDrop(map, p);
     if (map == null || !Religion.EUROPE.equals(map.getMapName())) return super.movePieces(map, p);
     final String[] r = route(flat(DragBuffer.getBuffer().asList()), p);
     if (r == null) {

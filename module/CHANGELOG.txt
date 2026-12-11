@@ -1,3 +1,8 @@
+v0.3.114
+- The force pool takes no drags from the map while the rules are enforced (units go back only by the rules: losses
+  and eliminations, 5). In free play only land and naval units with a row in the pool may be dropped there, and the
+  drag can be undone. Before, a control marker and units dragged from Candia went in and could not be got back.
+
 v0.3.113
 - Janissaries is no longer offered after a field battle roll that has already destroyed every enemy unit and won
   (card 1): the extra dice could change nothing.

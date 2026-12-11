@@ -905,6 +905,14 @@ public class Check extends VassalTest {
         catch (Exception e) { throw new RuntimeException(e); }
       });
       expect("chosen units are offered naval transport to Messina (16.3)", ((java.util.Map<?, ?>) d[0]).containsKey("Messina"), true);
+      final java.lang.reflect.Method poolB = Class.forName("hereistand.HisMover", true, cl).getDeclaredMethod("poolBlock", java.util.List.class);
+      poolB.setAccessible(true);
+      final Object[] pb = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { pb[0] = poolB.invoke(null, armyTM.invoke(null, spaceData.get("Rome"), "Papacy", false)); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("no drags from the map into the force pool (5)", pb[0], "Units go back to the force pool only by the rules (losses, eliminations): no drags into it (5).");
     }
     // Foul Weather (31) answers an announced naval transport: 1 CP lost, no transport this impulse
     javax.swing.SwingUtilities.invokeAndWait(() -> {
