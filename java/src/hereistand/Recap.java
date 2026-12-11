@@ -21,34 +21,31 @@ import java.util.TreeSet;
 final class Recap {
   private Recap() { }
 
-  /** The board as it stood when each of this computer's powers last ended an impulse. */
+  /** The board as it stood when each of this computer's powers last finished a step of its own. */
   private static final Map<String, Map<String, String>> SNAP = new HashMap<>();
-  /** The power whose impulse it was at the last look, and the summary worked out for the impulse now under way. */
-  private static String lastImpulse = "";
-  private static final Map<String, String> SHOWN_FOR = new HashMap<>();
+  /** Whether each power had a step of its own at the last look, and the summary for the step now under way. */
+  private static final Map<String, Boolean> OWN = new HashMap<>();
   private static final Map<String, List<String>> TEXT = new HashMap<>();
 
-  /** Called by the "Your choice" window twice a second: takes a power's picture when its impulse ends. */
-  static void track(List<String> mine) {
-    final String now = "Action".equals(Engine.phase()) ? Engine.prop("Impulse") : "";
-    if (!now.equals(lastImpulse)) {
-      if (mine.contains(lastImpulse)) SNAP.put(lastImpulse, snapshot(lastImpulse));
-      lastImpulse = now;
+  /**
+   * Called by the "Your choice" window twice a second with this computer's powers and whether each has a step of its
+   * own now (its impulse, its turn in a Diplomacy segment, its Spring Deployment, its Winter). When a power's own step
+   * ends, the board is pictured; when its next one starts, the summary lists what changed in between (Mark,
+   * 2026-12-11: peace terms before your own declarations of war, others' declarations before Spring Deployment).
+   */
+  static void track(Map<String, Boolean> own) {
+    for (Map.Entry<String, Boolean> e : own.entrySet()) {
+      final String p = e.getKey();
+      final boolean was = OWN.getOrDefault(p, false), is = e.getValue();
+      if (!SNAP.containsKey(p)) { SNAP.put(p, snapshot(p)); OWN.put(p, is); continue; }   // first look: no summary
+      if (was && !is) { SNAP.put(p, snapshot(p)); TEXT.remove(p); }
+      if (!was && is) TEXT.put(p, diff(p, SNAP.get(p), snapshot(p)));
+      OWN.put(p, is);
     }
-    for (String p : mine) if (!SNAP.containsKey(p)) SNAP.put(p, snapshot(p));   // first look after opening a game: no summary
   }
 
-  /** The summary lines for the power's impulse now starting (worked out once per impulse), or null when none. */
-  static List<String> lines(String me) {
-    if (!"Action".equals(Engine.phase()) || !me.equals(Engine.prop("Impulse"))) return null;
-    if (SNAP.get(me) == null) return null;
-    final String key = Engine.prop("Turn") + "#" + System.identityHashCode(SNAP.get(me));
-    if (!key.equals(SHOWN_FOR.get(me))) {
-      SHOWN_FOR.put(me, key);
-      TEXT.put(me, diff(me, SNAP.get(me), snapshot(me)));
-    }
-    return TEXT.get(me);
-  }
+  /** The summary for the power's own step now under way, or null. */
+  static List<String> lines(String me) { return Boolean.TRUE.equals(OWN.get(me)) ? TEXT.get(me) : null; }
 
   // ------------------------------------------------------------------ the picture
 
@@ -85,6 +82,10 @@ final class Recap {
         final Data.Space s = Data.SPACES.get(f[0]);
         if (s != null && me.equals(Engine.control(s))) m.put("siege:" + f[0], f[1]);
       }
+    }
+    for (String x : Data.MAJORS) for (String y : Data.MAJORS) {   // wars between the other powers
+      if (x.compareTo(y) >= 0 || x.equals(me) || y.equals(me)) continue;
+      m.put("owar:" + x + "|" + y, String.valueOf(Land.atWar(x, y)));
     }
     m.put("prot", String.valueOf(VP.protestantSpaces(true)));
     return m;
@@ -139,11 +140,20 @@ final class Recap {
     if (!peace.isEmpty()) out.add("No longer at war with " + list(peace) + ".");
     if (!ally.isEmpty()) out.add("Now allied with " + list(ally) + ".");
     if (!split.isEmpty()) out.add("Alliance ended with " + list(split) + ".");
+    final List<String> owar = new ArrayList<>(), opeace = new ArrayList<>();
+    for (String k : b.keySet()) {
+      if (!k.startsWith("owar:")) continue;
+      final String pair = k.substring(5).replace("|", " and ");
+      if ("false".equals(a.get(k)) && "true".equals(b.get(k))) owar.add(pair);
+      if ("true".equals(a.get(k)) && "false".equals(b.get(k))) opeace.add(pair);
+    }
+    if (!owar.isEmpty()) out.add("Now at war elsewhere: " + String.join("; ", owar) + ".");
+    if (!opeace.isEmpty()) out.add("Peace elsewhere: " + String.join("; ", opeace) + ".");
     final String m0 = a.get("vp:" + me), m1 = b.get("vp:" + me);
     if (m0 != null && !m0.equals(m1)) out.add("Your victory points: " + m0 + " to " + m1 + ".");
     if (!vp.isEmpty()) out.add("Other powers' victory points: " + String.join("; ", vp) + ".");
     if (!a.get("prot").equals(b.get("prot"))) out.add("Spaces under Protestant influence: " + a.get("prot") + " to " + b.get("prot") + ".");
-    if (out.isEmpty()) out.add("Nothing has changed for you since your last impulse.");
+    if (out.isEmpty()) out.add("Nothing has changed for you since your last turn to act.");
     return out;
   }
 

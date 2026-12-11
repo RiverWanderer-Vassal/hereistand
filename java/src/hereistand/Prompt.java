@@ -84,7 +84,9 @@ final class Prompt {
     if (gm == null || !gm.getGameState().isGameStarted() || !Engine.enforced()) { hide(); return; }
     final List<String> people = new java.util.ArrayList<>();
     for (String p : Engine.myPowers()) if (!Bot.plays(p) && Engine.players().contains(p)) people.add(p);
-    Recap.track(people);   // start-of-impulse summary: the picture at the end of each of this player's impulses
+    final Map<String, Boolean> own = new LinkedHashMap<>();
+    for (String p : people) own.put(p, ownStep(p) && Engine.prop("Respond").isEmpty() && Engine.prop("Window").isEmpty());
+    Recap.track(own);   // what changed since each of this player's powers last acted (impulse, Diplomacy, deployment)
     final String me = current();
     if (me.isEmpty() || !Engine.players().contains(me) || Bot.plays(me)) { hide(); return; }
     // the player asked not to be asked again this impulse or turn: answer "let it go on" for them (6.1)
@@ -131,7 +133,7 @@ final class Prompt {
       });
       return;
     }
-    recap = Actions.played().isEmpty() ? Recap.lines(me) : null;
+    recap = !"Action".equals(Engine.phase()) || Actions.played().isEmpty() ? Recap.lines(me) : null;
     recapFor = me;   // the start of this player's impulse (11)
     show(opts, later, hint);
   }
@@ -175,7 +177,7 @@ final class Prompt {
     list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
     list.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
     if (recap != null && !recap.isEmpty()) {
-      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>" + esc(recapFor) + ": since your last impulse</b><ul style='margin-left:12px'>");
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>" + esc(recapFor) + ": since you last acted</b><ul style='margin-left:12px'>");
       for (String l : recap) r.append("<li>").append(esc(l)).append("</li>");
       final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
