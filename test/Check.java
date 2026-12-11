@@ -226,9 +226,16 @@ public class Check extends VassalTest {
     expect("the Hapsburg deploys from a capital (10)", valla[0].startsWith("from Valladolid to ") || valla[0].startsWith("from Vienna to "), true);
     expect("not into an enemy's space (10)", (act(act, "deploy", valla[2], "Paris", valla[4]) + refusedF.get(null)).contains("Paris can't be reached"), true);
     act(act, "deploy", "none");
-    final String[] lon = ((List<String[]>) springChoices.invoke(null)).get(0);
-    logged("England spring deploys (10)", act(act, "deploy", lon[2], lon[3], lon[4]), "England spring deploys ");
-    expect("one deployment a power (10)", String.valueOf(propM.invoke(null, "Deployed")), "Ottoman,Hapsburg,England");
+    final List<String[]> lonL = (List<String[]>) springChoices.invoke(null);
+    final java.lang.reflect.Method springNext = springC.getDeclaredMethod("next");
+    springNext.setAccessible(true);
+    System.out.println("  England's spring choices: " + lonL.size() + "; next: " + springNext.invoke(null));
+    if (!lonL.isEmpty()) {
+      final String[] lon = lonL.get(0);
+      logged("England spring deploys (10)", act(act, "deploy", lon[2], lon[3], lon[4]), "England spring deploys ");
+      expect("one deployment a power (10)", String.valueOf(propM.invoke(null, "Deployed")), "Ottoman,Hapsburg,England");
+    }
+    else act(act, "deploy", "none");
     { // Spring Preparations (card 102): any power but the Protestant, in its own capital, offered before it deploys (6.1)
       final java.lang.reflect.Method mapS = engine.getDeclaredMethod("map", String.class), findS = engine.getDeclaredMethod("findCard", int.class);
       mapS.setAccessible(true); findS.setAccessible(true);

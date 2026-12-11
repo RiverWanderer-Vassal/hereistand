@@ -156,7 +156,7 @@ final class Engine {
     int n = 0, u = 0;
     for (Data.Space s : Data.SPACES.values()) {
       if (!s.key() || !power.equals(control(s))) continue;
-      if ("Algiers".equals(s.name) && !Rulers.occurred(9)) continue;   // out of play until Barbary Pirates (21.1)
+      if ("Algiers".equals(s.name) && !Rulers.barbary()) continue;   // out of play until Barbary Pirates (21.1)
       n++;
       if (Religion.unrest(s)) u++;
     }

@@ -33,7 +33,8 @@ final class Prompt {
   private static String drill = "";
   private static List<String> recap;
   private static String autoPassed = "";
-  private static String recapFor = "";    // the power the summary is for  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
+  private static String recapFor = "";
+  private static List<String> notNow = List.of();   // cards whose event can't be played now, with the reason    // the power the summary is for  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
   /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
   private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
@@ -134,6 +135,8 @@ final class Prompt {
       return;
     }
     recap = !"Action".equals(Engine.phase()) || Actions.played().isEmpty() ? Recap.lines(me) : null;
+    notNow = "Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && Actions.played().isEmpty()
+             ? Guide.NOT_NOW.getOrDefault(me, List.of()) : List.of();
     recapFor = me;   // the start of this player's impulse (11)
     show(opts, later, hint);
   }
@@ -179,6 +182,13 @@ final class Prompt {
     if (recap != null && !recap.isEmpty()) {
       final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>" + esc(recapFor) + ": since you last acted</b><ul style='margin-left:12px'>");
       for (String l : recap) r.append("<li>").append(esc(l)).append("</li>");
+      final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
+      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+      list.add(h);
+    }
+    if (!notNow.isEmpty()) {   // Mark, 2026-12-11: "why is it not letting me play Pirate Haven??"
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>Events you can't play now</b><ul style='margin-left:12px'>");
+      for (String l : notNow) r.append("<li>").append(esc(l)).append("</li>");
       final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
       list.add(h);

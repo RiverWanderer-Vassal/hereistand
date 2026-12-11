@@ -36,7 +36,7 @@ final class Military {
       return Counters.room(type, s) < 1 ? Counters.noRoom(pw, "land unit") : "";
     }
     // corsairs only after Barbary Pirates, and only corsairs (Ottoman) in Algiers and the pirate havens (21.1; 17.2)
-    if ("Build corsair".equals(action) && !Rulers.occurred(9)) return "The Ottoman builds corsairs only once the Barbary Pirates event has occurred (21.1).";
+    if ("Build corsair".equals(action) && !Rulers.barbary()) return "The Ottoman builds corsairs only once the Barbary Pirates event has occurred (21.1).";
     if (MoreEvents.haven(s)) {
       if (!"Build corsair".equals(action)) return s.name + " is a pirate haven: only Ottoman corsairs are built there (21.1).";
       if (!"Ottoman".equals(Engine.control(s))) return s.name + " is not under Ottoman control (21.1).";

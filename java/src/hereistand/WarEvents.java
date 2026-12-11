@@ -121,9 +121,29 @@ final class WarEvents {
 
   /** Pirate Haven (89): Oran or Tripoli, unoccupied, held by a power at war with the Ottoman, on a sea zone next to an
    *  Ottoman-controlled fortified space. */
+  /** Why neither Oran nor Tripoli may be targeted now, space by space (Mark, 2026-12-11: "why is it not letting me
+   *  play Pirate Haven??"). */
+  static String havenWhy() {
+    if (!Rulers.barbary()) return "Barbary Pirates (card 9) has not been played yet";
+    final List<String> out = new ArrayList<>();
+    for (String n : List.of("Oran", "Tripoli")) {
+      final Data.Space s = Data.SPACES.get(n);
+      if (s == null) continue;
+      final String ctl = Engine.control(s);
+      String why;
+      if (MoreEvents.haven(s)) why = "already a Pirate Haven";
+      else if (Events.occupied(s)) why = "it holds units";
+      else if (!Land.ORDER.contains(ctl)) why = "it is held by " + Land.the(ctl) + ", not a major power";
+      else if (!Land.atWar("Ottoman", ctl)) why = "it is held by " + ctl + ", which you are not at war with";
+      else why = "it is not on a sea zone next to a fortified space you control";
+      out.add(n + ": " + why);
+    }
+    return "neither Oran nor Tripoli may be targeted (" + String.join("; ", out) + ")";
+  }
+
   static List<Data.Space> havenTargets() {
     final List<Data.Space> out = new ArrayList<>();
-    if (!Rulers.occurred(9)) return out;
+    if (!Rulers.barbary()) return out;
     for (String n : List.of("Oran", "Tripoli")) {
       final Data.Space s = Data.SPACES.get(n);
       if (s == null || MoreEvents.haven(s) || Events.occupied(s)) continue;
@@ -153,7 +173,7 @@ final class WarEvents {
       case 87: return mercPowers().isEmpty() ? "No power has mercenaries on the map (card 87)." : "";
       case 89:
         if (!"Ottoman".equals(pw)) return "Only the Ottoman plays Pirate Haven (card 89).";
-        return havenTargets().isEmpty() ? "Pirate Haven: neither Oran nor Tripoli may be targeted now (card 89; 21.1)." : "";
+        return havenTargets().isEmpty() ? "Pirate Haven: " + havenWhy() + " (card 89)." : "";
       case 103: return threatTargets().isEmpty() ? "No minor army leader (Brandon, Alva, Montmorency, Ibrahim) is on the map (card 103; FAQ)." : "";
       default: return WorldEvents.block(n, pw);
     }

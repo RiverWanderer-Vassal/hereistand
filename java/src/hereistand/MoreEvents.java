@@ -23,14 +23,14 @@ final class MoreEvents {
   /** Algiers (after Barbary Pirates) and the ports made pirate havens: Ottoman home spaces where only corsairs are built. */
   static boolean haven(Data.Space s) {
     if (s == null) return false;
-    if ("Algiers".equals(s.name)) return Rulers.occurred(9);
+    if ("Algiers".equals(s.name)) return Rulers.barbary();
     for (String h : Engine.prop("PirateHavens").split(",")) if (h.equals(s.name)) return true;
     return false;
   }
 
   /** Algiers is out of play until Barbary Pirates (21.1): no unit may enter it. */
   static String algiersBlock(Data.Space to) {
-    return to != null && "Algiers".equals(to.name) && !Rulers.occurred(9) && !Engine.twoPlayer()
+    return to != null && "Algiers".equals(to.name) && !Rulers.barbary() && !Engine.twoPlayer()
            ? "Algiers is out of play until the Barbary Pirates event (21.1)." : "";
   }
 
@@ -177,7 +177,7 @@ final class MoreEvents {
       final boolean hv = haven(s);
       if (pw.equals(s.home) && !hv && Counters.navalRoom(pw)) out.add(s.name + "|" + pw + " squadron");
       if (Minor.MINORS.contains(s.home) && pw.equals(Minor.ally(s.home)) && Counters.navalRoom(s.home)) out.add(s.name + "|" + s.home + " squadron");   // FAQ
-      if ("Ottoman".equals(pw) && Rulers.occurred(9) && (hv || "Ottoman".equals(s.home)) && Counters.navalRoom(pw)) out.add(s.name + "|2 Ottoman corsairs");
+      if ("Ottoman".equals(pw) && Rulers.barbary() && (hv || "Ottoman".equals(s.home)) && Counters.navalRoom(pw)) out.add(s.name + "|2 Ottoman corsairs");
     }
     return out;
   }

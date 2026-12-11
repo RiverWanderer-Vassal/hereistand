@@ -1,3 +1,14 @@
+v0.3.104
+- At the start of your impulse the "Your choice" window lists the cards in your hand whose event can't be played now,
+  each with the reason (before, the reason was only on hover in the Turn menu).
+- Pirate Haven (card 89) says why it can't be played, space by space: Barbary Pirates not yet played, or Oran and
+  Tripoli occupied, already havens, held by a power you are not at war with, or not on a sea zone next to a
+  fortified space you control.
+- Barbary Pirates counts as played whenever its effects are on the board (Barbarossa or Ottoman control in Algiers),
+  so games where the event wasn't recorded (Mark's: Pirate Haven said it hadn't been played) now allow Pirate Haven,
+  corsair builds and the rest. A Mandatory Event resolved because it is due in the Winter Phase (19.8) is now
+  recorded as having occurred.
+
 v0.3.103
 - The summary of what changed now comes at the start of every step of your own, not only your impulses: your turn in
   each Diplomacy segment (so you see who sued for peace before you declare war), Spring Deployment (so you see the
