@@ -69,8 +69,11 @@ final class Steps {
 
   /** Undo: a bot's "no" answers on top go back first, then the step they answered. */
   static void undo() {
+    // logged, like every step (Mark's game, 2026-12-11: an undone naval move left two moves of the same ships in the log)
+    final String what = STEPS.size() > 0 ? STEPS.lastLabel() : null;
     while (TAGS.contains(STEPS.size()) && STEPS.canUndo()) { TAGS.remove(STEPS.size()); STEPS.requestUndo(); }
     if (STEPS.canUndo()) STEPS.requestUndo();
+    if (what != null) GameModule.getGameModule().sendAndLog(Setup.say(Engine.mySide() + " undoes: " + what));
   }
 
   /** A free drag on the map (no rules step): the player's own; a card from a hand is a reveal. */
@@ -123,7 +126,11 @@ final class Steps {
     }
     @Override public boolean canRedo() { return STEPS.canRedo(); }
     @Override public int redoSteps() { return STEPS.redoSteps(); }
-    @Override public void requestRedo() { STEPS.requestRedo(); }
+    @Override public void requestRedo() {
+      if (!STEPS.canRedo()) return;
+      STEPS.requestRedo();
+      GameModule.getGameModule().sendAndLog(Setup.say(Engine.mySide() + " redoes: " + STEPS.lastLabel()));
+    }
   };
 
   /** Why Undo stops here, naming the step it stops at; null when there is nothing to undo. */

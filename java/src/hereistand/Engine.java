@@ -105,6 +105,24 @@ final class Engine {
   /** Turns a two-sided piece over for the rules code, without the piece's own "flips" report: the code logs the
    *  step in its own words (Mark's test report, 2026-12-10: "Ottoman flips X to X" for every flip, by any power). */
   static Command flip(GamePiece p) {
+    // the side layer turned directly: a key press would fire the piece's report trait, which shows "Ottoman flips X"
+    // on this computer at once whatever quiet() strips from the command (Mark's game, 2026-12-11: "Ottoman flips
+    // England control to England control (Protestant)" for each Protestant win)
+    final GamePiece outer = VASSAL.counters.Decorator.getOutermost(p);
+    for (GamePiece g = outer; g instanceof VASSAL.counters.Decorator; g = ((VASSAL.counters.Decorator) g).getInner()) {
+      if (!(g instanceof VASSAL.counters.Embellishment) || !"Side".equals(((VASSAL.counters.Embellishment) g).getLayerName())) continue;
+      try {
+        final java.lang.reflect.Field nf = VASSAL.counters.Embellishment.class.getDeclaredField("nValues");
+        nf.setAccessible(true);
+        final int n = nf.getInt(g);
+        if (n < 2) break;
+        final VASSAL.command.ChangeTracker t = new VASSAL.command.ChangeTracker(outer);
+        final VASSAL.counters.Embellishment e = (VASSAL.counters.Embellishment) g;
+        e.setValue((e.getValue() + 1) % n);
+        return t.getChangeCommand();
+      }
+      catch (ReflectiveOperationException | RuntimeException x) { break; }
+    }
     return quiet(p.keyEvent(javax.swing.KeyStroke.getKeyStroke('F', java.awt.event.InputEvent.CTRL_DOWN_MASK)));
   }
 

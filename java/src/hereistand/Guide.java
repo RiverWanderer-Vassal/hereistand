@@ -497,7 +497,7 @@ final class Guide {
         }
         if (ct.getItemCount() > 0) m.add(ct);
       }
-      m.add(item("End the " + pw + " impulse", "done"));
+      if (!Actions.played().isEmpty()) m.add(item("End the " + pw + " impulse", "done"));   // no card yet: play one or pass (11; Mark refused 3 times)
       if (Actions.played().isEmpty()) m.add(item(pw + " passes", "pass"));
     }
     if (!"Over".equals(ph) && withFinish) addFinish(m);

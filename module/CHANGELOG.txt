@@ -1,3 +1,10 @@
+v0.3.120
+- Flips made by the rules (control markers turning Protestant or back, debaters committed or uncommitted) no longer
+  log a stray "Ottoman flips X to X" line: the rules' own line says what happened.
+- Undo and Redo are logged ("Ottoman undoes: ..."), so a step taken back no longer looks as if it happened twice.
+- "End the impulse" is offered only once a card is played; before that the choices are play a card or pass (11).
+- Winter lines no longer cite 19.3 twice, and read "returns" for a single unit.
+
 v0.3.119
 - Treachery! no longer offers a siege that is over: when Hungary-Bohemia was defeated (22.5) the Hungarians besieged in
   Buda were eliminated but the siege stayed on record, so Buda was still offered after the Ottoman took it.
