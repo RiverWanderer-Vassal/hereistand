@@ -1792,6 +1792,7 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method resolveM = Class.forName("hereistand.Combat", true, cl).getDeclaredMethod("resolve", String.class, String.class, String.class, String.class, String.class);
     resolveM.setAccessible(true);
     final String[] jb = new String[1];
+    seededF.set(null, new Dice(1));   // no hits yet: the battle is still open, so Janissaries is offered (card 1)
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try { final VASSAL.command.Command x = (VASSAL.command.Command) resolveM.invoke(null, "field", "Ottoman", "Graz", "Agram", ""); made.add(x); final StringBuilder b = new StringBuilder(); chat(x, b); jb[0] = b.toString(); }
       catch (Exception e) { throw new RuntimeException(e); }

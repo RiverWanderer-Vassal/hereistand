@@ -193,6 +193,17 @@ final class Bot {
     return null;
   }
 
+  /** The defender's chance in percent of not losing the field battle now pending (13.3; ties go to the defender). */
+  static int defenderOdds() {
+    final String[] p = Land.pending();
+    if (p == null || p.length < 6) return 50;
+    final Data.Space at = Data.SPACES.get(p[3]);
+    if (at == null) return 50;
+    final List<VASSAL.counters.GamePiece> att = Land.byIds(p[4]), def = Land.army(at, p[5], false);
+    final int an = Land.units(att) + Land.bestBattle(att), dn = Land.units(def) + Land.bestBattle(def) + 1;
+    return 100 - Land.winChance(an, dn);
+  }
+
   static List<String[]> options(String side) {
     Engine.botSide = side;
     try { return Guide.options(); }
@@ -324,10 +335,12 @@ final class Bot {
       case "transport": return 4;
       case "naval": return "add".equals(a1) && o.length > 7 ? Policy.navalAdd(side, a2, o[5], o[7]) : "go".equals(a1) ? 15 : 5;
       case "intercept": return "none".equals(a1) ? 10 : 6;
-      case "avoid": return 6;
-      case "withdraw": return 8;
-      case "fight": return 7;
-      case "retreat": return "inside".equals(a1) ? 6 + Integer.parseInt(a2) : 5;   // 14.1: hold the fortress with as many as may go in
+      // 13.3, 13.4: by the odds, so the random tie-break can't send a lone unit into a hopeless battle (Mark: the
+      // Papacy's 1 unit fought 6 Ottoman dice at Ravenna instead of withdrawing into the fortifications)
+      case "avoid": return 6 + (defenderOdds() < 40 ? 4 : 0);
+      case "withdraw": return defenderOdds() < 60 ? 14 : 6;
+      case "fight": return 4 + defenderOdds() / 8.0;
+      case "retreat": return "inside".equals(a1) ? 9 + Integer.parseInt(a2) : 5;   // 14.1: hold the fortress with as many as may go in
       case "loss": return "cheapest".equals(a1) ? 10 : 2;                    // the cheapest units go first
       case "respond": return Policy.respondScore(side, a1);                     // Foul Weather, Gout, The Wartburg (6.1)
       case "combat": {

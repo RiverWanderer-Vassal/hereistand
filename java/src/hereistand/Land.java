@@ -893,7 +893,9 @@ final class Land {
       ar = Religion.roll(rng, an, "field battle in " + at.name + ", " + att); dr = Religion.roll(rng, dn, "field battle in " + at.name + ", the defenders");
       ah = Debate.hits(ar) + tercio(rng, aT); dh = Debate.hits(dr) + tercio(rng, dT);
     }
-    if (pre == null && Combat.janissaries(att, defenders, mods)) {
+    // Janissaries' 5 more dice change nothing once the Ottoman has already eliminated every enemy unit and won (Mark)
+    final boolean decided = "Ottoman".equals(att) ? ah >= units(d) && ah > dh : dh >= units(af) && dh >= ah;
+    if (pre == null && !decided && Combat.janissaries(att, defenders, mods)) {
       final String sa = aFirst ? "Surprise Attack: " + the(att) + " rolled first. " : dFirst ? "Surprise Attack: " + the(def) + " rolled first. " : "";
       return c.append(Combat.janissaryWindow("field", att, at.name, entered, mods, ar, dr, ah - Debate.hits(ar), dh - Debate.hits(dr),
         sa + "Field battle in " + at.name + " (14): " + the(att) + " rolls " + an + " dice " + Arrays.toString(ar) + ", " + ah + " hits; "
