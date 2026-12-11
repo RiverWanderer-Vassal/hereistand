@@ -1,4 +1,7 @@
 v0.3.98
+- New: at the start of each of your impulses the "Your choice" window lists what changed for you since your last
+  one: spaces lost or taken, unrest, sieges, land units, squadrons and leaders lost, cards gained or gone, wars,
+  peace and alliances, victory points and the Protestant spaces.
 - Winter: distance home counts every land space and every sea zone crossed as 1 (12.5, 19.3); before, a sea crossing
   could make a far fortress look nearer, so a nearer one (Vienna from Trieste, issue 112) was not offered.
 - Winter: a fortress with room for only some of the ticked units is lit too; send as many as fit and the rest go on.

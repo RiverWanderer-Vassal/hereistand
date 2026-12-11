@@ -1140,6 +1140,24 @@ public class Check extends VassalTest {
       System.out.println("  Winter distances from Trieste: Vienna " + d.get("Vienna") + ", Venice " + d.get("Venice"));
       expect("Winter: Vienna is reachable from Trieste (19.3)", d.containsKey("Vienna"), true);
     }
+    { // start-of-impulse summary (Mark, 2026-12-11): a space lost shows as "Lost control of ..."
+      final Class<?> rc = Class.forName("hereistand.Recap", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method snap = rc.getDeclaredMethod("snapshot", String.class);
+      final java.lang.reflect.Method diff = rc.getDeclaredMethod("diff", String.class, java.util.Map.class, java.util.Map.class);
+      final java.lang.reflect.Method ctlM3 = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("control", String.class, spC);
+      snap.setAccessible(true); diff.setAccessible(true); ctlM3.setAccessible(true);
+      final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object edirne = ((java.util.Map<?, ?>) spF.get(null)).get("Edirne");
+      final Object[] out = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        final Object a = snap.invoke(null, "Ottoman");
+        final VASSAL.command.Command c = (VASSAL.command.Command) ctlM3.invoke(null, "Hapsburg", edirne);
+        out[0] = diff.invoke(null, "Ottoman", a, snap.invoke(null, "Ottoman"));
+        ((VASSAL.command.Command) ctlM3.invoke(null, "Ottoman", edirne)).execute();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  Recap: " + out[0]);
+      expect("the summary says Edirne was lost", String.valueOf(out[0]).contains("Lost control of Edirne (to Hapsburg)"), true);
+    }
     { // Charles Bourbon (card 70, six-power): any space the power controls, not German/Italian only (Mark, 2026-12-11)
       final java.lang.reflect.Method bsM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("bourbonSpaces", String.class);
       bsM.setAccessible(true);

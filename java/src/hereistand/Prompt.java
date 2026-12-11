@@ -31,6 +31,7 @@ final class Prompt {
   private static String shown = "";      // the step the window was built for
   private static String dismissed = "";  // the step the player put off with "Later"
   private static String drill = "";
+  private static List<String> recap;      // "Since your last impulse" lines, at the start of the player's impulse
   /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
   private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
@@ -79,6 +80,9 @@ final class Prompt {
     final GameModule gm = GameModule.getGameModule();
     if (java.awt.GraphicsEnvironment.isHeadless()) return;
     if (gm == null || !gm.getGameState().isGameStarted() || !Engine.enforced()) { hide(); return; }
+    final List<String> people = new java.util.ArrayList<>();
+    for (String p : Engine.myPowers()) if (!Bot.plays(p) && Engine.players().contains(p)) people.add(p);
+    Recap.track(people);   // start-of-impulse summary: the picture at the end of each of this player's impulses
     final String me = current();
     if (me.isEmpty() || !Engine.players().contains(me) || Bot.plays(me)) { hide(); return; }
     // the player asked not to be asked again this impulse or turn: answer "let it go on" for them (6.1)
@@ -113,6 +117,7 @@ final class Prompt {
       hint = "A long list: you can also right-click the space on the map to choose it there.";
     }
     if (opts.isEmpty() && hint.isEmpty()) { hide(); return; }
+    recap = Actions.played().isEmpty() ? Recap.lines(me) : null;   // the start of this player's impulse (11)
     show(opts, later, hint);
   }
 
@@ -144,6 +149,13 @@ final class Prompt {
     final JPanel list = new JPanel();
     list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
     list.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+    if (recap != null && !recap.isEmpty()) {
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>Since your last impulse</b><ul style='margin-left:12px'>");
+      for (String l : recap) r.append("<li>").append(esc(l)).append("</li>");
+      final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
+      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+      list.add(h);
+    }
     if (!hint.isEmpty()) {
       final JLabel h = new JLabel("<html><body style='width:300px'>" + esc(hint) + "</body></html>");
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
