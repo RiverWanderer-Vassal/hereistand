@@ -110,10 +110,13 @@ public class Check extends VassalTest {
     final java.lang.reflect.Field refusedF = engine.getDeclaredField("refused");
     refusedF.setAccessible(true);
     expect("1517 starts at set-up", status.invoke(null), "Turn 1 · Set-up");
+    // "Finish this phase" stands out only when nothing is pending (Mark, 2026-12-11)
+    expect("set-up: Finish this phase is bold at the top", finishState(cl), "hot 0");
     logged("Luther's 95 Theses Phase", act(act, "next"), "Luther's 95 Theses Phase (18.1)");
     expect("the Protestant holds Luther's 95 Theses", onMap("Protestant hand"), 2);
     expect("Luther's 95 Theses comes first (18.1)", act(act, "next") + refusedF.get(null),
            "The Protestant plays Luther's 95 Theses first (18.1).");
+    expect("Luther: Finish this phase greyed with the reason", finishState(cl).startsWith("grey ") && finishState(cl).contains("Luther's 95 Theses first"), true);
     final String theses = act(act, "theses");
     logged("Luther's 95 Theses", theses, "5 Reformation attempts in the German language zone, 1 extra die each (18.1).");
     expect("Luther in Wittenberg", loc(find("Luther (reformer)")), "Wittenberg");
@@ -3073,6 +3076,26 @@ public class Check extends VassalTest {
     String all = log;
     for (int i = 0; i < 6 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) all += "\n" + act(act, "combat", "done");
     return all;
+  }
+
+  /** How the Turn menu shows "Finish this phase": "hot <index>", "plain <index>" or "grey <index> <text>". */
+  static String finishState(ClassLoader cl) throws Exception {
+    final java.lang.reflect.Method menuM = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("menu");
+    menuM.setAccessible(true);
+    final javax.swing.JPopupMenu m = (javax.swing.JPopupMenu) menuM.invoke(null);
+    for (int i = 0; i < m.getComponentCount(); i++) {
+      if (!(m.getComponent(i) instanceof javax.swing.JMenuItem)) continue;
+      final javax.swing.JMenuItem it = (javax.swing.JMenuItem) m.getComponent(i);
+      if (!"next".equals(it.getClientProperty("his.action"))) continue;
+      if (!it.isEnabled()) return "grey " + i + " " + it.getText();
+      return it.getClientProperty("his.finish") + " " + i;
+    }
+    final StringBuilder b = new StringBuilder("none:");
+    for (int i = 0; i < m.getComponentCount(); i++) {
+      final java.awt.Component c = m.getComponent(i);
+      b.append(" [").append(c.getClass().getSimpleName()).append(c instanceof javax.swing.JMenuItem ? " " + ((javax.swing.JMenuItem) c).getText() + " " + ((javax.swing.JMenuItem) c).getClientProperty("his.action") : "").append("]");
+    }
+    return b.toString();
   }
 
   static String act(java.lang.reflect.Method act, String action, String... args) throws Exception {

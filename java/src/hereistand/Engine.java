@@ -539,42 +539,52 @@ final class Engine {
     return new NullCommand();
   }
 
-  private static Command next() {
+  /** Why the phase can't end now (the first thing still to do), or "" when it can. No side effects: the Turn menu
+   *  asks it to show "Finish this phase" plain with the reason, or bold at the top when nothing is pending. */
+  static String nextBlock() {
     final String ph = phase();
-    if ("Over".equals(ph)) return refuse("The game is over.");
+    if ("Over".equals(ph)) return "The game is over.";
+    if ("Start".equals(ph) && prop("ScenarioKey").isEmpty() && enforced()) return "No scenario is set up: start one from File, New Game.";
     if ("Action".equals(ph) && enforced() && intProp("Passes", 0) < players().size()) {
-      return refuse("The Action Phase goes on until every power has passed in consecutive impulses (11): "
+      return ("The Action Phase goes on until every power has passed in consecutive impulses (11): "
                     + prop("Impulse") + " to play.");
     }
     if ("Luther".equals(ph) && enforced() && !"true".equals(prop("ThesesPlayed"))) {
-      return refuse("The Protestant plays Luther's 95 Theses first (18.1).");
+      return ("The Protestant plays Luther's 95 Theses first (18.1).");
     }
-    if (Segments.on() && !Segments.seg().isEmpty()) return refuse(Segments.TITLE.get(Segments.seg()) + ": " + Segments.turnOf() + " to finish first (9).");
-    if (Combat.window() != null) return refuse("A battle waits for Combat cards first (14, 15, 16).");
-    if (Combat.janissaryPending() != null) return refuse("A battle waits for the Ottoman to decide on Janissaries (card 1).");
-    if (Combat.rowersPending() != null || Naval.rollPending() != null) return refuse("A naval combat or roll waits for Professional Rowers first (card 34).");
-    if (Response.window() != null) return refuse("A Response card may answer first.");
-    if (!prop("Artillery").isEmpty()) return refuse("An assault waits for Siege Artillery first (15.1).");
-    if (enforced() && DiploEvents.step() != null) return refuse(DiploEvents.title() + ": choose first (Two-Player 9).");
-    if (Events.step() != null) return refuse(Events.title() + ": choose first.");
-    if (NewWorld.choice() != null) return refuse(Data.The(NewWorld.choice()[0]) + " chooses what " + NewWorld.choice()[1] + " does first (20.2).");
-    if (enforced() && Peace.pending() != null) return refuse("Finish the peace under way first (Two-Player 9).");
+    if (Segments.on() && !Segments.seg().isEmpty()) return (Segments.TITLE.get(Segments.seg()) + ": " + Segments.turnOf() + " to finish first (9).");
+    if (Combat.window() != null) return ("A battle waits for Combat cards first (14, 15, 16).");
+    if (Combat.janissaryPending() != null) return ("A battle waits for the Ottoman to decide on Janissaries (card 1).");
+    if (Combat.rowersPending() != null || Naval.rollPending() != null) return ("A naval combat or roll waits for Professional Rowers first (card 34).");
+    if (Response.window() != null) return ("A Response card may answer first.");
+    if (!prop("Artillery").isEmpty()) return ("An assault waits for Siege Artillery first (15.1).");
+    if (enforced() && DiploEvents.step() != null) return (DiploEvents.title() + ": choose first (Two-Player 9).");
+    if (Events.step() != null) return (Events.title() + ": choose first.");
+    if (NewWorld.choice() != null) return (Data.The(NewWorld.choice()[0]) + " chooses what " + NewWorld.choice()[1] + " does first (20.2).");
+    if (enforced() && Peace.pending() != null) return ("Finish the peace under way first (Two-Player 9).");
     if (enforced() && Diplo.invasion() != null) {
-      return refuse(Data.The(Diplo.invasion()[2]) + " places the invasion force first (" + Diplo.invasion()[8] + ").");
+      return (Data.The(Diplo.invasion()[2]) + " places the invasion force first (" + Diplo.invasion()[8] + ").");
     }
     if (Diplo.due() && enforced() && !Diplo.next().isEmpty()) {
-      return refuse(Data.The(Diplo.next()) + " plays a Diplomatic card first (Two-Player 9).");
+      return (Data.The(Diplo.next()) + " plays a Diplomatic card first (Two-Player 9).");
     }
     if ("Diet of Worms".equals(ph) && enforced() && !"true".equals(prop("WormsDone"))) {
       final List<String> wait = new ArrayList<>();
       for (String pw : Worms.POWERS) if (Worms.chosen(pw).isEmpty()) wait.add(pw);
-      return refuse("The Diet of Worms waits for a card from: " + String.join(", ", wait) + " (18.1).");
+      return ("The Diet of Worms waits for a card from: " + String.join(", ", wait) + " (18.1).");
     }
     if (enforced() && !prop("Attempts").isEmpty()) {
       final String[] p = Religion.pending();
-      return refuse("Flip".equals(p[0]) ? "Flip the " + p[2] + " space" + ("1".equals(p[2]) ? "" : "s") + " won first (" + (p.length > 4 ? "18.5" : "18.1") + ")."
+      return ("Flip".equals(p[0]) ? "Flip the " + p[2] + " space" + ("1".equals(p[2]) ? "" : "s") + " won first (" + (p.length > 4 ? "18.5" : "18.1") + ")."
                     : "Make the " + p[2] + " " + p[0] + " attempts first (18).");
     }
+    return "";
+  }
+
+  private static Command next() {
+    final String ph = phase();
+    final String block = nextBlock();
+    if (!block.isEmpty()) return refuse(block);
     Command c = new NullCommand();
     if ("Winter".equals(ph) && !"all".equals(prop("WinterDone"))) {
       // the phase ends before every power chose: the rest go home by the rules, then 19.4 to 19.8 (19.3)

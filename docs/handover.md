@@ -554,6 +554,13 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## "Finish this phase" (v0.3.117)
+- Mark, 2026-12-11: make "Finish this phase" prominent only when nothing more is pending. Guide.addFinish: Engine.nextBlock()
+  (the refusal checks of next(), side-effect free) non-empty -> greyed item with the reason; the person's own steps in the
+  menu or Guide.waitingOn() non-empty -> plain item at the bottom naming what is open; else bold green at the top, and the
+  Turn button turns green (Guide.hot, worked out with waitingOn's cache). Guide.menu(false) builds the options without it
+  (the status timer collects options off the event thread, so no shared flag). Test: Check.finishState.
+
 ## Mark's game reports, 2026-12-11 (v0.3.108 to v0.3.116)
 - Recap names minor-power interventions and deactivations (v0.3.108).
 - Winter.fullNote: a nearer full fortress that holds own units says "send some to a capital first" (19.3; v0.3.109).
