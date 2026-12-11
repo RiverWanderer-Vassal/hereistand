@@ -1,3 +1,7 @@
+v0.3.105
+- The first summary of a new game names the scenario and lists the cards dealt to you, instead of the whole set-up
+  as changes.
+
 v0.3.104
 - At the start of your impulse the "Your choice" window lists the cards in your hand whose event can't be played now,
   each with the reason (before, the reason was only on hover in the Turn menu).
