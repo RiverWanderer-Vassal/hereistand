@@ -280,11 +280,17 @@ final class Land {
     // 21.6: once the Schmalkaldic League forms, the Hapsburgs and Papacy are at war with the Protestant for good
     if ("true".equals(Engine.prop("Schmalkaldic")) && a.equals("Protestant") != b.equals("Protestant")
         && (Set.of("Hapsburg", "Papacy").contains(a) || Set.of("Hapsburg", "Papacy").contains(b))) return true;
+    // 22.2 step 5: an active minor power's diplomacy is its major ally's, so its enemies are the ally's enemies
+    final String ma = Minor.MINORS.contains(a) ? Minor.ally(a) : "", mb = Minor.MINORS.contains(b) ? Minor.ally(b) : "";
+    if (!ma.isEmpty() || !mb.isEmpty()) return atWar(ma.isEmpty() ? a : ma, mb.isEmpty() ? b : mb);
     return status("At War", a, b);
   }
 
   static boolean allied(String a, String b) {
     if (a.equals(b)) return true;
+    // 22.3: an active minor power's units and spaces are treated as its major ally's
+    final String ma = Minor.MINORS.contains(a) ? Minor.ally(a) : "", mb = Minor.MINORS.contains(b) ? Minor.ally(b) : "";
+    if (!ma.isEmpty() || !mb.isEmpty()) return allied(ma.isEmpty() ? a : ma, mb.isEmpty() ? b : mb);
     if (Engine.twoPlayer() && "true".equals(Engine.prop("Schmalkaldic")) && Set.of(a, b).equals(Set.of("Hapsburg", "Papacy"))) return true;
     return status("Allied", a, b);
   }

@@ -1,3 +1,8 @@
+v0.3.107
+- Venice after the Papacy intervenes for it (or any minor power once activated): its spaces are read as the ally's,
+  and its enemies are the ally's enemies (22.2 step 5, 22.3). Before, an old independent marker on Venice hid the
+  Papal control marker, so an Ottoman at war with the Papacy could not move onto Venice.
+
 v0.3.106
 - Foreign Recruits (card 76) played as an event: its 4 CP are spent only on building military units; moves, naval
   moves and transport are refused, and no move destinations are lit. The Ottoman may also build units other than

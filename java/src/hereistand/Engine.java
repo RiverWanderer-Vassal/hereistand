@@ -128,6 +128,7 @@ final class Engine {
 
   /** The power with political control of a space (2.4): the control marker there, else its home power. */
   static String control(Data.Space s) {
+    String indep = null;
     for (GamePiece p : Religion.at(s)) {
       final String n = name(p);
       String c = null;
@@ -135,11 +136,12 @@ final class Engine {
       else if (n.endsWith(" control")) c = n.substring(0, n.length() - " control".length());
       if (c == null) continue;
       // an independent marker on a minor power's home space only shows its religion (Religion.flip, 18.3 note): the
-      // minor still controls it (Mark, 2026-12-11: Venice treated as an enemy of the Ottoman; the Fable review)
-      if ("Independent".equals(c) && Minor.MINORS.contains(s.home)) return s.home;
+      // minor still controls it (Mark, 2026-12-11: Venice treated as an enemy of the Ottoman; the Fable review). A major
+      // power's marker beside it, such as the ally's after an activation (22.2 steps 3, 4), wins whatever the stacking order.
+      if ("Independent".equals(c)) { if (indep == null) indep = Minor.MINORS.contains(s.home) ? s.home : c; continue; }
       return c;
     }
-    return s.home;
+    return indep != null ? indep : s.home;
   }
 
   /** Key boxes covered on a power card (4, 6.2): every square marker not on the map is on the card, so the

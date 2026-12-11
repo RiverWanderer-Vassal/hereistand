@@ -1385,6 +1385,16 @@ public class Check extends VassalTest {
     final String iv = run.apply("intervene", new String[] {"yes"});
     logged("the Papacy intervenes (9.6 step 5)", iv, "The Papacy intervenes for Venice, 2 CP");
     logged("a Phony War for the declarer (9.6 step 6)", iv, "The Ottoman takes a Phony War -1 VP marker");
+    {   // Venice after the Papacy intervenes: a Papal ally, Papal-controlled and at war with the Ottoman (9.6 step 5, 22.2)
+      final java.lang.reflect.Method atWarM = landC.getDeclaredMethod("atWar", String.class, String.class);
+      atWarM.setAccessible(true);
+      final java.lang.reflect.Method ctlM = act.getDeclaringClass().getDeclaredMethod("control", Class.forName("hereistand.Data$Space", true, cl));
+      ctlM.setAccessible(true);
+      final Object venice = ((java.util.Map<?, ?>) spacesF.get(null)).get("Venice");
+      expect("the Ottoman is at war with the Papacy after the intervention (9.6 step 5)", atWarM.invoke(null, "Ottoman", "Papacy"), true);
+      expect("and so with Venice, the Papacy's ally (22.3)", atWarM.invoke(null, "Ottoman", "Venice"), true);
+      expect("Venice is Papal-controlled (22.2)", ctlM.invoke(null, venice), "Papacy");
+    }
     final java.lang.reflect.Method phonyVp = Class.forName("hereistand.Phony", true, cl).getDeclaredMethod("vp", String.class);
     phonyVp.setAccessible(true);
     expect("the Phony War costs the Ottoman 1 VP (9.6 step 6)", phonyVp.invoke(null, "Ottoman"), 1);
