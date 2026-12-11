@@ -570,5 +570,6 @@ Status on 10 December 2026:
 - v0.3.58: Guide.waitingOn() (turn bar): the powers with a step now (Bot.options per power, Halley's Comet and debater
   bonuses ignored), worked out only when the state key changes. Land.lose order: mercenary, cavalry, regular (rules
   example at 14). v0.3.59: field battles pause for a person's choice of losses (Land state losses|who|space|left|A/D|defender losses|kinds|rest~;
-  act loss <kind>|cheapest; Land.afterLosses runs the rest of the battle). v0.3.60: assaults too (stages SA/SD, rest = space~attacker~controller~hits; Land.assaultTail). Not yet for naval
-  battles or foreign wars.
+  act loss <kind>|cheapest; Land.afterLosses runs the rest of the battle). v0.3.60: assaults too (stages SA/SD, rest = space~attacker~controller~hits; Land.assaultTail). Naval battles need no
+  choice: 16.2 step 8 fixes the order (squadrons per 2 hits, then corsairs; loaned and allied squadrons go first, logged).
+  Foreign wars: only the power's own units, cheapest first.
