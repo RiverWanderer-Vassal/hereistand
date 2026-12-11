@@ -35,19 +35,30 @@ public class HisMenu extends MenuDisplayer {
     super.addTo(parent);
     if (!(parent instanceof VASSAL.build.module.Map)) return;
     final VASSAL.build.module.Map m = (VASSAL.build.module.Map) parent;
-    if (!Religion.EUROPE.equals(m.getMapName())) return;
+    if (!Religion.EUROPE.equals(m.getMapName()) && !"Power Cards".equals(m.getMapName())) return;
     javax.swing.ToolTipManager.sharedInstance().registerComponent(m.getView());
     m.getView().addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
         String tip = null;
-        try {
-          GamePiece p = m.findPiece(m.componentToMap(e.getPoint()), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
-          if (p instanceof Stack) p = ((Stack) p).topPiece();
-          if (p != null && "control".equals(String.valueOf(p.getProperty("Kind")))) tip = controlNote(p);
-        } catch (RuntimeException x) { tip = null; }
-        m.getView().setToolTipText(tip);
+        try { tip = noteAt(m, m.componentToMap(e.getPoint())); }
+        catch (RuntimeException x) { tip = null; }
+        if (!java.util.Objects.equals(tip, m.getView().getToolTipText())) m.getView().setToolTipText(tip);
       }
     });
+  }
+
+  /** The note of the control marker under this map point, or null. Looks at the markers themselves, not the top piece:
+   *  a marker lies under the units in its space (Mark, 2026-12-11: no hover note on the key and control markers). */
+  static String noteAt(VASSAL.build.module.Map m, Point pt) {
+    GamePiece best = null;
+    for (GamePiece g : Engine.pieces(m)) {
+      if (!"control".equals(String.valueOf(g.getProperty("Kind")))) continue;
+      final Point at = g.getPosition();
+      final java.awt.Rectangle r = g.boundingBox();
+      if (r.width <= 0 || r.height <= 0) r.setBounds(-38, -38, 76, 76);
+      if (r.contains(pt.x - at.x, pt.y - at.y)) best = g;
+    }
+    return best == null ? null : controlNote(best);
   }
 
   /** "Hapsburg key control marker (Catholic side). Belgrade: an Ottoman home key, now Hapsburg-controlled." */
@@ -64,6 +75,7 @@ public class HisMenu extends MenuDisplayer {
                         : ("Ottoman".equals(s.home) || "England".equals(s.home) ? "an " : "a ") + Diplo.adj(s.home) + " home " + kind;
       b.append("<br>").append(s.name).append(": ").append(home).append(", now ").append(Engine.control(s)).append("-controlled.");
     }
+    else b.append("<br>On the power card: placed on the map when this power takes control of a key (12.2).");
     b.append("<br>Control changes only by the rules (12.2).</html>");
     return b.toString();
   }

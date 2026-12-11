@@ -1,3 +1,8 @@
+v0.3.119
+- Treachery! no longer offers a siege that is over: when Hungary-Bohemia was defeated (22.5) the Hungarians besieged in
+  Buda were eliminated but the siege stayed on record, so Buda was still offered after the Ottoman took it.
+- Hovering over a key or control marker shows its note again, also under the units in its space and on the power cards.
+
 v0.3.118
 - Naval units can be dragged in the Action Phase: dropping ships in a sea zone or port next to them declares that move
   in the Naval Move under way, or starts a Naval Move (1 CP) when the impulse has none yet (16.1). Then choose "Make

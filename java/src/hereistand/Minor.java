@@ -124,7 +124,7 @@ final class Minor {
       if (!inside.isEmpty()) {
         c = c.append(Setup.say("The Hungarian units besieged in " + s.name + " are eliminated (22.5).")).append(Land.lose(inside, Land.units(inside), "Hungary"));
       }
-      c = c.append(Land.setBesieged(s.name, "Hungary", false));
+      c = c.append(Land.setBesieged(s.name, "Hungary", false)).append(Land.clearSiege(s.name));   // the siege ends too (Mark: Treachery! offered Buda)
     }
     // all Hungarian home spaces with Ottoman land units come under Ottoman control, keys under siege too (22.5)
     for (Data.Space s : Data.SPACES.values()) {
