@@ -1,3 +1,10 @@
+v0.3.100
+- Interceptions, assaults and field battles take the largest formation the leaders may command, breaking counters
+  down when whole ones won't make it (5.1, 5.2). Before, two 4-unit counters under a command-6 leader gave only 4.
+- An unfortified port that changes hands: ships of a power not friendly to the new owner sail at once to a sea zone
+  next to the port that is free of enemy ships, one next to a port of their own if there is one (12.2, 16.2 step 9);
+  with none, they go to the Turn Track. Before, they stayed in the port.
+
 v0.3.99
 - Losing a field battle in your own fortified space: you may now withdraw up to 4 units and your army leaders into
   the fortifications, and the rest retreat (14.1). The retreat menu lists how many go in. If the winners don't

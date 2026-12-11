@@ -1144,6 +1144,33 @@ public class Check extends VassalTest {
       expect("the Ottoman VP marker shows its total (23.2)", at.contains("Victory Track " + (vp % 30)) || at.endsWith(" " + (vp % 30)), true);
       System.out.println("  Ottoman VP " + vp + ", marker at " + at);
     }
+    { // the largest formation breaks counters down: two 4s under a command-6 leader make 6, not 4 (5.1, 5.2)
+      final Class<?> lc = Class.forName("hereistand.Land", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method fm = lc.getDeclaredMethod("formationMade", spC, List.class, VASSAL.command.Command[].class);
+      final java.lang.reflect.Method armyM2 = lc.getDeclaredMethod("army", spC, String.class, Boolean.class);
+      final java.lang.reflect.Method pl = lc.getDeclaredMethod("place", GamePiece.class, spC);
+      final java.lang.reflect.Method un = lc.getDeclaredMethod("units", List.class);
+      final java.lang.reflect.Method cloneM = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+      for (java.lang.reflect.Method m : new java.lang.reflect.Method[] {fm, armyM2, pl, un, cloneM}) m.setAccessible(true);
+      final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object tabriz = ((java.util.Map<?, ?>) spF.get(null)).get("Edirne");
+      final Object[] got = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        VASSAL.command.Command c = new VASSAL.command.NullCommand();
+        for (String n : new String[] {"Ottoman regular (4)", "Ottoman regular (4)", "Ibrahim Pasha"}) {
+          final Object g = cloneM.invoke(null, n);
+          if (g != null) c = c.append((VASSAL.command.Command) pl.invoke(null, g, tabriz));
+        }
+        final List<?> st = (List<?>) armyM2.invoke(null, tabriz, "Ottoman", null);
+        got[1] = un.invoke(null, st);
+        final VASSAL.command.Command[] made = new VASSAL.command.Command[1];
+        got[0] = un.invoke(null, (List<?>) fm.invoke(null, tabriz, st, made));
+        made[0].getUndoCommand().execute();
+        c.getUndoCommand().execute();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  Formation under Ibrahim Pasha from " + got[1] + " units: " + got[0]);
+      expect("a command-6 leader leads 6 of 8+ units, counters broken down (5.1)", got[0], 6);
+    }
     { // odds on the prompts (U4): 2 dice + 0 make 9 in 10 of 36; 1 die never beats 1 die when ties go to the defender... sometimes
       final Class<?> lc = Class.forName("hereistand.Land", true, cl);
       final java.lang.reflect.Method c9 = lc.getDeclaredMethod("chance9", int.class), wc = lc.getDeclaredMethod("winChance", int.class, int.class);

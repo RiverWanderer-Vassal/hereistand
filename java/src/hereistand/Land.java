@@ -639,17 +639,17 @@ final class Land {
     final String who = key.split("@")[0];
     if (!Engine.mayAct(who)) return Engine.refuse("You don't play " + the(who) + ".");
     final Data.Space s = Data.SPACES.get(space), to = Data.SPACES.get(p[3]);
-    List<GamePiece> f = army(s, who, false);
-    // the largest formation: every leader, then units up to the limit, regulars first
-    f = formation(f);
+    // the largest formation: every leader, then units up to the limit, regulars first (counters broken down to fit)
+    final Command[] made = new Command[1];
+    final List<GamePiece> f = formationMade(s, army(s, who, false), made);
     final int[] dice = Religion.roll(rng, 2);
     final int bonus = bestBattle(f) + ("Ottoman".equals(who) && cavalry(f) ? 1 : 0)
                       - (!"Ottoman".equals(who) && cavalry(byIds(p[4])) ? 1 : 0);
     final int total = dice[0] + dice[1] + bonus;
     final boolean ok = total >= 9;
-    Command c = Setup.say(The(who) + " tries to intercept from " + space + " with " + names(f) + ": rolls "
+    Command c = made[0].append(Setup.say(The(who) + " tries to intercept from " + space + " with " + names(f) + ": rolls "
       + dice[0] + "+" + dice[1] + (bonus != 0 ? (bonus > 0 ? " +" : " ") + bonus : "") + " = " + total
-      + (ok ? ", success (9 or more, 13.2)." : ", fails (13.2)."));
+      + (ok ? ", success (9 or more, 13.2)." : ", fails (13.2).")));
     final List<String> tried = new ArrayList<>(Arrays.asList(p[5].split(",")));
     tried.add(key);
     p[5] = String.join(",", tried);
@@ -678,6 +678,27 @@ final class Land {
     int n = 0;
     for (GamePiece g : us) if (n + strength(g) <= lim) { out.add(g); n += strength(g); }
     return out;
+  }
+
+  /** The largest formation, breaking counters down when whole ones can't make it (5.1, 5.2; the Fable review: 8 units
+   *  as 4+4 under a command-6 leader gave only 4). The counter change, executed already, is in c[0]. */
+  static List<GamePiece> formationMade(Data.Space s, List<GamePiece> stack, Command[] c) {
+    c[0] = new NullCommand();
+    final List<GamePiece> f = formation(stack);
+    final List<GamePiece> leaders = new ArrayList<>(), us = new ArrayList<>();
+    for (GamePiece g : f) if (isLeader(g)) leaders.add(g);
+    for (GamePiece g : stack) if (isUnit(g)) us.add(g);
+    final int target = Math.min(formationLimit(leaders), units(us));
+    if (units(f) >= target || s == null) return f;
+    final String ids = resolve(spec(s, leaders, want(us, target)), c);
+    return ids == null ? f : byIds(ids);
+  }
+
+  /** How many units the largest formation holds (for prompts: counters are broken down when it acts). */
+  static int formationUnits(List<GamePiece> stack) {
+    final List<GamePiece> leaders = new ArrayList<>(), us = new ArrayList<>();
+    for (GamePiece g : stack) if (isLeader(g) && !Engine.name(g).equals(Engine.prop("Gout"))) leaders.add(g); else if (isUnit(g)) us.add(g);
+    return Math.min(formationLimit(leaders), units(us));
   }
 
   static Command place(GamePiece g, Data.Space s) {
@@ -822,7 +843,8 @@ final class Land {
     final List<GamePiece> d = new ArrayList<>();
     final Set<String> defenders = new LinkedHashSet<>();
     for (GamePiece g : army(at, null, false)) if (atWar(att, owner(g))) { d.add(g); defenders.add(owner(g)); }
-    final List<GamePiece> af = new ArrayList<>(formation(a));
+    final Command[] made = new Command[1];
+    final List<GamePiece> af = new ArrayList<>(formationMade(at, a, made));
     af.addAll(inside);   // 15.2: units inside join a relief force's battle, even beyond the formation limit
     final List<GamePiece> all = new ArrayList<>(a);
     all.addAll(inside);
@@ -838,7 +860,7 @@ final class Land {
     }
     int an = Math.max(0, units(af) + bestBattle(all) + Combat.extra(mods, "A", att, "field") - aCut);
     int dn = Math.max(0, units(d) + bestBattle(d) + 1 + Combat.extra(mods, "D", def1, "field") - dCut);
-    Command c = new NullCommand();
+    Command c = made[0];
     int[] ar, dr;
     int ah, dh;
     final boolean aFirst = Combat.has(mods, "A", 29), dFirst = !aFirst && Combat.has(mods, "D", 29);
@@ -868,9 +890,9 @@ final class Land {
     }
     if (pre == null && Combat.janissaries(att, defenders, mods)) {
       final String sa = aFirst ? "Surprise Attack: " + the(att) + " rolled first. " : dFirst ? "Surprise Attack: " + the(def) + " rolled first. " : "";
-      return Combat.janissaryWindow("field", att, at.name, entered, mods, ar, dr, ah - Debate.hits(ar), dh - Debate.hits(dr),
+      return c.append(Combat.janissaryWindow("field", att, at.name, entered, mods, ar, dr, ah - Debate.hits(ar), dh - Debate.hits(dr),
         sa + "Field battle in " + at.name + " (14): " + the(att) + " rolls " + an + " dice " + Arrays.toString(ar) + ", " + ah + " hits; "
-        + the(def) + " rolls " + dn + " dice " + Arrays.toString(dr) + ", " + dh + " hits.");
+        + the(def) + " rolls " + dn + " dice " + Arrays.toString(dr) + ", " + dh + " hits."));
     }
     if (aFirst) {
       aEarly = ah;
@@ -1282,6 +1304,7 @@ final class Land {
     for (GamePiece g : Religion.at(s)) {
       if (Engine.name(g).endsWith(" control")) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
     }
+    c = c.append(portShipsLeave(pw, s));
     if (!pw.equals(s.home)) {
       final GamePiece m = Religion.clone(pw + (s.key() ? " key control" : " control"));
       if (m != null) {
@@ -1350,19 +1373,20 @@ final class Land {
   /** The assault itself (15.1), with the Combat cards declared (mods, see Combat). */
   static Command assault(String pw, Data.Space s, Random rng, String mods) {
     final String ctl = Engine.control(s);
-    final List<GamePiece> a = formation(army(s, pw, false));
+    final Command[] made = new Command[1];
+    final List<GamePiece> a = formationMade(s, army(s, pw, false), made);
     final List<GamePiece> d = army(s, ctl, true);
     if (units(a) == 0 || (units(d) > 0 && !Arrays.asList(Engine.prop("Sieges").split(";")).contains(s.name + ":" + pw))) {
-      return Setup.say("The assault on " + s.name + " does not take place: the siege is broken (15.1).");
+      return made[0].append(Setup.say("The assault on " + s.name + " does not take place: the siege is broken (15.1)."));
     }
     final int du = unitsNoCav(d), au = unitsNoCav(a);
     final int an = (du > 0 || units(d) > 0 ? (au + 1) / 2 : au) + bestBattle(a) + Combat.extra(mods, "A", pw, "assault");
     final int dn = du + bestBattle(d) + 1 + Combat.extra(mods, "D", ctl, "assault");
     final int[] ar = Religion.roll(rng, Math.max(an, 0), "assault on " + s.name + ", " + pw), dr = Religion.roll(rng, dn, "assault on " + s.name + ", " + ctl);
     final int ah = Debate.hits(ar), dh = Debate.hits(dr);
-    Command c = Setup.say(pw + " assaults " + s.name + " (15.1): " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar) + ", "
+    Command c = made[0].append(Setup.say(pw + " assaults " + s.name + " (15.1): " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar) + ", "
       + ah + (ah == 1 ? " hit" : " hits") + "; " + ctl + " defends with " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", "
-      + dh + (dh == 1 ? " hit." : " hits."));
+      + dh + (dh == 1 ? " hit." : " hits.")));
     // 15.1 step 8: any power may now play Siege Artillery for the attacker
     final String art = Response.siegeArtillery(pw, s);
     if (!art.isEmpty()) {
@@ -1402,7 +1426,8 @@ final class Land {
   /** 15.1 steps 9 to 11. */
   static Command assaultResult(String pw, Data.Space s, int ah, int dh) {
     final String ctl = Engine.control(s);
-    final List<GamePiece> a = formation(army(s, pw, false));
+    final Command[] made = new Command[1];
+    final List<GamePiece> a = formationMade(s, army(s, pw, false), made);
     final List<GamePiece> d = army(s, ctl, true);
     final int al = Math.min(dh, units(a)), dl = Math.min(ah, units(d));
     final String[] rest = {s.name, pw, ctl, String.valueOf(ah)};
@@ -1411,6 +1436,33 @@ final class Land {
     Command c = lose(a, al, pw);
     if (choosing(d, dl, ctl, false)) return c.append(askLosses(ctl, s, dl, "SD", 0, d, rest));
     return c.append(lose(d, dl, ctl)).append(assaultTail(pw, s, ah));
+  }
+
+  /** 12.2: naval units of a power not friendly to the new controller in a port that changes hands retreat at once to
+   *  a sea zone next to the port free of enemy ships (16.2 step 9); one next to a port of their own if there is one
+   *  (the owner's choice, made for them). With none, they go to the Turn Track. */
+  static Command portShipsLeave(String pw, Data.Space s) {
+    if (s.seas.isEmpty() || s.fortified()) return new NullCommand();   // a fortress is taken by assault (15.1 step 10)
+    final java.util.Map<String, List<GamePiece>> by = new LinkedHashMap<>();
+    for (GamePiece g : Naval.at(s.name)) {
+      final String own = Naval.owner(g);
+      if (!own.isEmpty() && !allied(pw, own)) by.computeIfAbsent(own, k -> new ArrayList<>()).add(g);
+    }
+    Command c = new NullCommand();
+    for (java.util.Map.Entry<String, List<GamePiece>> e : by.entrySet()) {
+      String best = null;
+      for (String z : s.seas) {
+        if (Naval.enemyShips(e.getKey(), z)) continue;
+        if (best == null) best = z;
+        boolean home = false;
+        for (String q : Naval.adjacent(z)) { final Data.Space o = Data.SPACES.get(q); if (o != null && o != s && e.getKey().equals(Engine.control(o))) home = true; }
+        if (home) { best = z; break; }
+      }
+      if (best == null) { c = c.append(shipsInPort(pw, s, "12.2; no sea zone free of enemy ships")); continue; }
+      c = c.append(Setup.say(Naval.names(e.getValue()) + " leave " + s.name + " for the " + best + " (12.2, 16.2 step 9)."));
+      for (GamePiece g : e.getValue()) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(g, Naval.point(best)));
+    }
+    return c;
   }
 
   /** The defender's naval units and naval leaders in a port taken by assault go to the next turn of the Turn Track
