@@ -468,7 +468,8 @@ final class Bot {
       case "Translate scripture": return 36 + 40 * Policy.zoneRate(zone, true, 6) + z / 2;
       // with the odds (18.5); the Protestant scores by treatises and translations first, so it debates only with a big edge
       case "Call theological debate": return (prot ? 40 : 46) + z + 16 * Policy.debateEdge(side, where);
-      case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2;
+      // the more Protestant spaces, the more each one costs the Papacy on the track (23.2): burn books before St Peter's
+      case "Burn books": return prot ? 0 : 42 + 44 * Policy.zoneRate(zone, false, 2) + z / 2 + Math.max(0, VP.protestantSpaces(true) - 15);
       // St Peter's (18): sure VP, 1 for every 5 CP up to 5; worth more the nearer the next VP (strategy notes: VP from
       // St Peter's), nothing once the 5 VP are in
       case "Build Saint Peter's": return Engine.intProp("StPetersVP", 0) >= 5 ? 1 : 58 + 3 * Engine.intProp("StPetersCP", 0);

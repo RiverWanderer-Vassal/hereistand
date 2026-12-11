@@ -174,7 +174,7 @@ final class Military {
       case 7: return Rulers.occurred(16) ? "Here I Stand needs Luther alive (card 7)." : "";
       case 70:
         if ("Protestant".equals(pw) && !"true".equals(Engine.prop("Schmalkaldic"))) return "The Protestant may not gain mercenaries before the Schmalkaldic League (21.6; FAQ).";
-        return bourbonSpaces(pw).isEmpty() ? "Charles Bourbon needs a German or Italian space you control, not under siege, in unrest or held by an enemy (card 70; FAQ)." : "";
+        return bourbonSpaces(pw).isEmpty() ? "Charles Bourbon needs " + bourbonWhere().substring("Choose ".length()) : "";
       case 71: return rebelTargets().isEmpty() ? "No captured key can be targeted (card 71)." : "";
       case 91: return captured().isEmpty() ? "No leader is captured (card 91)." : "";
       case 60: {
@@ -221,8 +221,10 @@ final class Military {
       case 5: return Events.set("bull", "Papacy", "1", "").append(Setup.say("Papal Bull: the Papacy excommunicates a Protestant reformer (card 5; 21.5)."));
       case 6: return Events.set("leipzig", "Papacy", "1", "").append(Setup.say("Leipzig Debate: the Papacy calls a debate (card 6)."));
       case 7: return Events.set("hereistand", "Protestant", "1", "").append(Setup.say("Here I Stand: the Protestant takes a card from the discard pile (card 7)."));
-      case 70: return Events.set("bourbon", pw, "1", "").append(Setup.say("Charles Bourbon: " + pw + " adds the Renegade leader and 3 mercenaries"
-                                                                       + " in a German or Italian space it controls (card 70; Two-Player)."));
+      case 70: return Events.set("bourbon", pw, "1", "").append(Setup.say("Charles Bourbon: " + pw + " adds the Renegade leader and 3 "
+                                                                       + ("Ottoman".equals(pw) ? "cavalry" : "mercenaries")
+                                                                       + (Engine.twoPlayer() ? " in a German or Italian space it controls (card 70; Two-Player)."
+                                                                          : " in a space it controls" + (Land.atWar(pw, "France") ? ", or an empty space next to Lyon" : "") + " (card 70).")));
       case 71: return Events.set("rebels", pw, "1", "").append(Setup.say("City State Rebels: " + pw + " picks a captured key (card 71)."));
       case 76:
         return Engine.set("CP", "4").append(Engine.set("BuildOnly", "true"))
@@ -283,10 +285,28 @@ final class Military {
     return out;
   }
 
+  /** Charles Bourbon (card 70): a space the power controls, not under siege, in unrest or held by an enemy (FAQ); in the
+   *  Two-Player game a German or Italian one. Six-power card: or, at war with France, an unoccupied space next to
+   *  Lyon, which the power then controls (Mark, 2026-12-11: only Vienna had been offered to the Ottoman). */
+  static String bourbonWhere() {
+    return "Choose " + (Engine.twoPlayer() ? "a German or Italian space you control" : "a space you control") + ", not under siege, in unrest or held by an enemy"
+      + (Engine.twoPlayer() ? "" : " (or, at war with France, an empty space next to Lyon)") + " (card 70; FAQ).";
+  }
+
   static List<Data.Space> bourbonSpaces(String pw) {
     final List<Data.Space> out = new ArrayList<>();
+    final boolean two = Engine.twoPlayer();
+    if (!two && Land.atWar(pw, "France") && !"France".equals(pw)) {
+      final Data.Space lyon = Data.SPACES.get("Lyon");
+      final List<String> near = new ArrayList<>();
+      if (lyon != null) { near.addAll(lyon.adjacent); near.addAll(lyon.passes); }
+      for (String n : near) {
+        final Data.Space s = Data.SPACES.get(n);
+        if (s != null && !pw.equals(Engine.control(s)) && Land.army(s, null, null).stream().noneMatch(Land::isUnit)) out.add(s);
+      }
+    }
     for (Data.Space s : Data.SPACES.values()) {
-      if (!"German".equals(s.language) && !"Italian".equals(s.language)) continue;
+      if (two && !"German".equals(s.language) && !"Italian".equals(s.language)) continue;
       if (!pw.equals(Engine.control(s)) || underSiege(s) || Religion.unrest(s)) continue;
       boolean enemy = false;
       for (GamePiece g : Land.army(s, null, null)) if (Land.isUnit(g) && Land.atWar(pw, Land.owner(g))) enemy = true;
@@ -853,9 +873,12 @@ final class Military {
         return Engine.refuse("Play it now or hold it (card 7).");
       case "bourbon": {
         final Data.Space s = Data.SPACES.get(arg);
-        if (!"space".equals(what) || s == null || !bourbonSpaces(st[1]).contains(s)) return Engine.refuse("Choose a German or Italian space you control, not under siege, in unrest or held by an enemy (card 70; FAQ).");
-        return Events.done().append(Diplo.leader("Renegade leader", s)).append(Diplo.units(st[1] + " mercenary", 3, s))
-                     .append(Setup.say("Charles Bourbon: the Renegade leader and 3 " + Diplo.adj(st[1]) + " mercenaries enter " + s.name + "; he leaves at the end of the turn (card 70)."));
+        if (!"space".equals(what) || s == null || !bourbonSpaces(st[1]).contains(s)) return Engine.refuse(bourbonWhere());
+        final boolean cav = "Ottoman".equals(st[1]) && !Engine.twoPlayer();                       // the Ottoman gets cavalry (card 70)
+        Command c = Events.done();
+        if (!st[1].equals(Engine.control(s))) c = c.append(Land.control(st[1], s));                // next to Lyon: control comes with them
+        return c.append(Diplo.leader("Renegade leader", s)).append(Diplo.units(st[1] + (cav ? " cavalry" : " mercenary"), 3, s))
+                .append(Setup.say("Charles Bourbon: the Renegade leader and 3 " + Diplo.adj(st[1]) + (cav ? " cavalry" : " mercenaries") + " enter " + s.name + "; he leaves at the end of the turn (card 70)."));
       }
       case "rebels": {
         final Data.Space s = Data.SPACES.get(arg);
