@@ -1,3 +1,8 @@
+v0.3.111
+- A click on a space's control marker (or the empty space) now also offers the space's own units and leaders:
+  "Winter: send home from Rhodes..." in Winter, "Move from ..." in an impulse. Before, only the other steps for the
+  space were listed, such as squadrons to send there.
+
 v0.3.110
 - Fix (from v0.3.107): a power allied with France was offered France's Scottish units to move. A minor power's units
   belong only to the major power it is allied to (22.3).

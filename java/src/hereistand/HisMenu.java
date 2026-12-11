@@ -94,7 +94,8 @@ public class HisMenu extends MenuDisplayer {
     if (p == null && Religion.EUROPE.equals(map.getMapName())) {   // a space with no piece: the steps that name it
       final Data.Space at = HisMover.spaceAt(e.getPoint(), 45);
       final List<String[]> here = at == null ? new ArrayList<>() : ofSpace(at);
-      if (!here.isEmpty()) {
+      final String mover = at == null ? null : MoveTool.mover(at);
+      if (!here.isEmpty() || mover != null) {
         e.consume();
         if (e.getID() != MouseEvent.MOUSE_PRESSED) return;
         final JPopupMenu pop = new JPopupMenu(at.name);
@@ -102,6 +103,11 @@ public class HisMenu extends MenuDisplayer {
         title.setEnabled(false);
         pop.add(title);
         pop.addSeparator();
+        if (mover != null) {
+          final JMenuItem mv = new JMenuItem(moveLabel(at));
+          mv.addActionListener(a -> MoveTool.choose(at, mover));
+          pop.add(mv);
+        }
         for (JMenuItem it : items(here)) pop.add(it);
         final Point sp = map.mapToComponent(e.getPoint());
         pop.show(map.getView(), sp.x, sp.y);
@@ -143,7 +149,8 @@ public class HisMenu extends MenuDisplayer {
   /** The steps that name a space, as a menu at a point of the map view (nothing if there are none). */
   static void spaceMenu(Data.Space at, Point where) {
     final List<String[]> here = ofSpace(at);
-    if (here.isEmpty()) return;
+    final String mover = MoveTool.mover(at);   // the space's own units and leaders too (Mark: none offered at Rhodes in Winter)
+    if (here.isEmpty() && mover == null) return;
     final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
     if (m == null) return;
     final JPopupMenu pop = new JPopupMenu(at.name);
@@ -151,6 +158,11 @@ public class HisMenu extends MenuDisplayer {
     title.setEnabled(false);
     pop.add(title);
     pop.addSeparator();
+    if (mover != null) {
+      final JMenuItem mv = new JMenuItem(moveLabel(at));
+      mv.addActionListener(a -> MoveTool.choose(at, mover));
+      pop.add(mv);
+    }
     for (JMenuItem it : items(here)) pop.add(it);
     final JMenuItem no = new JMenuItem("Not now");
     pop.add(no);
