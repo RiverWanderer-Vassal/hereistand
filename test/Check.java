@@ -1144,6 +1144,13 @@ public class Check extends VassalTest {
       expect("the Ottoman VP marker shows its total (23.2)", at.contains("Victory Track " + (vp % 30)) || at.endsWith(" " + (vp % 30)), true);
       System.out.println("  Ottoman VP " + vp + ", marker at " + at);
     }
+    { // odds on the prompts (U4): 2 dice + 0 make 9 in 10 of 36; 1 die never beats 1 die when ties go to the defender... sometimes
+      final Class<?> lc = Class.forName("hereistand.Land", true, cl);
+      final java.lang.reflect.Method c9 = lc.getDeclaredMethod("chance9", int.class), wc = lc.getDeclaredMethod("winChance", int.class, int.class);
+      c9.setAccessible(true); wc.setAccessible(true);
+      expect("2 dice make 9 or more 28% of the time (13.2)", c9.invoke(null, 0), 28);
+      expect("1 die against 1: the attacker wins 22% (a hit against none; ties to the defender, 14)", wc.invoke(null, 1, 1), 22);
+    }
     { // review fixes (2026-12-11): a minor home flipped to Protestant stays the minor's (22.1); Winter distances count each
       // sea zone as 1 (12.5, 19.3); a space in unrest is not Protestant for VP (12.4)
       final Class<?> dataC = Class.forName("hereistand.Data", true, cl), engC = act.getDeclaringClass();

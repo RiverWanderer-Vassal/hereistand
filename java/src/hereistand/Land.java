@@ -94,6 +94,37 @@ final class Land {
     return out;
   }
 
+  // ------------------------------------------------------------------ odds shown on the prompts (the Fable review, U4)
+
+  /** Chance in percent that 2 dice plus the bonus make 9 or more (13.2 interception, 13.3 avoid battle). */
+  static int chance9(int bonus) {
+    int ok = 0;
+    for (int a = 1; a <= 6; a++) for (int b = 1; b <= 6; b++) if (a + b + bonus >= 9) ok++;
+    return Math.round(ok * 100f / 36);
+  }
+
+  /** Chance in percent that the attacker scores more hits (5s and 6s) than the defender: the defender wins ties (14). */
+  static int winChance(int attDice, int defDice) {
+    final double[] a = hitsDist(attDice), d = hitsDist(defDice);
+    double w = 0;
+    for (int i = 0; i < a.length; i++) for (int j = 0; j < d.length && j < i; j++) w += a[i] * d[j];
+    return (int) Math.round(w * 100);
+  }
+
+  private static double[] hitsDist(int n) {
+    final double[] p = new double[Math.max(0, n) + 1];
+    p[0] = 1;
+    for (int k = 0; k < n; k++) for (int i = k + 1; i >= 0; i--) p[i] = p[i] * 2 / 3 + (i > 0 ? p[i - 1] / 3 : 0);
+    return p;
+  }
+
+  /** "Hapsburg 6 dice, you 4 (1 for defending): they win about 55%" for a battle that may come in a space. */
+  static String battleOdds(String att, List<GamePiece> attackers, String def, List<GamePiece> defenders) {
+    final int an = units(attackers) + bestBattle(attackers), dn = units(defenders) + bestBattle(defenders) + 1;
+    return the(att) + " " + an + " dice, " + the(def) + " " + dn + " (1 for defending): " + the(att) + " wins about "
+      + winChance(an, dn) + "% (before Combat cards)";
+  }
+
   static int bestBattle(List<GamePiece> ps) {
     int b = 0;
     for (GamePiece p : ps) if (isLeader(p)) b = Math.max(b, Data.LEADERS.get(Engine.name(p)).battle);
