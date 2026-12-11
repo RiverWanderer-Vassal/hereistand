@@ -1118,6 +1118,46 @@ public class Check extends VassalTest {
       expect("the Ottoman VP marker shows its total (23.2)", at.contains("Victory Track " + (vp % 30)) || at.endsWith(" " + (vp % 30)), true);
       System.out.println("  Ottoman VP " + vp + ", marker at " + at);
     }
+    { // review fixes (2026-12-11): a minor home flipped to Protestant stays the minor's (22.1); Winter distances count each
+      // sea zone as 1 (12.5, 19.3); a space in unrest is not Protestant for VP (12.4)
+      final Class<?> dataC = Class.forName("hereistand.Data", true, cl), engC = act.getDeclaringClass();
+      final java.lang.reflect.Field spF = dataC.getDeclaredField("SPACES"); spF.setAccessible(true);
+      final java.util.Map<?, ?> spaces = (java.util.Map<?, ?>) spF.get(null);
+      final Object venice = spaces.get("Venice");
+      final java.lang.reflect.Method ctl = engC.getDeclaredMethod("control", Class.forName("hereistand.Data$Space", true, cl));
+      ctl.setAccessible(true);
+      final java.lang.reflect.Method flip = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("flip", Class.forName("hereistand.Data$Space", true, cl), boolean.class);
+      flip.setAccessible(true);
+      final Object[] undoC = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        undoC[0] = flip.invoke(null, venice, true); undoC[1] = ctl.invoke(null, venice);
+        ((VASSAL.command.Command) flip.invoke(null, venice, false)).execute();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("Venice turned Protestant is still controlled by Venice, not an independent enemy (22.1)", undoC[1], "Venice");
+      final java.lang.reflect.Method dist = Class.forName("hereistand.Winter", true, cl).getDeclaredMethod("distances", Class.forName("hereistand.Data$Space", true, cl));
+      dist.setAccessible(true);
+      final java.util.Map<?, ?> d = (java.util.Map<?, ?>) dist.invoke(null, spaces.get("Trieste"));
+      System.out.println("  Winter distances from Trieste: Vienna " + d.get("Vienna") + ", Venice " + d.get("Venice"));
+      expect("Winter: Vienna is reachable from Trieste (19.3)", d.containsKey("Vienna"), true);
+    }
+    { // start-of-impulse summary (Mark, 2026-12-11): a space lost shows as "Lost control of ..."
+      final Class<?> rc = Class.forName("hereistand.Recap", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method snap = rc.getDeclaredMethod("snapshot", String.class);
+      final java.lang.reflect.Method diff = rc.getDeclaredMethod("diff", String.class, java.util.Map.class, java.util.Map.class);
+      final java.lang.reflect.Method ctlM3 = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("control", String.class, spC);
+      snap.setAccessible(true); diff.setAccessible(true); ctlM3.setAccessible(true);
+      final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object edirne = ((java.util.Map<?, ?>) spF.get(null)).get("Edirne");
+      final Object[] out = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        final Object a = snap.invoke(null, "Ottoman");
+        final VASSAL.command.Command c = (VASSAL.command.Command) ctlM3.invoke(null, "Hapsburg", edirne);
+        out[0] = diff.invoke(null, "Ottoman", a, snap.invoke(null, "Ottoman"));
+        ((VASSAL.command.Command) ctlM3.invoke(null, "Ottoman", edirne)).execute();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  Recap: " + out[0]);
+      expect("the summary says Edirne was lost", String.valueOf(out[0]).contains("Lost control of Edirne (to Hapsburg)"), true);
+    }
     { // Charles Bourbon (card 70, six-power): any space the power controls, not German/Italian only (Mark, 2026-12-11)
       final java.lang.reflect.Method bsM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("bourbonSpaces", String.class);
       bsM.setAccessible(true);

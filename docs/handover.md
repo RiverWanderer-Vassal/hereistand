@@ -554,6 +554,26 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Rules review and impulse summary (v0.3.98)
+- Mark, 2026-12-11 asked for a review of rule compliance and UI (done by a reviewer agent). Fixed in v0.3.98: Winter
+  distances (each land space and sea zone 1, 12.5/19.3; issue 112 Trieste to Vienna), forts with partial room lit and
+  an over-full send refused with the room left, sieges lifted at the end of Winter (Land.checkSiege, 15.3), an
+  Independent marker on a minor home (Religion.flip) read as the minor's control (Engine.control; Mark's Venice report,
+  22.1), peace/deal transfers of spaces in unrest change control (Land.control(pw, s, true), 9.3/9.1), VP ignore spaces
+  in unrest (12.4).
+- Still open from the review: withdrawal of up to 4 units into a fortress after a lost field battle for majors (14.1;
+  Land.retreatOrStay only does it for minors); ships in a captured port (15.1 step 10, 12.2); Land.formation picks
+  whole counters (use want/resolve); 13.1 mixed stacks; 13.3 avoid with a lone leader or part of a stack; 13.4
+  continue after withdrawal; leaders captured with no retreat (14.1/15.3); 19.3 exception 3 (Hapsburg through
+  electorates before the League); interception out of a besieging stack doesn't re-test the siege; independent
+  regulars count as enemy-adjacent for 12.2(b) though 22.6 says they only defend. UI: phase ends need "Finish",
+  moving takes several clicks, naval moves are menu-only, reaction prompts lack strengths/odds, steps offered that
+  will be refused, no Winter preview.
+- Recap.java (Mark, 2026-12-11): start-of-impulse summary. Prompt.refresh calls Recap.track with this computer's
+  people; a snapshot is taken when each of their impulses ends (first look after loading: no summary); at the next
+  impulse start (no card played yet) the "Your choice" window shows "Since your last impulse": control, unrest,
+  sieges, land/naval/leaders, cards in/out of hand, war/peace/alliances, VP, Protestant spaces. Local only, not logged.
+
 ## Open items
 - Seen once (v0.3.29 build, unseeded): the Two-Player bot game stalled in the Action Phase of Turn 4 with the
   Protestant to play (281 actions). Seeds 2-6 and 101-103 finish; not reproduced yet.

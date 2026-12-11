@@ -35,7 +35,7 @@ final class VP {
   }
 
   static int special(String power) {
-    final int ps = Math.min(49, protestantSpaces(true));
+    final int ps = Math.min(49, protestantSpaces(false));   // a space in unrest is not Protestant for VP (12.4)
     switch (power) {
       case "Papacy": return PAPAL[ps] + Engine.intProp("StPetersVP", 0);
       case "Protestant": return PROTESTANT[ps];
@@ -49,7 +49,7 @@ final class VP {
       case "England": {                                                              // male heir, English Protestant spaces (23.2)
         if (Engine.twoPlayer()) return 0;
         int en = 0;
-        for (Data.Space s : Data.SPACES.values()) if ("England".equals(s.home) && Religion.protestant(s)) en++;
+        for (Data.Space s : Data.SPACES.values()) if ("England".equals(s.home) && Religion.protestant(s) && !Religion.unrest(s)) en++;   // 12.4
         return Henry.heirVP() + en / 2;
       }
       case "France": return Engine.intProp("ChateauxVP", 0);                         // chateaux (23.2)

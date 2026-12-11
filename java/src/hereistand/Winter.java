@@ -210,19 +210,27 @@ final class Winter {
     return out;
   }
 
-  /** Direct distances over land (control ignored, 19.3 step 2), from the space. */
+  /** Direct distances (control ignored, 19.3 step 2), from the space: each land space and each sea zone crossed
+   *  counts 1, as in 12.5 ("Count sea zones as a space"). Before v0.3.98 a sea crossing of any length counted 1, so
+   *  from Trieste the Greek ports looked nearer than Vienna (issue 112). Sea zones are left out of the result. */
   static Map<String, Integer> distances(Data.Space from) {
     final Map<String, Integer> d = new HashMap<>();
-    final ArrayDeque<Data.Space> q = new ArrayDeque<>();
+    final ArrayDeque<String> q = new ArrayDeque<>();
     d.put(from.name, 0);
-    q.add(from);
+    q.add(from.name);
     while (!q.isEmpty()) {
-      final Data.Space s = q.poll();
-      for (String n : next(s, true)) {
-        final Data.Space t = Data.SPACES.get(n);
-        if (t != null && !d.containsKey(n)) { d.put(n, d.get(s.name) + 1); q.add(t); }
+      final String n = q.poll();
+      final Data.Space s = Data.SPACES.get(n);
+      final List<String> nb = new ArrayList<>();
+      if (s != null) { nb.addAll(s.adjacent); nb.addAll(s.seas); }
+      else nb.addAll(Naval.adjacent(n));
+      for (String m : nb) {
+        if (d.containsKey(m) || (!Data.SPACES.containsKey(m) && !Data.SEAS.containsKey(m))) continue;
+        d.put(m, d.get(n) + 1);
+        q.add(m);
       }
     }
+    d.keySet().removeIf(k -> !Data.SPACES.containsKey(k));
     return d;
   }
 
@@ -385,7 +393,10 @@ final class Winter {
   /** The rest of the Winter Phase, once the land units are home (19.4 to 19.8). */
   static Command rest() {
     if (!"Winter".equals(Engine.phase()) || "all".equals(Engine.prop(DONE))) return new NullCommand();
-    return Engine.set(DONE, "all").append(Engine.set(NAVAL_FROM, "")).append(alliances()).append(replacements()).append(Piracy.winter())
+    // the besiegers have gone home: their sieges are over (15.3; the Fable review, 2026-12-11)
+    Command sieges = new NullCommand();
+    for (Data.Space s : Data.SPACES.values()) if (s.fortified()) sieges = sieges.append(Land.checkSiege(s));
+    return sieges.append(Engine.set(DONE, "all")).append(Engine.set(NAVAL_FROM, "")).append(alliances()).append(replacements()).append(Piracy.winter())
       .append(Debate.uncommitAll()).append(Rulers.winter());
   }
 
@@ -447,20 +458,20 @@ final class Winter {
     final String side = side(pr);
     final List<Data.Space> homes = homes(pr);
     if (homes.contains(s) && side.equals(Engine.control(s))) return out;
-    for (Data.Space h : homes) if (side.equals(Engine.control(h))) out.put(h.name, 1);   // never an enemy-held capital
+    for (Data.Space h : homes) if (side.equals(Engine.control(h))) out.put(h.name, 99);   // never an enemy-held capital; no limit
     final boolean stays = s.fortified() && side.equals(Engine.control(s));
     if (!stays && n > 0) {
       final Map<String, Integer> dist = distances(s);
       final List<Data.Space> forts = new ArrayList<>();
       for (Data.Space t : Data.SPACES.values()) {
         if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
-        if (landUnits(t) + n <= LIMIT) forts.add(t);
+        if (landUnits(t) < LIMIT) forts.add(t);                               // any room: the rest go on to the next (19.3)
       }
       if ("Scotland".equals(pr)) forts.clear();                                 // Scottish units: Edinburgh or Stirling only
       forts.sort((a, b) -> Integer.compare(dist.get(a.name), dist.get(b.name)));
       if (!forts.isEmpty()) {
         final int near = dist.get(forts.get(0).name);
-        for (Data.Space t : forts) if (dist.get(t.name) == near) out.put(t.name, 1);
+        for (Data.Space t : forts) if (dist.get(t.name) == near) out.put(t.name, LIMIT - landUnits(t));   // value: room left
       }
     }
     return out;
@@ -482,7 +493,13 @@ final class Winter {
     if (s == null || to == null) return Engine.refuse("No such space.");
     final String why = block(pw, s, f);
     if (!why.isEmpty()) return Engine.refuse(why);
-    if (!targets(pw, s, f).containsKey(to.name)) return Engine.refuse(to.name + " is not a capital or the nearest fortified space with room for them (19.3).");
+    final Map<String, Integer> tg = targets(pw, s, f);
+    if (!tg.containsKey(to.name)) return Engine.refuse(to.name + " is not a capital or the nearest fortified space with room for them (19.3).");
+    int want = 0;
+    for (GamePiece g : f) if (Land.isUnit(g)) want += Land.strength(g);
+    if (!homes(printed(f.get(0))).contains(to) && want > tg.get(to.name))
+      return Engine.refuse(to.name + " has room for " + tg.get(to.name) + " more land unit" + (tg.get(to.name) == 1 ? "" : "s")
+        + " (4 at most); send that many there and the rest to the next nearest (19.3).");
     final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
     String pr = null;
     for (GamePiece g : f) if (Land.isUnit(g)) { units.add(g); pr = printed(g); } else leaders.add(g);
