@@ -1,3 +1,7 @@
+v0.3.109
+- Winter: when a nearer fortress of yours is full (4 land units) but holds your own units, choosing units that must go
+  home now says so: "Buda is full: send some of the units there to a capital first, and it takes these too" (19.3).
+
 v0.3.108
 - The summary before your step says when a minor power changes sides: "Venice is now a Papal ally: the Papacy
   intervened after a declaration of war on Venice (9.6); you are at war with the Papacy (22.2)", and when one is
