@@ -554,6 +554,20 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Mark's game reports, 2026-12-11 (v0.3.108 to v0.3.116)
+- Recap names minor-power interventions and deactivations (v0.3.108).
+- Winter.fullNote: a nearer full fortress that holds own units says "send some to a capital first" (19.3; v0.3.109).
+- Land.owner uses Minor.ally directly; Land.allied no longer widens through minors (v0.3.107 gave France's Scottish
+  units to France's allies; v0.3.110).
+- HisMenu.spaceMenu offers the space's own units and leaders (Winter at Rhodes; v0.3.111).
+- MoveTool.destinations lights naval transport ports for ticked units; a click runs "transport" (v0.3.112).
+- No Janissaries window once the field battle is decided; Bot avoid/withdraw/fight by Bot.defenderOdds (v0.3.113).
+- Force Pool map uses HisMover.poolDrop: no drags in while enforced, free play only pool units, drags undoable (v0.3.114).
+- Guide transport check counts the units carried (a single 6-counter was never offered; v0.3.115).
+- Control markers: Immobilized (never move, never stack), Layer=Control under a LayeredPieceCollection on Europe and
+  Power Cards, hover note HisMenu.controlNote; old saves need Tools > Refresh Counters (v0.3.116).
+- The 2P bot-game timing test ("reaches Turn 9 in 45 s") can fail on a slow run; it passed on rerun.
+
 ## Active minor powers (v0.3.107)
 - Engine.control: a major power's control marker beats an Independent one in the same space, whatever the stacking
   order (activation places the ally's marker beside the religion-only independent marker).
