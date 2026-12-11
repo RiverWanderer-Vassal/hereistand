@@ -591,7 +591,9 @@ final class Military {
     final List<String> out = new ArrayList<>();
     for (String e : Engine.prop("Sieges").split(";")) {
       final String[] f = e.split(":");
-      if (f.length == 2 && Data.SPACES.containsKey(f[0]) && !out.contains(f[0] + "|" + f[1])) out.add(f[0] + "|" + f[1]);
+      // a siege of a space the besieger already controls is over (an old entry): not a target (Mark, 2026-12-11: Buda)
+      if (f.length == 2 && Data.SPACES.containsKey(f[0]) && !f[1].equals(Engine.control(Data.SPACES.get(f[0])))
+          && !out.contains(f[0] + "|" + f[1])) out.add(f[0] + "|" + f[1]);
     }
     return out;
   }

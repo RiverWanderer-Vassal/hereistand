@@ -1525,17 +1525,24 @@ public class Check extends VassalTest {
       final java.lang.reflect.Method noteM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("controlNote", VASSAL.counters.GamePiece.class);
       noteM.setAccessible(true);
       final Object[] note = new Object[2];
+      final String[] hoverNote = new String[1];
       javax.swing.SwingUtilities.invokeAndWait(() -> {
         try {
           for (VASSAL.counters.GamePiece g : java.util.Arrays.asList(VASSAL.build.module.Map.getMapById("Europe").getAllPieces()))
             for (VASSAL.counters.GamePiece p : g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : java.util.List.of(g))
               if (note[0] == null && "control".equals(String.valueOf(p.getProperty("Kind"))) && Data_SPACES_has(cl, String.valueOf(p.getProperty("LocationName")))) {
                 note[0] = noteM.invoke(null, p);
+                // the hover finds the marker at its own place, even under the units there (Mark, 2026-12-11)
+                final java.lang.reflect.Method atM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("noteAt", VASSAL.build.module.Map.class, java.awt.Point.class);
+                atM.setAccessible(true);
+                final java.awt.Point pp = p.getPosition();
+                hoverNote[0] = String.valueOf(atM.invoke(null, VASSAL.build.module.Map.getMapById("Europe"), new java.awt.Point(pp.x + 5, pp.y + 5)));
                 note[1] = String.valueOf(p.getProperty("Layer")) + "|" + VASSAL.counters.Decorator.getDecorator(VASSAL.counters.Decorator.getOutermost(p), VASSAL.counters.Immobilized.class);
               }
         } catch (Exception e) { throw new RuntimeException(e); }
       });
       System.out.println("  control note: " + note[0] + " / " + note[1]);
+      expect("hovering over a control marker shows its note (Mark)", String.valueOf(hoverNote[0]), String.valueOf(note[0]));
       expect("a control marker's hover note names the space's original kind (Mark)", String.valueOf(note[0]).contains(" home ") || String.valueOf(note[0]).contains("independent"), true);
       expect("control markers sit in the Control layer and are fixed in place (Mark)", String.valueOf(note[1]).startsWith("Control|") && !String.valueOf(note[1]).endsWith("|null"), true);
     }
@@ -1807,6 +1814,9 @@ public class Check extends VassalTest {
         final java.lang.reflect.Method sbM = landC6.getDeclaredMethod("setBesieged", String.class, String.class, boolean.class);
         sbM.setAccessible(true);
         made.add((VASSAL.command.Command) sbM.invoke(null, "Buda", "Hungary", true));
+        final java.lang.reflect.Method engSet = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("set", String.class, String.class);
+        engSet.setAccessible(true);
+        made.add((VASSAL.command.Command) engSet.invoke(null, "Sieges", "Buda:Ottoman"));
       }
       catch (Exception e) { throw new RuntimeException(e); }
     });
@@ -1820,6 +1830,9 @@ public class Check extends VassalTest {
         int left = 0;
         for (Object g : (java.util.List<?>) armyM.invoke(null, spaceData.get("Buda"), null, null)) if (String.valueOf(((GamePiece) g).getName()).startsWith("Hungary")) left++;
         expect("no Hungarian unit left in Buda (22.5)", String.valueOf(left), "0");
+        final java.lang.reflect.Method engProp = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("prop", String.class);
+        engProp.setAccessible(true);
+        expect("the siege of Buda ends with it (22.5; Mark: Treachery! offered Buda)", String.valueOf(engProp.invoke(null, "Sieges")).contains("Buda:"), false);
       }
       catch (Exception e) { throw new RuntimeException(e); }
     });

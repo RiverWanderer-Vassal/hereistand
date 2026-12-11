@@ -554,6 +554,12 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Stale siege and marker hover (v0.3.119)
+- Mark, 2026-12-11: Treachery! offered "Buda (besieged by Ottoman)" with Buda Ottoman. Minor 22.5 cleared Besieged but
+  not Sieges; now clearSiege too, and Military.treacheryTargets skips sieges whose besieger controls the space.
+- No hover note on markers (v0.3.116 looked only at the top piece; markers lie under units). HisMenu.noteAt scans the
+  markers' own bounds, on Europe and Power Cards. Not confirmed on a Mac screen yet.
+
 ## Naval drags (v0.3.118)
 - Mark, 2026-12-11: "a ship built this impulse can still be part of a Naval Move". Nothing in 16.1/17.2 stops it and the
   Turn menu offered it; his drag from Algiers to the Barbary Coast was refused ("Drop units on a space"). HisMover.navalDrag:
