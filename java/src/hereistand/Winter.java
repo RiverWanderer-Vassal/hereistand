@@ -484,6 +484,34 @@ final class Winter {
     return out;
   }
 
+  /** Nearer fortresses of the power that are full now but hold its own units, which may still leave for a capital and so
+   *  make room (19.3: up to 4 per space; units in a friendly fortress may return to the capital). "" when none. */
+  static String fullNote(String pw, Data.Space s, List<GamePiece> f) {
+    String pr = null;
+    for (GamePiece g : f) if (Land.isUnit(g)) pr = printed(g);
+    if (pr == null || "Scotland".equals(pr)) return "";
+    final String side = side(pr);
+    final List<Data.Space> homes = homes(pr);
+    if (s.fortified() && side.equals(Engine.control(s))) return "";
+    final Map<String, Integer> dist = distances(s, side);
+    int near = Integer.MAX_VALUE;
+    for (Data.Space t : Data.SPACES.values()) {
+      if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+      if (landUnits(t) < LIMIT) near = Math.min(near, dist.get(t.name));
+    }
+    final List<String> full = new ArrayList<>();
+    for (Data.Space t : Data.SPACES.values()) {
+      if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+      if (landUnits(t) < LIMIT || dist.get(t.name) > near) continue;
+      boolean own = false;
+      for (GamePiece g : pieces(pw, t)) if (Land.isUnit(g)) own = true;
+      if (own) full.add(t.name + " (" + landUnits(t) + " land units)");
+    }
+    if (full.isEmpty()) return "";
+    return String.join(" and ", full) + (full.size() > 1 ? " are" : " is") + " full: send some of the units there to a capital first,"
+      + " and it takes these too (19.3: 4 land units at most, capitals excepted).";
+  }
+
   /** act("winter", "done") or act("winter", from, to, ids): the owner sends pieces home (19.3). */
   static Command act(String... a) {
     final String pw = next();

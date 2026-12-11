@@ -150,6 +150,7 @@ final class MoveTool {
         return;
       }
       d.dispose();
+      if (winter && !Winter.fullNote(mover, s, f).isEmpty()) GameModule.getGameModule().warn(Winter.fullNote(mover, s, f));
       arm(s, Land.ids(f), to, winter ? "winter" : spring ? "deploy" : "move");
     });
     final JPanel all = new JPanel(new java.awt.BorderLayout());
