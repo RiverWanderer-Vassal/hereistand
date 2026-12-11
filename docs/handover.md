@@ -554,6 +554,13 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Active minor powers (v0.3.107)
+- Engine.control: a major power's control marker beats an Independent one in the same space, whatever the stacking
+  order (activation places the ally's marker beside the religion-only independent marker).
+- Land.atWar and Land.allied read an active minor as its major ally (22.2 step 5: the minor's At War markers are removed
+  and its diplomacy is the ally's; 22.3). Mark's report 2026-12-11: Ottoman DOW on Venice, Papacy intervened, Ottoman
+  could not enter Venice. Test in Check after the intervention.
+
 ## Rules review and impulse summary (v0.3.98)
 - Mark, 2026-12-11 asked for a review of rule compliance and UI (done by a reviewer agent). Fixed in v0.3.98: Winter
   distances (each land space and sea zone 1, 12.5/19.3; issue 112 Trieste to Vienna), forts with partial room lit and
