@@ -1,3 +1,10 @@
+v0.3.113
+- Janissaries is no longer offered after a field battle roll that has already destroyed every enemy unit and won
+  (card 1): the extra dice could change nothing.
+- Bots facing a battle decide by the odds: withdraw into the fortifications (13.4) or avoid battle (13.3) when likely
+  to lose, fight when likely to win. Before, withdraw and fight scored nearly the same and a random tie-break chose,
+  so the Papacy's lone unit in Ravenna fought 6 Ottoman dice.
+
 v0.3.112
 - Click-to-move: after ticking the units and leaders to move from a port, the ports they can reach by naval transport
   are lit too (16.3), with the sea zones and CP worked out as in the menu. Before, only the land moves were lit, so
