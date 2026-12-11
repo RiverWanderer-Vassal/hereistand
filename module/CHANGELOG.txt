@@ -1,3 +1,9 @@
+v0.3.101
+- Playing against bots, Spring Deployment, Winter and Victory Determination now move on by themselves once you have
+  nothing left to do there. Before, you had to pick "Finish this phase" from the Turn menu.
+- With no cards left to play at the start of your impulse, you pass automatically, as the rules require (11), and
+  Vassal says so.
+
 v0.3.100
 - Interceptions, assaults and field battles take the largest formation the leaders may command, breaking counters
   down when whole ones won't make it (5.1, 5.2). Before, two 4-unit counters under a command-6 leader gave only 4.
