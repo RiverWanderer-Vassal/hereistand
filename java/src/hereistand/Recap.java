@@ -52,6 +52,7 @@ final class Recap {
   static Map<String, String> snapshot(String me) {
     final Map<String, String> m = new LinkedHashMap<>();
     m.put("scenario", Engine.prop("ScenarioKey"));   // empty before the set-up
+    m.put("events", Engine.prop("PlayedThisTurn"));  // events, Response and Combat cards played this turn, by power
     for (Data.Space s : Data.SPACES.values()) {
       final String c = Engine.control(s);
       m.put("ctl:" + s.name, c);
@@ -62,7 +63,7 @@ final class Recap {
     final VASSAL.build.module.Map eu = Engine.map(Religion.EUROPE);
     if (eu != null) for (GamePiece g : Engine.pieces(eu)) {
       if (Land.isUnit(g) && me.equals(Land.owner(g))) land += Land.strength(g);
-      else if (Naval.isNaval(g) && me.equals(Naval.printed(g))) naval += Engine.name(g).endsWith(" squadron") ? 1 : 0;
+      else if (Naval.isNaval(g) && me.equals(Naval.owner(g))) naval++;   // squadrons and corsairs
       else if (Land.isLeader(g) && me.equals(Data.LEADERS.get(Engine.name(g)).power)) leaders.add(Engine.name(g));
     }
     m.put("land", String.valueOf(land));
@@ -118,6 +119,19 @@ final class Recap {
       if (s1 != null && !s1.equals(s0)) besieged.add(s.name + " (by " + Land.the(s1) + ")");
       if (s0 != null && s1 == null && me.equals(is)) lifted.add(s.name);
     }
+    // cards played by the others as events (Mark, 2026-12-11: "just name BP as played and by which side")
+    final List<String> e0 = new ArrayList<>(List.of(a.getOrDefault("events", "").split(","))), played = new ArrayList<>();
+    final String[] e1 = b.getOrDefault("events", "").split(",");
+    final boolean newTurn = !b.getOrDefault("events", "").startsWith(a.getOrDefault("events", ""));
+    for (String e : e1) {
+      if (e.isEmpty() || !newTurn && e0.remove(e)) continue;
+      final String[] f = e.split(":");
+      if (f.length < 2 || f[0].equals(me)) continue;
+      String name = f[1];
+      for (Data.Card c : Data.CARDS.values()) if (String.valueOf(c.number).equals(f[1])) name = c.number + " " + c.title;
+      played.add(name + " (" + f[0] + ")");
+    }
+    if (!played.isEmpty()) out.add("Cards played: " + String.join("; ", played) + ".");
     if (!lost.isEmpty()) out.add("Lost control of " + list(lost) + ".");
     if (!taken.isEmpty()) out.add("Now control " + list(taken) + ".");
     if (!unrest.isEmpty()) out.add("Unrest in " + list(unrest) + ".");
@@ -127,7 +141,7 @@ final class Recap {
     final int l0 = Integer.parseInt(a.get("land")), l1 = Integer.parseInt(b.get("land"));
     if (l0 != l1) out.add("Land units: " + l0 + " to " + l1 + (l1 < l0 ? " (" + (l0 - l1) + " lost)." : "."));
     final int n0 = Integer.parseInt(a.get("naval")), n1 = Integer.parseInt(b.get("naval"));
-    if (n0 != n1) out.add("Squadrons: " + n0 + " to " + n1 + (n1 < n0 ? " (" + (n0 - n1) + " lost)." : "."));
+    if (n0 != n1) out.add("Squadrons and corsairs: " + n0 + " to " + n1 + (n1 < n0 ? " (" + (n0 - n1) + " lost)." : "."));
     final List<String> gone = minus(a.get("leaders"), b.get("leaders"), ","), back = minus(b.get("leaders"), a.get("leaders"), ",");
     if (!gone.isEmpty()) out.add("Leaders off the map (captured or removed): " + list(gone) + ".");
     if (!back.isEmpty()) out.add("Leaders now on the map: " + list(back) + ".");

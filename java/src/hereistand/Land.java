@@ -403,6 +403,7 @@ final class Land {
 
   /** Why the formation may not make this move, or "". */
   static String moveBlock(String power, Data.Space from, Data.Space to, List<GamePiece> f) {
+    if (Engine.enforced() && "true".equals(Engine.prop("BuildOnly"))) return "Foreign Recruits CP are spent only on building military units (card 76).";
     if (!from.adjacent.contains(to.name)) return to.name + " is not next to " + from.name + " (13.1 step 2).";
     if (!MoreEvents.algiersBlock(to).isEmpty()) return MoreEvents.algiersBlock(to);
     if (f.isEmpty()) return "Choose the units and leaders to move (13.1 step 1).";

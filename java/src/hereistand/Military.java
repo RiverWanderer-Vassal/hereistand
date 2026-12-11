@@ -37,7 +37,8 @@ final class Military {
     }
     // corsairs only after Barbary Pirates, and only corsairs (Ottoman) in Algiers and the pirate havens (21.1; 17.2)
     if ("Build corsair".equals(action) && !Rulers.barbary()) return "The Ottoman builds corsairs only once the Barbary Pirates event has occurred (21.1).";
-    if (MoreEvents.haven(s)) {
+    // Foreign Recruits (card 76): "also lets the Ottoman build units other than corsairs in Algiers or pirate havens"
+    if (MoreEvents.haven(s) && !("true".equals(Engine.prop("BuildOnly")) && "Ottoman".equals(pw))) {
       if (!"Build corsair".equals(action)) return s.name + " is a pirate haven: only Ottoman corsairs are built there (21.1).";
       if (!"Ottoman".equals(Engine.control(s))) return s.name + " is not under Ottoman control (21.1).";
       if (Religion.unrest(s)) return s.name + " is in unrest: no units are built there (17).";
