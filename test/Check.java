@@ -486,6 +486,45 @@ public class Check extends VassalTest {
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { dUnits.invoke(null, "Protestant regular", 2, witt); } catch (Exception e) { throw new RuntimeException(e); } });
       final int prot0 = ((List<?>) wPieces.invoke(null, "Protestant", witt)).size();
       expect("Winter: Protestant regulars placed in Wittenberg before the League", prot0 > 0, true);
+      { // Winter naval units (19.3): equally near ports are the owner's choice; dragging or the menu moves them again
+        final Class<?> navalC = Class.forName("hereistand.Naval", true, cl), relC = Class.forName("hereistand.Religion", true, cl);
+        final java.lang.reflect.Method nearM = winterC.getDeclaredMethod("nearestPorts", String.class, String.class),
+          navalM = winterC.getDeclaredMethod("naval"), putM = navalC.getDeclaredMethod("put", GamePiece.class, String.class),
+          whereM = navalC.getDeclaredMethod("where", GamePiece.class), cloneM = relC.getDeclaredMethod("clone", String.class);
+        nearM.setAccessible(true); navalM.setAccessible(true); putM.setAccessible(true); whereM.setAccessible(true); cloneM.setAccessible(true);
+        final java.lang.reflect.Field seasF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SEAS");
+        seasF.setAccessible(true);
+        String pwN = null, seaN = null;
+        List<?> ports = null;
+        for (String p : new String[] {"Hapsburg", "France", "England", "Ottoman", "Papacy"}) {
+          for (Object z : ((java.util.Map<?, ?>) seasF.get(null)).keySet()) {
+            final List<?> np = (List<?>) nearM.invoke(null, p, String.valueOf(z));
+            if (np.size() > 1 && pwN == null) { pwN = p; seaN = String.valueOf(z); ports = np; }
+          }
+        }
+        if (pwN == null) System.out.println("  (no sea zone with two equally near ports)");
+        else {
+          final String pw0 = pwN, sea0 = seaN, doneWas = String.valueOf(propM.invoke(null, "WinterDone"));
+          setP.accept("WinterDone", "");
+          final GamePiece[] sq = new GamePiece[1];
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try { sq[0] = (GamePiece) cloneM.invoke(null, pw0 + " squadron"); putM.invoke(null, sq[0], sea0); navalM.invoke(null); }
+            catch (Exception e) { throw new RuntimeException(e); }
+          });
+          final String now = String.valueOf(whereM.invoke(null, sq[0]));
+          String other = null;
+          for (Object pt : ports) if (!pt.equals(now)) other = String.valueOf(pt);
+          expect("Winter: a squadron in " + sea0 + " goes to one of the nearest " + pw0 + " ports " + ports, ports.contains(now), true);
+          final String moved = act(act, "winter", "naval", sq[0].getId(), other);
+          logged("Winter: the owner sends it to the other port as near (19.3)", moved, "instead, as near (19.3)");
+          expect("Winter: the squadron is now in " + other, String.valueOf(whereM.invoke(null, sq[0])), other);
+          expect("Winter: and may go back again (Mark: change his mind)", act(act, "winter", "naval", sq[0].getId(), now).isEmpty(), false);
+          expect("Winter: a port farther away is refused (19.3)", act(act, "winter", "naval", sq[0].getId(), "Istanbul".equals(now) || "Istanbul".equals(other) ? "Venice" : "Istanbul").isEmpty() && !String.valueOf(refusedF.get(null)).isEmpty(), true);
+          javax.swing.SwingUtilities.invokeAndWait(() -> { try { new VASSAL.command.RemovePiece(sq[0]).execute(); } catch (Exception e) { throw new RuntimeException(e); } });
+          setP.accept("WinterDone", doneWas);
+          setP.accept("WinterNavalFrom", "");
+        }
+      }
       String winterLog = sixth;
       boolean sent = false;
       for (int guard = 0; guard < 8 && !String.valueOf(wNext.invoke(null)).isEmpty(); guard++) {
