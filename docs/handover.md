@@ -564,9 +564,9 @@ Status on 10 December 2026:
 - v0.3.99: 14.1 withdrawal (Land state "retreat|who|space|entered|ids|W", act retreat inside <n>; after a withdrawal
   the rest keep "|S"; checkSiege after the retreat) and ships in a port taken by assault go to the Turn Track
   (Land.shipsInPort, 15.1 step 10).
-- Still open from the review: ships in an unfortified port whose control changes must retreat to a sea zone (12.2,
-  16.2 step 9); Land.formation picks
-  whole counters (use want/resolve); 13.1 mixed stacks; 13.3 avoid with a lone leader or part of a stack; 13.4
+- v0.3.100: Land.formationMade (breaks counters down for the largest formation; intercept, assault, field battle);
+  Land.portShipsLeave (12.2: the sea zone is chosen for the owner, preferring one next to its own port).
+- Still open from the review: 13.1 mixed stacks; 13.3 avoid with a lone leader or part of a stack; 13.4
   continue after withdrawal; leaders captured with no retreat (14.1/15.3); 19.3 exception 3 (Hapsburg through
   electorates before the League); interception out of a besieging stack doesn't re-test the siege; independent
   regulars count as enemy-adjacent for 12.2(b) though 22.6 says they only defend. UI: phase ends need "Finish",
