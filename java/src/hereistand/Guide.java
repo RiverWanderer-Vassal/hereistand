@@ -56,19 +56,28 @@ final class Guide {
       catch (RuntimeException e) { /* the label must never stop the turn guide */ }
     }
     if (!s.equals(label.getText())) label.setText(s);
+    final boolean h = on && hot && !"Over".equals(Engine.phase());
+    final String bt = h ? "<html><b><font color='#0b7a0b'>Turn \u25BE \u25B6 finish the phase</font></b></html>" : "Turn \u25BE";
+    if (!bt.equals(button.getText())) {
+      button.setText(bt);
+      button.setToolTipText(h ? "Nothing more to do in this phase: open the menu and finish it." : "The sequence of play: next phase, end the impulse, pass (PAC-2)");
+    }
     try { Prompt.refresh(); }
     catch (RuntimeException e) { /* the prompt must never stop the turn guide */ }
   }
 
   private static String waitKey = "", waitText = "";
+  /** Nothing is pending in this phase and the rules let it end: the Turn button shows it (Mark, 2026-12-11). */
+  private static boolean hot;
 
   /** Who the game waits on now: "waiting for you", "waiting for the Hapsburg bot"... (Mark's game, 2026-12-10: a stalled
    *  bot was not visible). Each power's choices are worked out only when the game state changes. */
   static String waitingOn() {
-    if ("Over".equals(Engine.phase()) || Engine.prop("ScenarioKey").isEmpty()) return "";
+    if ("Over".equals(Engine.phase()) || Engine.prop("ScenarioKey").isEmpty()) { hot = false; return ""; }
     final StringBuilder k = new StringBuilder();
     for (String p : new String[] {"Turn", "Phase", "Impulse", "EventStep", "Land", "Window", "Respond", "Attempts", "DSeg", "DTurn",
-                                  "Sue", "Intervene", "Deployed", "DealDraft", "Deals", "CP", "Played", "Bots", "Diplo", "WormsDone"}) {
+                                  "Sue", "Intervene", "Deployed", "DealDraft", "Deals", "CP", "Played", "Bots", "Diplo", "WormsDone",
+                                  "Passes", "Artillery", "ThesesPlayed", "WinterDone", "Mode"}) {
       k.append(Engine.prop(p)).append('|');
     }
     k.append(Engine.mySide());
@@ -82,10 +91,16 @@ final class Guide {
       who.add(Engine.powersOf(me).contains(p) ? (Engine.powersOf(me).size() > 1 ? "you (" + p + ")" : "you") : Bot.plays(p) ? Data.the(p) + " bot" : Data.the(p));
     }
     waitText = who.isEmpty() ? "" : "waiting for " + String.join(", ", who);
+    hot = who.isEmpty() && Engine.nextBlock().isEmpty();
     return waitText;
   }
 
-  static JPopupMenu menu() {
+  /** The Turn menu, "Finish this phase" shown as the state of the phase calls for. */
+  static JPopupMenu menu() { return menu(true); }
+
+  /** withFinish false: the options for a bot or the prompt, which leave "next" out (the timer asks them off the event
+   *  thread too, so this is an argument, not a shared flag). */
+  private static JPopupMenu menu(boolean withFinish) {
     Data.load();
     final JPopupMenu m = new JPopupMenu();
     final String ph = Engine.phase();
@@ -485,13 +500,60 @@ final class Guide {
       m.add(item("End the " + pw + " impulse", "done"));
       if (Actions.played().isEmpty()) m.add(item(pw + " passes", "pass"));
     }
-    if (!"Over".equals(ph)) m.add(item("Finish this phase: go to the next", "next"));
+    if (!"Over".equals(ph) && withFinish) addFinish(m);
     m.addSeparator();
     m.add(Engine.enforced() ? item("Free play (rules not checked)", "mode", "Free")
                             : item("Enforce the rules again", "mode", "Enforced"));
     m.add(Bot.menu(Guide::item));
     return m;
   }
+
+  static final String FINISH = "Finish this phase: go to the next";
+
+  /** "Finish this phase" (Mark, 2026-12-11: make it stand out only when nothing more is pending): bold and green at the top
+   *  of the menu when no one has a step left and the rules let the phase end; plain at the bottom, saying what is still
+   *  open, when someone still has a choice; greyed with the reason when the rules don't let the phase end yet. */
+  private static void addFinish(JPopupMenu m) {
+    final String block = Engine.nextBlock();
+    if (!block.isEmpty()) {
+      final JMenuItem i = item(wrap(FINISH + "<br><i>Not yet: " + esc(block) + "</i>"), "next");
+      i.setEnabled(false);
+      i.setToolTipText(block);
+      m.add(i);
+      return;
+    }
+    final int own = ownSteps(m.getSubElements());
+    final String w = waitingOn();
+    if (own > 0 || !w.isEmpty()) {
+      final String open = own > 0 ? "You still have choices above" + (w.isEmpty() || w.equals("waiting for you") ? "" : "; " + w) : "Still " + w;
+      final JMenuItem i = item(wrap(FINISH + "<br><i>" + esc(open) + ". Finishing now lets the rules decide what is left.</i>"), "next");
+      i.putClientProperty("his.finish", "plain");
+      m.add(i);
+      return;
+    }
+    final JMenuItem i = item("<html><b><font color='#0b7a0b'>\u25B6 " + FINISH + "</font></b></html>", "next");
+    i.setToolTipText("Nothing more to do in this phase.");
+    i.putClientProperty("his.finish", "hot");
+    m.insert(i, 0);
+    m.insert(new javax.swing.JPopupMenu.Separator(), 1);
+  }
+
+  /** The person's own steps in a menu: every item but the switches and the steps open at any time. */
+  private static int ownSteps(javax.swing.MenuElement[] els) {
+    int n = 0;
+    for (javax.swing.MenuElement e : els) {
+      if (e instanceof javax.swing.JMenu) n += ownSteps(((javax.swing.JMenu) e).getPopupMenu().getSubElements());
+      else if (e instanceof javax.swing.JPopupMenu) n += ownSteps(e.getSubElements());
+      else if (e instanceof JMenuItem) {
+        final Object a = ((JMenuItem) e).getClientProperty("his.action");
+        if (a != null && !java.util.Set.of("mode", "bots", "next", "halley", "bonus").contains(a)) n++;
+      }
+    }
+    return n;
+  }
+
+  private static String wrap(String html) { return "<html><body style='width:340px'>" + html + "</body></html>"; }
+
 
   private static javax.swing.JMenu zones(String label, String action, java.util.List<String> langs) {
     final javax.swing.JMenu z = new javax.swing.JMenu(label);
@@ -503,7 +565,7 @@ final class Guide {
    *  action, args...}, the Free play and bot switches and "next" left out. The bots choose from these. */
   static java.util.List<String[]> options() {
     final java.util.List<String[]> out = new java.util.ArrayList<>();
-    collect(menu().getSubElements(), "", out);
+    collect(menu(false).getSubElements(), "", out);
     return out;
   }
 

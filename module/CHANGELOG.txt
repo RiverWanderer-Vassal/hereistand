@@ -1,3 +1,11 @@
+v0.3.117
+- "Finish this phase" in the Turn menu now shows whether the phase is really done:
+  - bold and green at the top of the menu, and the Turn button turns green, only when no one has anything left to do
+    in the phase and the rules let it end;
+  - plain at the bottom, saying who still has choices, when someone does (finishing then lets the rules decide the rest);
+  - greyed out, with the reason, when the rules don't let the phase end yet (for example the Action Phase until
+    every power has passed, 11).
+
 v0.3.116
 - Control markers (hex and square key markers) are fixed in place: they can't be dragged, even in free play, and
   never join a stack of units. The rules place, flip and remove them and say so in the log (12.2).
