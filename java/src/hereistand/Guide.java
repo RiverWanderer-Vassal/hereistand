@@ -462,10 +462,12 @@ final class Guide {
             f.add(item("to " + n + (cost == 2 ? " over the pass" : "") + ": " + Land.argNames(bestArg), "move", from.name, n, bestArg));
           }
           // naval transport (16.3) from a port, over sea zones holding this power's ships
-          final java.util.List<VASSAL.counters.GamePiece> carry = Land.transportFormation(st);
+          // a counter too big to carry whole (a 6) is broken down by carryArg, so check by the count it carries (Mark: 4 units
+          // from a single Ottoman 6 in Coron were never offered Candia)
+          final int carryN = Math.min(Math.min(5, lim), Land.units(st));
           for (java.util.Map.Entry<String, String> r : Land.transportRoutes(mover, from, Actions.cp()).entrySet()) {
             final java.util.List<String> seas = java.util.Arrays.asList(r.getValue().split(","));
-            if (!Land.transportBlock(mover, from, seas, Data.SPACES.get(r.getKey()), carry, Actions.cp()).isEmpty()) continue;
+            if (!Land.transportBlock(mover, from, seas, Data.SPACES.get(r.getKey()), st, Actions.cp(), carryN).isEmpty()) continue;
             f.add(item("by sea to " + r.getKey() + " across " + String.join(", ", seas) + " (" + (seas.size() + 1) + " CP): " + Land.argNames(carryArg),
                        "transport", from.name, r.getValue(), r.getKey(), carryArg));
           }

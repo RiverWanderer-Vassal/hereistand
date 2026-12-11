@@ -475,6 +475,11 @@ final class Land {
   /** Why this formation may not make this naval transport, or "" (16.3): from a port, over sea zones each holding a
    *  naval unit of the moving power, to a port next to the last one; at least 2 CP; at most 5 land units. */
   static String transportBlock(String power, Data.Space from, List<String> seas, Data.Space to, List<GamePiece> f, int cpLeft) {
+    return transportBlock(power, from, seas, to, f, cpLeft, units(f));
+  }
+
+  /** As above, for a formation of n land units taken from these pieces (a counter of 6 is broken down to carry 5). */
+  static String transportBlock(String power, Data.Space from, List<String> seas, Data.Space to, List<GamePiece> f, int cpLeft, int n) {
     if (!Engine.prop("FoulWeather").isEmpty()) return "Foul Weather: no naval transport this impulse (card 31).";
     if (from.seas.isEmpty()) return from.name + " is not a port (16.3).";
     if (seas.isEmpty()) return "Name the sea zones crossed (16.3).";
@@ -482,8 +487,8 @@ final class Land {
     if (!MoreEvents.algiersBlock(to).isEmpty()) return MoreEvents.algiersBlock(to);
     if (cpLeft < seas.size() + 1) return "This transport costs " + (seas.size() + 1) + " CP; " + cpLeft + " left (16.3).";
     if (besieged(from.name, power)) return "A formation under siege may not be moved by naval transport (16.3).";
-    if (units(f) > 5) return "Naval transport carries at most 5 land units (16.3).";
-    if (units(f) == 0) return "Choose the land units to carry (16.3).";
+    if (n > 5) return "Naval transport carries at most 5 land units (16.3).";
+    if (n == 0) return "Choose the land units to carry (16.3).";
     for (GamePiece p : f) {
       if (!power.equals(owner(p)) || !Religion.at(from).contains(p)) return Engine.name(p) + " is not " + the(power) + "'s in " + from.name + ".";
       if (DiploEvents.frozen(p)) return Engine.name(p) + " may not move this turn (Siege of Vienna, card 218).";

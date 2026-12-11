@@ -1,3 +1,7 @@
+v0.3.115
+- Naval transport from a space holding one big counter (an Ottoman 6) is offered again: the menu checked the counter
+  whole (6, more than the 5 a transport carries) instead of the 4 or 5 units it breaks out to carry (16.3).
+
 v0.3.114
 - The force pool takes no drags from the map while the rules are enforced (units go back only by the rules: losses
   and eliminations, 5). In free play only land and naval units with a row in the pool may be dropped there, and the
