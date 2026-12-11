@@ -78,6 +78,10 @@ final class Recap {
       m.put("war:" + p, String.valueOf(Land.atWar(me, p)));
       m.put("ally:" + p, String.valueOf(Land.allied(me, p)));
     }
+    for (String x : Minor.MINORS) {                        // minor powers' allies and wars (22.2, 22.4; Mark: "when there's an intervention, I need to know")
+      m.put("minor:" + x, Minor.ally(x));
+      m.put("mwar:" + x, String.valueOf(Land.atWar(me, x)));
+    }
     for (String e : Engine.prop("Besieged").split(";")) {
       final String[] f = e.split(":");
       if (f.length == 2) {
@@ -157,6 +161,18 @@ final class Recap {
       if ("true".equals(a.get("war:" + p)) && "false".equals(b.get("war:" + p))) peace.add(p);
       if ("false".equals(a.get("ally:" + p)) && "true".equals(b.get("ally:" + p))) ally.add(p);
       if ("true".equals(a.get("ally:" + p)) && "false".equals(b.get("ally:" + p))) split.add(p);
+    }
+    for (String x : Minor.MINORS) {
+      final String m0 = a.get("minor:" + x), m1 = b.get("minor:" + x);
+      if (m0 != null && m1 != null && !m0.equals(m1)) {
+        if (!m1.isEmpty()) out.add(x + " is now " + (me.equals(m1) ? "your ally" : Diplo.anAlly(m1))
+            + (Segments.intervened(x, m1) ? ": " + Data.the(m1) + " intervened after a declaration of war on " + x + " (9.6)" : "")
+            + (!me.equals(m1) && Land.atWar(me, m1) ? "; you are at war with " + Data.the(m1) : "") + " (22.2).");
+        else out.add(x + " is no longer " + (me.equals(m0) ? "your ally" : Diplo.anAlly(m0)) + ": it is inactive again"
+            + (Land.atWar(me, x) ? "" : ", and you are not at war with it") + " (22.4).");
+      }
+      final String w0 = a.get("mwar:" + x), w1 = b.get("mwar:" + x);
+      if ("false".equals(w0) && "true".equals(w1) && b.getOrDefault("minor:" + x, "").isEmpty()) out.add("Now at war with " + x + ".");
     }
     if (!war.isEmpty()) out.add("Now at war with " + list(war) + ".");
     if (!peace.isEmpty()) out.add("No longer at war with " + list(peace) + ".");
