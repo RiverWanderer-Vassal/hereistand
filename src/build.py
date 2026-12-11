@@ -634,6 +634,9 @@ V.board(x, FORCE_POOL, 'forcepool.png', [('Force Pool', V.rect(0, 0, FP.width(),
                                           [[f'{pw} pool: {lab}', cx, cy] for pw, _, lab, cx, cy, _, _, _ in FP.cells()],
                                           None)])
 V.map_furniture(x, zoom_levels='0.3,0.4,0.5,0.7,1.0', zoom_start=2)
+if custom:   # drops into the pool are checked too (HisMover.poolDrop; 5)
+    i = max(k for k, line in enumerate(x.lines) if line == f'<{V.MAPP}PieceMover/>')
+    x.lines[i] = f'<{PKG}.HisMover/>'
 x.close('VASSAL.build.module.Map')
 
 # ---- the card table: decks and piles
