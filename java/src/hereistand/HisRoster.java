@@ -34,8 +34,31 @@ public class HisRoster extends PlayerRoster {
   @Override
   public List<String> getSides() {
     final List<String> out = new ArrayList<>(super.getSides());
-    try { out.removeAll(Bot.bots()); }
+    try { out.removeIf(HisRoster::botHeld); }
     catch (RuntimeException e) { /* no game open yet: nothing to take away */ }
     return out;
+  }
+
+  /** A side holding a power a bot plays, alone or in a combined side. */
+  static boolean botHeld(String side) {
+    final List<String> bots = Bot.bots();
+    return Engine.powersOf(side).stream().anyMatch(bots::contains);
+  }
+
+  /** Switching sides (Mark, 2026-12-11: "I can still switch into a bot side"): Vassal's switch prompt doesn't always
+   *  go through getSides, so a side a bot plays is refused here as well. To play it, stop its bot first (Turn menu). */
+  @Override
+  protected String promptForSide(String newSide) {
+    while (true) {
+      final String s = super.promptForSide(newSide);
+      boolean bot = false;
+      try { bot = s != null && botHeld(s); }
+      catch (RuntimeException e) { /* no game open yet */ }
+      if (!bot) return s;
+      javax.swing.JOptionPane.showMessageDialog(VASSAL.build.GameModule.getGameModule().getPlayerWindow(),
+        s + " is played by a bot. To play it yourself, stop its bot first (Turn menu, Bots).", "Here I Stand",
+        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+      newSide = null;
+    }
   }
 }

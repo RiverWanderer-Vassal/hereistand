@@ -1,3 +1,9 @@
+v0.3.102
+- Switching sides no longer offers, or accepts, a power a bot plays (alone or in a combined side); to play it yourself,
+  stop its bot first (Turn menu, Bots).
+- The start-of-impulse summary names the power it is for, and keeps your own victory points apart from the other
+  powers'.
+
 v0.3.101
 - Playing against bots, Spring Deployment, Winter and Victory Determination now move on by themselves once you have
   nothing left to do there. Before, you had to pick "Finish this phase" from the Turn menu.

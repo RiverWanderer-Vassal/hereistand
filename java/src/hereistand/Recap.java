@@ -128,7 +128,7 @@ final class Recap {
     final List<String> war = new ArrayList<>(), peace = new ArrayList<>(), ally = new ArrayList<>(), split = new ArrayList<>(), vp = new ArrayList<>();
     for (String p : Data.MAJORS) {
       final String v0 = a.get("vp:" + p), v1 = b.get("vp:" + p);
-      if (v0 != null && !v0.equals(v1)) vp.add((p.equals(me) ? "you" : p) + " " + v0 + " to " + v1);
+      if (v0 != null && !v0.equals(v1) && !p.equals(me)) vp.add(p + " " + v0 + " to " + v1);
       if (p.equals(me)) continue;
       if ("false".equals(a.get("war:" + p)) && "true".equals(b.get("war:" + p))) war.add(p);
       if ("true".equals(a.get("war:" + p)) && "false".equals(b.get("war:" + p))) peace.add(p);
@@ -139,7 +139,9 @@ final class Recap {
     if (!peace.isEmpty()) out.add("No longer at war with " + list(peace) + ".");
     if (!ally.isEmpty()) out.add("Now allied with " + list(ally) + ".");
     if (!split.isEmpty()) out.add("Alliance ended with " + list(split) + ".");
-    if (!vp.isEmpty()) out.add("Victory points: " + String.join("; ", vp) + ".");
+    final String m0 = a.get("vp:" + me), m1 = b.get("vp:" + me);
+    if (m0 != null && !m0.equals(m1)) out.add("Your victory points: " + m0 + " to " + m1 + ".");
+    if (!vp.isEmpty()) out.add("Other powers' victory points: " + String.join("; ", vp) + ".");
     if (!a.get("prot").equals(b.get("prot"))) out.add("Spaces under Protestant influence: " + a.get("prot") + " to " + b.get("prot") + ".");
     if (out.isEmpty()) out.add("Nothing has changed for you since your last impulse.");
     return out;
