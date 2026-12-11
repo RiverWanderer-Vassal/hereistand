@@ -118,7 +118,12 @@ for p in K.pieces():
         # a side's name is added to the piece's name ("Hapsburg control (Protestant)"): Vassal's '+' prefix
         levels = ['' if not lv else '+' + lv if lv.startswith(' ') else f'+ ({lv})' for lv in p['levels']]
         traits.append(layer('Side', p['pics'], levels, flip_cmd='Flip', flip_key=KEY_FLIP))
-    traits.append(marker({'Kind': p['kind'], 'Power': p['power'], 'Group': p['group']}))
+    props = {'Kind': p['kind'], 'Power': p['power'], 'Group': p['group']}
+    if p['kind'] == 'control':
+        # fixed in place, below the units: the rules place, flip and remove them (Mark, 2026-12-11)
+        props['Layer'] = 'Control'
+        traits.append(('immob;' + enc(['', 'V', 'R', 'Control marker: placed and changed by the rules'], ';'), ''))
+    traits.append(marker(props))
     image = '' if len(p['pics']) > 1 else p['pics'][0]
     w = 190 if p['kind'] == 'naval' else 105
     PIECES[p['name']] = (add_piece(traits, p['name'], image, gpid()), w, 115, p['group'])
@@ -608,6 +613,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
 V.open_map(x, MAIN)
 V.board(x, MAIN, L.MAP_IMAGE, ZONES)
 V.map_furniture(x, zoom_levels='0.15,0.2,0.25,0.33,0.4,0.5,0.6,0.75,1.0', zoom_start=6)
+x.leaf('VASSAL.build.module.map.LayeredPieceCollection', description='Control markers under the units', layerOrder='Control', property='Layer')
 if custom:   # the rules-checked mover on the Europe map (java/src/hereistand/HisMover.java): drags of formations are moves (13.1)
     i = max(k for k, line in enumerate(x.lines) if line == f'<{V.MAPP}PieceMover/>')
     x.lines[i] = f'<{PKG}.HisMover/>'
@@ -620,6 +626,9 @@ def side_map(name, image, zones, button, tooltip, launch='true'):
                                                         (n if not n.isdigit() else f'Protestant Spaces {n}')), rx, ry]
                                                        for n, rx, ry in z['regions']], None) for z in zones])
     V.map_furniture(x, zoom_levels='0.25,0.35,0.5,0.7,1.0', zoom_start=3)
+    if name == POWER_CARDS:
+        x.leaf('VASSAL.build.module.map.LayeredPieceCollection', description='Control markers under the other markers',
+               layerOrder='Control', property='Layer')
     x.close('VASSAL.build.module.Map')
 
 

@@ -1519,6 +1519,22 @@ public class Check extends VassalTest {
         try { made.add((VASSAL.command.Command) unallyM.invoke(null, "Ottoman", "France")); } catch (Exception e) { throw new RuntimeException(e); }
       });
       expect("a Scottish regular is France's, not its ally the Ottoman's (22.3)", got[0], "France");
+      final java.lang.reflect.Method noteM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("controlNote", VASSAL.counters.GamePiece.class);
+      noteM.setAccessible(true);
+      final Object[] note = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (VASSAL.counters.GamePiece g : java.util.Arrays.asList(VASSAL.build.module.Map.getMapById("Europe").getAllPieces()))
+            for (VASSAL.counters.GamePiece p : g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : java.util.List.of(g))
+              if (note[0] == null && "control".equals(String.valueOf(p.getProperty("Kind"))) && Data_SPACES_has(cl, String.valueOf(p.getProperty("LocationName")))) {
+                note[0] = noteM.invoke(null, p);
+                note[1] = String.valueOf(p.getProperty("Layer")) + "|" + VASSAL.counters.Decorator.getDecorator(VASSAL.counters.Decorator.getOutermost(p), VASSAL.counters.Immobilized.class);
+              }
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      System.out.println("  control note: " + note[0] + " / " + note[1]);
+      expect("a control marker's hover note names the space's original kind (Mark)", String.valueOf(note[0]).contains(" home ") || String.valueOf(note[0]).contains("independent"), true);
+      expect("control markers sit in the Control layer and are fixed in place (Mark)", String.valueOf(note[1]).startsWith("Control|") && !String.valueOf(note[1]).endsWith("|null"), true);
     }
     logged("an immediate naval battle in the English Channel (9.6)", iv6, "an immediate naval battle (9.6)");
     expect("the battle is fought, or Combat cards come first (9.6, 16.2)", iv6.contains("Naval combat in English Channel") || iv6.contains("may declare Combat cards for "), true);
@@ -2409,6 +2425,14 @@ public class Check extends VassalTest {
     Dice(int... v) { this.v = v; }
     @Override public int nextInt(int bound) { return v[i++ % v.length]; }
     @Override public int nextInt() { return v[i++ % v.length] << 1; }   // through Engine.rng(): next(31) gives the number itself
+  }
+
+  static boolean Data_SPACES_has(ClassLoader cl, String name) {
+    try {
+      final java.lang.reflect.Field f = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+      f.setAccessible(true);
+      return ((java.util.Map<?, ?>) f.get(null)).containsKey(name);
+    } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
   }
 
   static Object call(Object o, String m) {

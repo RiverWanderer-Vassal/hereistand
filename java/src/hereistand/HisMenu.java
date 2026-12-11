@@ -28,6 +28,47 @@ import java.util.Map;
  */
 public class HisMenu extends MenuDisplayer {
 
+  /** On the Europe map: hovering over a control marker says whose it is and what the space was originally (Mark,
+   *  2026-12-11: markers fixed in place, changed only by the rules, with a hover note). */
+  @Override
+  public void addTo(VASSAL.build.Buildable parent) {
+    super.addTo(parent);
+    if (!(parent instanceof VASSAL.build.module.Map)) return;
+    final VASSAL.build.module.Map m = (VASSAL.build.module.Map) parent;
+    if (!Religion.EUROPE.equals(m.getMapName())) return;
+    javax.swing.ToolTipManager.sharedInstance().registerComponent(m.getView());
+    m.getView().addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+      @Override public void mouseMoved(MouseEvent e) {
+        String tip = null;
+        try {
+          GamePiece p = m.findPiece(m.componentToMap(e.getPoint()), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+          if (p instanceof Stack) p = ((Stack) p).topPiece();
+          if (p != null && "control".equals(String.valueOf(p.getProperty("Kind")))) tip = controlNote(p);
+        } catch (RuntimeException x) { tip = null; }
+        m.getView().setToolTipText(tip);
+      }
+    });
+  }
+
+  /** "Hapsburg key control marker (Catholic side). Belgrade: an Ottoman home key, now Hapsburg-controlled." */
+  static String controlNote(GamePiece p) {
+    final String n = Engine.name(p);
+    final boolean prot = n.endsWith("(Protestant)");
+    final String base = n.replace(" (Protestant)", "");
+    final Data.Space s = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
+    final StringBuilder b = new StringBuilder("<html>").append(base).append(" marker (").append(prot ? "Protestant" : "Catholic").append(" side)");
+    if (s != null) {
+      final String kind = "key".equals(s.type) ? "key" : "capital".equals(s.type) ? "capital" : "electorate".equals(s.type) ? "electorate"
+                        : "fortress".equals(s.type) ? "fortress" : "unfortified space";
+      final String home = "Independent".equals(s.home) ? "an independent " + kind
+                        : ("Ottoman".equals(s.home) || "England".equals(s.home) ? "an " : "a ") + Diplo.adj(s.home) + " home " + kind;
+      b.append("<br>").append(s.name).append(": ").append(home).append(", now ").append(Engine.control(s)).append("-controlled.");
+    }
+    b.append("<br>Control changes only by the rules (12.2).</html>");
+    return b.toString();
+  }
+
+
   private Point pressedAt;
 
   @Override
