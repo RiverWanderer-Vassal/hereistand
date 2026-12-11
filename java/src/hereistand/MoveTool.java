@@ -170,8 +170,24 @@ final class MoveTool {
       final int cost = s.passes.contains(n) ? 2 : 1;
       if (to != null && cost <= Actions.cp() && Land.moveBlock(mover, s, to, f).isEmpty()) out.put(n, cost);
     }
+    // naval transport from a port (16.3), as the bulk menu offers it (Mark: Coron to Corfu not lit for a chosen stack)
+    sea.clear();
+    if (!WorldEvents.raid() && !"true".equals(Engine.prop("BuildOnly"))) {
+      for (java.util.Map.Entry<String, String> r : Land.transportRoutes(mover, s, Actions.cp()).entrySet()) {
+        final Data.Space to = Data.SPACES.get(r.getKey());
+        if (to == null || out.containsKey(r.getKey())) continue;
+        final List<String> seas = java.util.Arrays.asList(r.getValue().split(","));
+        if (!Land.transportBlock(mover, s, seas, to, f, Actions.cp()).isEmpty()) continue;
+        out.put(r.getKey(), seas.size() + 1);
+        sea.put(r.getKey(), r.getValue());
+      }
+    }
     return out;
   }
+
+  /** Lit ports reached by naval transport: port -> sea zones crossed (16.3). */
+  private static final java.util.Map<String, String> sea = new LinkedHashMap<>();
+  private static final java.util.Map<String, String> armedSea = new LinkedHashMap<>();
 
   private static String firstBlock(String mover, Data.Space s, List<GamePiece> f) {
     for (String n : s.adjacent) {
@@ -194,6 +210,8 @@ final class MoveTool {
     ids = which;
     action = act;
     lit.putAll(to);
+    armedSea.clear();
+    if ("move".equals(act)) for (String n : to.keySet()) if (sea.containsKey(n)) armedSea.put(n, sea.get(n));
     picker = new Picker(m);
     lights = new Lights();
     m.pushMouseListener(picker);
@@ -236,9 +254,11 @@ final class MoveTool {
       final Data.Space f = from;
       final String which = ids, act = action;
       final boolean ok = to != null && lit.containsKey(to.name);
+      final String route = to == null ? null : armedSea.get(to.name);
       disarm();
       if (!ok) return;
-      Guide.run(act, f.name, to.name, which);
+      if ("move".equals(act) && route != null) Guide.run("transport", f.name, route, to.name, which);   // 16.3
+      else Guide.run(act, f.name, to.name, which);
       // Mark, 2026-12-10: control should be easy: once the units are there, offer taking control of the space at once
       // (12.2, 1 CP), by the space, instead of the player looking for the marker
       if ("move".equals(act) && HisMenu.controlStep(to) != null)

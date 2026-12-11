@@ -1,3 +1,8 @@
+v0.3.112
+- Click-to-move: after ticking the units and leaders to move from a port, the ports they can reach by naval transport
+  are lit too (16.3), with the sea zones and CP worked out as in the menu. Before, only the land moves were lit, so
+  moving part of a stack by sea meant using the menu, which takes the whole stack.
+
 v0.3.111
 - A click on a space's control marker (or the empty space) now also offers the space's own units and leaders:
   "Winter: send home from Rhodes..." in Winter, "Move from ..." in an impulse. Before, only the other steps for the
