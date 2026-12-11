@@ -59,7 +59,8 @@ final class Bot {
   static String stuck = "";
 
   /** Phases where nothing is done by hand, so a bot may move the game on when no person has a choice left. */
-  private static final Set<String> AUTO = Set.of("Luther", "Card Draw", "Diplomacy", "Diet of Worms", "Action", "New World");
+  private static final Set<String> AUTO = Set.of("Luther", "Card Draw", "Diplomacy", "Diet of Worms", "Spring Deployment", "Action", "Winter",
+                                                    "New World", "Victory");   // the phase moves on once no person has a step (the Fable review, U1)
 
   static List<String> bots() {
     final List<String> out = new ArrayList<>();

@@ -31,7 +31,8 @@ final class Prompt {
   private static String shown = "";      // the step the window was built for
   private static String dismissed = "";  // the step the player put off with "Later"
   private static String drill = "";
-  private static List<String> recap;      // "Since your last impulse" lines, at the start of the player's impulse
+  private static List<String> recap;
+  private static String autoPassed = "";  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
   /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
   private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
@@ -117,6 +118,18 @@ final class Prompt {
       hint = "A long list: you can also right-click the space on the map to choose it there.";
     }
     if (opts.isEmpty() && hint.isEmpty()) { hide(); return; }
+    // nothing to play: a power must pass when it has no cards left (11); pass for the player, once an impulse
+    if ("Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && Actions.played().isEmpty() && passOnly(opts)
+        && !autoPassed.equals(impulseKey())) {
+      autoPassed = impulseKey();
+      javax.swing.SwingUtilities.invokeLater(() -> {
+        if (me.equals(Engine.prop("Impulse")) && Actions.played().isEmpty()) {
+          GameModule.getGameModule().warn(me + " has no cards to play: it passes (11).");
+          Guide.run("pass");
+        }
+      });
+      return;
+    }
     recap = Actions.played().isEmpty() ? Recap.lines(me) : null;   // the start of this player's impulse (11)
     show(opts, later, hint);
   }
@@ -132,6 +145,16 @@ final class Prompt {
     return "Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && !Actions.played().isEmpty() && Actions.cp() > 0
         && Engine.prop("EventStep").isEmpty() && Engine.prop("Land").isEmpty() && Engine.prop("Window").isEmpty()
         && Engine.prop("Respond").isEmpty() && Religion.pending() == null;
+  }
+
+  /** Only "pass" (or ending the impulse) is offered: the hand holds nothing to play. */
+  static boolean passOnly(List<String[]> opts) {
+    boolean pass = false;
+    for (String[] o : opts) {
+      if ("pass".equals(o[2])) pass = true;
+      else if (!"done".equals(o[2])) return false;
+    }
+    return pass;
   }
 
   private static boolean namesSpace(String[] o) {
