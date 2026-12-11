@@ -141,7 +141,7 @@ final class MoveTool {
       }
       final List<GamePiece> f = Land.byIds(ids);
       final java.util.Map<String, Integer> to = new LinkedHashMap<>();
-      if (winter) { if (Winter.block(mover, s, f).isEmpty()) to.putAll(Winter.targets(mover, s, f)); }
+      if (winter) { if (Winter.block(mover, s, f).isEmpty()) for (String n : Winter.targets(mover, s, f).keySet()) to.put(n, 1); }
       else if (spring) for (String n : Spring.targets(mover, s, f).keySet()) to.put(n, 1);
       else to.putAll(destinations(mover, s, f));
       if (to.isEmpty()) {

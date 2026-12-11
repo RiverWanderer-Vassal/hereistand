@@ -185,7 +185,7 @@ final class Deals {
         case "yield": {
           final Data.Space s = Data.SPACES.get(f[1]);
           final String giver = f[2], taker = giver.equals(a) ? b : a;
-          c = c.append(Land.control(taker, s)).append(Sue.displaceAll(s, giver));
+          c = c.append(Land.control(taker, s, true)).append(Sue.displaceAll(s, giver));
           if (giver.equals(s.home)) c = c.append(Segments.add("Ceded", giver + ">" + taker));
           break;
         }

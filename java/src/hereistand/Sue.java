@@ -129,7 +129,7 @@ final class Sue {
     // step 3: the winner's home spaces held by the loser go back; the loser's units there are displaced
     for (Data.Space s : Data.SPACES.values()) {
       if (!winner.equals(s.home) || !pw.equals(Engine.control(s))) continue;
-      c = c.append(Land.control(winner, s)).append(displaceAll(s, pw)).append(Land.setBesieged(s.name, winner, false)).append(Land.clearSiege(s.name));
+      c = c.append(Land.control(winner, s, true)).append(displaceAll(s, pw)).append(Land.setBesieged(s.name, winner, false)).append(Land.clearSiege(s.name));
     }
     if (units(pw).isEmpty()) return c.append(toRegain(pw, winner));
     return c.append(Engine.set("Sue", "lose|" + pw + "|" + winner + "|2")).append(Setup.say(pw + " now removes 2 of its units from the map (9.3 step 4)."));
@@ -183,7 +183,7 @@ final class Sue {
 
   /** The space back to the loser; the winner's units and leaders there are displaced (9.3 step 5). */
   static Command regain(String pw, String winner, Data.Space s, String rule) {
-    return Land.control(pw, s).append(displaceAll(s, winner)).append(Land.setBesieged(s.name, pw, false)).append(Land.clearSiege(s.name))
+    return Land.control(pw, s, true).append(displaceAll(s, winner)).append(Land.setBesieged(s.name, pw, false)).append(Land.clearSiege(s.name))
                .append(Setup.say(pw + " regains " + s.name + " (" + rule + ")."));
   }
 

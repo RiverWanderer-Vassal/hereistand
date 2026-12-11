@@ -1187,14 +1187,19 @@ final class Land {
     return "";
   }
 
-  static Command control(String pw, Data.Space s) {
+  static Command control(String pw, Data.Space s) { return control(pw, s, false); }
+
+  /** transfer: the space changes hands by peace terms or a deal (9.3, 9.1): any unrest goes with the old owner. */
+  static Command control(String pw, Data.Space s, boolean transfer) {
+    Command c0 = null;
     if (unrest(s)) {
       Command c = Setup.say(The(pw) + " removes the unrest in " + s.name + " (12.4).");
       for (GamePiece g : Religion.at(s)) if ("Unrest".equals(Engine.name(g))) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
-      return c;
+      if (!transfer || pw.equals(Engine.control(s))) return c;
+      c0 = c;
     }
     final String old = Engine.control(s);
-    Command c = Setup.say(The(pw) + " takes control of " + s.name + " from " + the(old) + " (12.2).");
+    Command c = (c0 == null ? new NullCommand() : c0).append(Setup.say(The(pw) + " takes control of " + s.name + " from " + the(old) + " (12.2)."));
     final boolean prot = Religion.protestant(s);
     for (GamePiece g : Religion.at(s)) {
       if (Engine.name(g).endsWith(" control")) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }

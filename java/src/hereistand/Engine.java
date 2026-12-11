@@ -130,8 +130,14 @@ final class Engine {
   static String control(Data.Space s) {
     for (GamePiece p : Religion.at(s)) {
       final String n = name(p);
-      if (n.endsWith(" key control")) return n.substring(0, n.length() - " key control".length());
-      if (n.endsWith(" control")) return n.substring(0, n.length() - " control".length());
+      String c = null;
+      if (n.endsWith(" key control")) c = n.substring(0, n.length() - " key control".length());
+      else if (n.endsWith(" control")) c = n.substring(0, n.length() - " control".length());
+      if (c == null) continue;
+      // an independent marker on a minor power's home space only shows its religion (Religion.flip, 18.3 note): the
+      // minor still controls it (Mark, 2026-12-11: Venice treated as an enemy of the Ottoman; the Fable review)
+      if ("Independent".equals(c) && Minor.MINORS.contains(s.home)) return s.home;
+      return c;
     }
     return s.home;
   }

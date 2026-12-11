@@ -1,3 +1,14 @@
+v0.3.98
+- Winter: distance home counts every land space and every sea zone crossed as 1 (12.5, 19.3); before, a sea crossing
+  could make a far fortress look nearer, so a nearer one (Vienna from Trieste, issue 112) was not offered.
+- Winter: a fortress with room for only some of the ticked units is lit too; send as many as fit and the rest go on.
+- Winter: sieges are lifted at the end of the Winter Phase when the besiegers have gone home (15.3).
+- Venice, Genoa, Scotland and Hungary stay under their own control when a space of theirs turns Protestant; before,
+  the religion marker made them independent, and so an enemy of everyone (22.1).
+- Peace terms and deals: a space in unrest that changes hands now really changes hands (9.3, 9.1); before, only the
+  unrest was removed, so a power could keep a key it had given back.
+- Victory points: a space in unrest is not counted as Protestant (12.4), for the Papacy, the Protestant and England.
+
 v0.3.97
 - The Victory Track now follows the score: each power's VP marker moves whenever its total changes (keys, piracy,
   St Peter's, chateaux, the Protestant spaces, debaters, Bibles, War Winner markers, the New World and events), and the
