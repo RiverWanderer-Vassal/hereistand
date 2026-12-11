@@ -1,3 +1,8 @@
+v0.3.94
+- Mandatory Events: the card menu marks them "(Mandatory: event, then 2 CP)", and the confirmation no longer says
+  you can't use the card for CP: a Mandatory Event's event happens first, then you have 2 CP to spend (6.1). OK or
+  Cancel still lets you pick another card first.
+
 v0.3.93
 - Winter: before the Schmalkaldic League the Protestant's regulars (placed when an electorate turns Protestant) now
   stay in their electorate, as the Protestant may not move military units yet (21.6). Before, they were eliminated in
