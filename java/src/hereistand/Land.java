@@ -94,6 +94,37 @@ final class Land {
     return out;
   }
 
+  // ------------------------------------------------------------------ odds shown on the prompts (the Fable review, U4)
+
+  /** Chance in percent that 2 dice plus the bonus make 9 or more (13.2 interception, 13.3 avoid battle). */
+  static int chance9(int bonus) {
+    int ok = 0;
+    for (int a = 1; a <= 6; a++) for (int b = 1; b <= 6; b++) if (a + b + bonus >= 9) ok++;
+    return Math.round(ok * 100f / 36);
+  }
+
+  /** Chance in percent that the attacker scores more hits (5s and 6s) than the defender: the defender wins ties (14). */
+  static int winChance(int attDice, int defDice) {
+    final double[] a = hitsDist(attDice), d = hitsDist(defDice);
+    double w = 0;
+    for (int i = 0; i < a.length; i++) for (int j = 0; j < d.length && j < i; j++) w += a[i] * d[j];
+    return (int) Math.round(w * 100);
+  }
+
+  private static double[] hitsDist(int n) {
+    final double[] p = new double[Math.max(0, n) + 1];
+    p[0] = 1;
+    for (int k = 0; k < n; k++) for (int i = k + 1; i >= 0; i--) p[i] = p[i] * 2 / 3 + (i > 0 ? p[i - 1] / 3 : 0);
+    return p;
+  }
+
+  /** "Hapsburg 6 dice, you 4 (1 for defending): they win about 55%" for a battle that may come in a space. */
+  static String battleOdds(String att, List<GamePiece> attackers, String def, List<GamePiece> defenders) {
+    final int an = units(attackers) + bestBattle(attackers), dn = units(defenders) + bestBattle(defenders) + 1;
+    return the(att) + " " + an + " dice, " + the(def) + " " + dn + " (1 for defending): " + the(att) + " wins about "
+      + winChance(an, dn) + "% (before Combat cards)";
+  }
+
   static int bestBattle(List<GamePiece> ps) {
     int b = 0;
     for (GamePiece p : ps) if (isLeader(p)) b = Math.max(b, Data.LEADERS.get(Engine.name(p)).battle);
@@ -1128,6 +1159,13 @@ final class Land {
       }
       c = c.append(Engine.set("Beaten", Engine.prop("Beaten") + "," + at.name + ":" + who));
       final List<Data.Space> to = retreatSpaces(who, at, entered, attackerLost);
+      if (!attackerLost && at.fortified() && who.equals(Engine.control(at)) && Data.MAJORS.contains(who) && units(left) > 0) {
+        // 14.1: the power controlling a fortified space that lost the battle may withdraw up to 4 land units and any
+        // army leaders into the fortifications; the rest retreat to one adjacent space (or are eliminated)
+        c = c.append(Engine.set("Land", "retreat|" + who + "|" + at.name + "|" + (entered == null ? "" : entered.name) + "|" + ids(left) + "|W"));
+        return c.append(Setup.say(The(who) + " chooses whether to withdraw up to 4 units into the fortifications of " + at.name
+          + " and where the rest retreat (14.1)."));
+      }
       if (to.isEmpty()) {
         c = c.append(Setup.say(The(who) + " has nowhere to retreat: its units are eliminated (14.1)."));
         c = c.append(lose(left, units(left), who));
@@ -1145,16 +1183,56 @@ final class Land {
   }
 
   /** act("retreat", space). */
-  static Command retreat(String space) {
+  static Command retreat(String space) { return retreat(space, null); }
+
+  /** act("retreat", "inside", n): 14.1, the controller withdraws n land units (regulars first) and all its army leaders
+   *  into the fortifications; the rest retreat, by choice when there is more than one space. */
+  static Command retreat(String space, String count) {
     final String[] p = pending();
     if (p == null || !"retreat".equals(p[0])) return Engine.refuse("No retreat to make.");
     if (!Engine.mayAct(p[1])) return Engine.refuse("You don't play " + the(p[1]) + ".");
+    if ("inside".equals(space)) {
+      if (p.length < 6 || !"W".equals(p[5])) return Engine.refuse("Only the power controlling the fortified space may withdraw into it after a battle (14.1).");
+      final Data.Space at = Data.SPACES.get(p[2]);
+      final List<GamePiece> all = byIds(p[4]);
+      int n;
+      try { n = Integer.parseInt(count == null ? "4" : count); } catch (NumberFormatException e) { return Engine.refuse("Name how many units withdraw."); }
+      n = Math.max(0, Math.min(Math.min(4, n), units(all)));
+      final List<GamePiece> leaders = new ArrayList<>(), units = new ArrayList<>();
+      for (GamePiece g : all) if (isLeader(g)) leaders.add(g); else units.add(g);
+      final Command[] cc = new Command[1];
+      final String in = n == 0 ? ids(leaders) : resolve(spec(at, leaders, want(units, n)), cc);
+      if (in == null) return Engine.refuse("The counters can't be made up for " + n + " units (5.2).");
+      Command c = cc[0] == null ? new NullCommand() : cc[0];
+      final List<GamePiece> inside = byIds(in);
+      final List<GamePiece> rest = new ArrayList<>();
+      for (GamePiece g : army(at, p[1], null)) if (!inside.contains(g)) rest.add(g);
+      c = c.append(Setup.say(The(p[1]) + " withdraws " + names(inside) + " into the fortifications of " + at.name + " (14.1)."));
+      c = c.append(setBesieged(at.name, p[1], true));
+      if (rest.isEmpty()) return c.append(Engine.set("Land", "")).append(checkSiege(at));
+      final List<Data.Space> to = retreatSpaces(p[1], at, p[3].isEmpty() ? null : Data.SPACES.get(p[3]), false);
+      if (to.isEmpty()) {
+        c = c.append(Setup.say(The(p[1]) + " has nowhere to retreat the rest: they are eliminated (14.1).")).append(lose(rest, units(rest), p[1]));
+        return c.append(Engine.set("Land", "")).append(checkSiege(at));
+      }
+      if (to.size() == 1) {
+        c = c.append(Setup.say(The(p[1]) + " retreats " + names(rest) + " to " + to.get(0).name + " (14.1)."));
+        for (GamePiece g : rest) c = c.append(place(g, to.get(0)));
+        return c.append(Engine.set("Land", "")).append(checkSiege(at));
+      }
+      return c.append(Engine.set("Land", "retreat|" + p[1] + "|" + p[2] + "|" + p[3] + "|" + ids(rest) + "|S"));
+    }
     final Data.Space at = Data.SPACES.get(p[2]), dest = Data.SPACES.get(space);
     final List<Data.Space> ok = retreatSpaces(p[1], at, Data.SPACES.get(p[3]), false);
     if (dest == null || !ok.contains(dest)) return Engine.refuse(The(p[1]) + " may not retreat into " + space + " (14.1).");
     Command c = Setup.say(The(p[1]) + " retreats " + names(byIds(p[4])) + " to " + dest.name + " (14.1).");
     for (GamePiece g : byIds(p[4])) c = c.append(place(g, dest));
-    return c.append(Engine.set("Land", ""));
+    c = c.append(Engine.set("Land", ""));
+    // after a withdrawal (S) or with none (W): the attackers must outnumber those inside, or the siege is broken (14 step 12, 15.3)
+    if (p.length > 5 && ("W".equals(p[5]) || "S".equals(p[5]))) {
+      c = c.append(checkSiege(at));
+    }
+    return c;
   }
 
   // ------------------------------------------------------------------ Control Unfortified Space (12.2, 12.4)
@@ -1335,6 +1413,25 @@ final class Land {
     return c.append(lose(d, dl, ctl)).append(assaultTail(pw, s, ah));
   }
 
+  /** The defender's naval units and naval leaders in a port taken by assault go to the next turn of the Turn Track
+   *  (15.1 step 10); the units may be rebuilt and the leader returns (8.2). */
+  static Command shipsInPort(String pw, Data.Space s, String rule) {
+    final List<GamePiece> gone = new ArrayList<>();
+    for (GamePiece g : Religion.at(s)) {
+      if (!Naval.isNaval(g) && !Naval.isNavalLeader(g)) continue;
+      final String own = Naval.printed(g);
+      if (!own.isEmpty() && !allied(pw, own) && !controls(pw, own)) gone.add(g);
+    }
+    if (gone.isEmpty()) return new NullCommand();
+    Command c = Setup.say(Naval.names(gone) + " in " + s.name + " go to the Turn Track (" + rule + ").");
+    final int[] at = Setup.region(Religion.EUROPE, "Turn " + Math.min(9, Engine.turn() + 1));
+    for (GamePiece g : gone) {
+      if (at != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(g, new java.awt.Point(at[0], at[1])));
+      else { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
+    }
+    return c;
+  }
+
   /** 15.1 steps 10 and 11, once both sides have taken their losses. */
   static Command assaultTail(String pw, Data.Space s, int ah) {
     final String ctl = Engine.control(s);
@@ -1347,6 +1444,7 @@ final class Land {
         c = c.append(Setup.say(Engine.name(g) + " is captured by " + pw + " (15.1 step 10).")).append(toCard(g, pw));
       }
       c = c.append(setBesieged(s.name, ctl, false)).append(clearSiege(s.name));
+      c = c.append(shipsInPort(pw, s, "15.1 step 10"));
       return c.append(takeFortress(pw, s));
     }
     if (s.name.equals(Engine.prop("Treachery")) && mine > left) {
@@ -1354,7 +1452,7 @@ final class Land {
       c = c.append(Engine.set("Treachery", "")).append(Setup.say("Treachery!: the besiegers still outnumber the garrison of " + s.name + "."));
       c = c.append(lose(army(s, ctl, true), units(army(s, ctl, true)), ctl));
       for (GamePiece g : army(s, ctl, true)) if (isLeader(g)) c = c.append(Setup.say(Engine.name(g) + " is captured by " + pw + " (card 105).")).append(toCard(g, pw));
-      c = c.append(setBesieged(s.name, ctl, false)).append(clearSiege(s.name));
+      c = c.append(setBesieged(s.name, ctl, false)).append(clearSiege(s.name)).append(shipsInPort(pw, s, "15.1 step 10"));
       return c.append(takeFortress(pw, s));
     }
     c = c.append(Engine.set("Treachery", ""));

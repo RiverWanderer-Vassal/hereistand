@@ -118,7 +118,14 @@ final class Guide {
           if (!can.isEmpty() && Engine.mayAct(can.get(0).split("@")[0])) {
             final String who = can.get(0).split("@")[0];
             final javax.swing.JMenu i = new javax.swing.JMenu(Data.The(who) + " may intercept into " + land[3]);
-            for (String k : can) if (k.startsWith(who + "@")) i.add(item("Intercept from " + k.split("@")[1], "intercept", k.split("@")[1]));
+            final java.util.List<VASSAL.counters.GamePiece> movers = Land.byIds(land[4]);
+            for (String k : can) if (k.startsWith(who + "@")) {
+              // odds on the prompt (U4): 9 or more on 2 dice plus the bonus (13.2), and the battle that follows (14)
+              final java.util.List<VASSAL.counters.GamePiece> f = Land.formation(Land.army(Data.SPACES.get(k.split("@")[1]), who, false));
+              final int bonus = Land.bestBattle(f) + ("Ottoman".equals(who) && Land.cavalry(f) ? 1 : 0) - (!"Ottoman".equals(who) && Land.cavalry(movers) ? 1 : 0);
+              i.add(item("Intercept from " + k.split("@")[1] + " with " + Land.names(f) + ": " + Land.chance9(bonus) + "% to succeed; then "
+                + Land.battleOdds(who, f, land[1], movers), "intercept", k.split("@")[1]));
+            }
             i.add(item("Don't intercept", "intercept", "none"));
             m.add(i);
           }
@@ -128,6 +135,11 @@ final class Guide {
           if (!Engine.mayAct(land[5]) || Combat.window() != null) break;
           final Data.Space at = Data.SPACES.get(land[3]);
           final javax.swing.JMenu a = new javax.swing.JMenu(Data.The(land[5]) + " in " + land[3] + ": avoid battle, withdraw or fight");
+          {   // the odds of the battle if they stay (U4)
+            final javax.swing.JMenuItem odds = new javax.swing.JMenuItem("If you fight: " + Land.battleOdds(land[1], Land.byIds(land[4]), land[5], Land.army(at, land[5], false)));
+            odds.setEnabled(false);
+            a.add(odds);
+          }
           for (Data.Space s : Land.avoidSpaces(land[5], at, Data.SPACES.get(land[2]))) a.add(item("Avoid battle into " + s.name, "avoid", s.name));
           if (Land.canWithdraw(land[5], at)) a.add(item("Withdraw into the fortifications", "withdraw"));
           a.add(item("Fight", "fight"));
@@ -137,6 +149,13 @@ final class Guide {
         case "retreat": {
           if (!Engine.mayAct(land[1])) break;
           final javax.swing.JMenu r = new javax.swing.JMenu(Data.The(land[1]) + " retreats from " + land[2]);
+          if (land.length > 5 && "W".equals(land[5])) {
+            // 14.1: up to 4 units and any army leaders may withdraw into the fortifications first
+            final int most = Math.min(4, Land.units(Land.byIds(land[4])));
+            for (int k = most; k >= 0; k--) r.add(item("Withdraw " + (k == 0 ? "only the leaders" : k + " unit" + (k > 1 ? "s" : "") + " and the leaders")
+              + " into the fortifications of " + land[2] + (Land.units(Land.byIds(land[4])) > k ? ", the rest retreat" : ""), "retreat", "inside", String.valueOf(k)));
+            r.add(new javax.swing.JMenuItem("Or no one withdraws; all retreat to:")).setEnabled(false);
+          }
           for (Data.Space s : Land.retreatSpaces(land[1], Data.SPACES.get(land[2]), Data.SPACES.get(land[3]), false)) r.add(item(s.name, "retreat", s.name));
           m.add(r);
           break;

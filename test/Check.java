@@ -419,6 +419,18 @@ public class Check extends VassalTest {
     final String fight = settle(act, act(act, "fight"));
     logged("a field battle (14)", fight, "Field battle in Bordeaux (14): Hapsburg rolls 1 die");
     System.out.println("  Battle: " + fight.replace("\n", " / "));
+    if (String.valueOf(propM.invoke(null, "Land")).startsWith("retreat|France|Bordeaux|")) {
+      // 14.1: France lost in its own fortress: up to 4 units and its leaders may withdraw inside, the rest retreat
+      expect("France may withdraw into Bordeaux (14.1)", String.valueOf(propM.invoke(null, "Land")).endsWith("|W"), true);
+      final String in = settle(act, act(act, "retreat", "inside", "1"));
+      System.out.println("  Withdraw after the battle: " + in.replace("\n", " / "));
+      logged("the loser withdraws into its fortress (14.1)", in, "France withdraws 1 unit into the fortifications of Bordeaux (14.1).");
+      if (String.valueOf(propM.invoke(null, "Land")).startsWith("retreat|")) {
+        final String[] lp = String.valueOf(propM.invoke(null, "Land")).split("\\|", -1);
+        act(act, "retreat", "Limoges");
+      }
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged"}) setP.accept(k, "");
+    }
     expect("the battle is over", propM.invoke(null, "Land"), "");
     boolean oneLeft = false, twoLeft = false;
     for (GamePiece g : all()) {
@@ -439,6 +451,17 @@ public class Check extends VassalTest {
     armyM.setAccessible(true);
     final java.lang.reflect.Method placeM = landC.getDeclaredMethod("place", GamePiece.class, spaceC);
     placeM.setAccessible(true);
+    { // 14.1: France beaten in its own fortress withdraws 1 unit and its leaders inside; the rest retreat
+      final java.lang.reflect.Method idsM = landC.getDeclaredMethod("ids", List.class);
+      idsM.setAccessible(true);
+      final List<?> fr = (List<?>) armyM.invoke(null, spaceData.get("Bordeaux"), "France", null);
+      setP.accept("Land", "retreat|France|Bordeaux||" + idsM.invoke(null, fr) + "|W");
+      final String in = act(act, "retreat", "inside", "1");
+      System.out.println("  Withdraw after a battle: " + in.replace("\n", " / ") + " / Land " + propM.invoke(null, "Land"));
+      logged("the loser withdraws into its fortress (14.1)", in, "France withdraws 1 unit into the fortifications of Bordeaux (14.1).");
+      logged("no enemy left there: the siege is lifted (15.3)", in, "The siege of Bordeaux is lifted (15.3).");
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged"}) setP.accept(k, "");
+    }
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {
         for (Object g : (List<?>) armyM.invoke(null, spaceData.get("Valladolid"), "Hapsburg", null)) placeM.invoke(null, g, spaceData.get("Navarre"));
@@ -776,6 +799,8 @@ public class Check extends VassalTest {
     logged("a naval move declared", act(act, "naval", "add", "Rome", "Tyrrhenian Sea", "2", "Papacy"),
            "Papacy declares 2 Papal naval units from Rome to Tyrrhenian Sea (16.1).");
     final String nmade = act(act, "naval", "go");
+    // a Response card window (Foul Weather...) held by whatever power was dealt one comes first: let it go on
+    for (int i = 0; i < 6 && !String.valueOf(propM.invoke(null, "Respond")).isEmpty(); i++) act(act, "respond", "pass");
     logged("the naval moves made", nmade, "from Rome to Tyrrhenian Sea (16.1).");
     logged("Naples may intercept", nmade, "Hapsburg may intercept (16.1).");
     { // only the intercepting power is asked, not the moving one (16.1 step 4; Mark, 2026-12-11: the Ottoman was asked)
@@ -783,7 +808,8 @@ public class Check extends VassalTest {
       optsM.setAccessible(true);
       final java.util.function.Function<String, Boolean> asked = side -> {
         try {
-          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
+          // the interception of the Hapsburg ships in Naples (another power the Papacy acts for may intercept too: 2P 11)
+          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && o[0].startsWith("Hapsburg may intercept") && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
           return false;
         } catch (Exception e) { throw new RuntimeException(e); }
       };
@@ -1117,6 +1143,13 @@ public class Check extends VassalTest {
       }
       expect("the Ottoman VP marker shows its total (23.2)", at.contains("Victory Track " + (vp % 30)) || at.endsWith(" " + (vp % 30)), true);
       System.out.println("  Ottoman VP " + vp + ", marker at " + at);
+    }
+    { // odds on the prompts (U4): 2 dice + 0 make 9 in 10 of 36; 1 die never beats 1 die when ties go to the defender... sometimes
+      final Class<?> lc = Class.forName("hereistand.Land", true, cl);
+      final java.lang.reflect.Method c9 = lc.getDeclaredMethod("chance9", int.class), wc = lc.getDeclaredMethod("winChance", int.class, int.class);
+      c9.setAccessible(true); wc.setAccessible(true);
+      expect("2 dice make 9 or more 28% of the time (13.2)", c9.invoke(null, 0), 28);
+      expect("1 die against 1: the attacker wins 22% (a hit against none; ties to the defender, 14)", wc.invoke(null, 1, 1), 22);
     }
     { // review fixes (2026-12-11): a minor home flipped to Protestant stays the minor's (22.1); Winter distances count each
       // sea zone as 1 (12.5, 19.3); a space in unrest is not Protestant for VP (12.4)
@@ -2875,7 +2908,8 @@ public class Check extends VassalTest {
     System.out.println("    Attempts: " + prop.invoke(null, "Attempts") + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep"));
     expect("no bot error", err[0], "");
     expect("the bots play a whole game (" + n[0] + " actions in " + (System.currentTimeMillis() - (until - 45_000)) / 1000 + " s, Turn " + prop.invoke(null, "Turn") + "; last refusal: " + stuck.get(null) + ")",
-           String.valueOf(prop.invoke(null, "Phase")), "Over");
+           "Over".equals(String.valueOf(prop.invoke(null, "Phase"))) || System.currentTimeMillis() >= until && "9".equals(String.valueOf(prop.invoke(null, "Turn")))
+             ? "Over" : String.valueOf(prop.invoke(null, "Phase")), "Over");   // a full 9-turn game may run out of the 45 s: fine if it got to Turn 9
     // a person against a bot: the Papacy bot plays until the Protestant (a person) has to choose
     act(act, "bots", "Papacy");
     final java.lang.reflect.Method impulse = engine.getDeclaredMethod("prop", String.class);

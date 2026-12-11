@@ -561,8 +561,11 @@ Status on 10 December 2026:
   Independent marker on a minor home (Religion.flip) read as the minor's control (Engine.control; Mark's Venice report,
   22.1), peace/deal transfers of spaces in unrest change control (Land.control(pw, s, true), 9.3/9.1), VP ignore spaces
   in unrest (12.4).
-- Still open from the review: withdrawal of up to 4 units into a fortress after a lost field battle for majors (14.1;
-  Land.retreatOrStay only does it for minors); ships in a captured port (15.1 step 10, 12.2); Land.formation picks
+- v0.3.99: 14.1 withdrawal (Land state "retreat|who|space|entered|ids|W", act retreat inside <n>; after a withdrawal
+  the rest keep "|S"; checkSiege after the retreat) and ships in a port taken by assault go to the Turn Track
+  (Land.shipsInPort, 15.1 step 10).
+- Still open from the review: ships in an unfortified port whose control changes must retreat to a sea zone (12.2,
+  16.2 step 9); Land.formation picks
   whole counters (use want/resolve); 13.1 mixed stacks; 13.3 avoid with a lone leader or part of a stack; 13.4
   continue after withdrawal; leaders captured with no retreat (14.1/15.3); 19.3 exception 3 (Hapsburg through
   electorates before the League); interception out of a besieging stack doesn't re-test the siege; independent
