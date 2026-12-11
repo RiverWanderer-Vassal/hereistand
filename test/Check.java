@@ -1378,6 +1378,11 @@ public class Check extends VassalTest {
     final String war = run.apply("dseg", new String[0]);
     logged("no captives, no excommunication: straight to the War Segment (9.6)", war, "War Segment (9.6): Ottoman first.");
     expect("no war on the Protestant before the League (9.6)", run.apply("dow", new String[] {"Protestant"}), "No war on the Protestant before the Schmalkaldic League (9.6).");
+    final Class<?> recapC = Class.forName("hereistand.Recap", true, cl);
+    final java.lang.reflect.Method snapM = recapC.getDeclaredMethod("snapshot", String.class);
+    final java.lang.reflect.Method diffM = recapC.getDeclaredMethod("diff", String.class, java.util.Map.class, java.util.Map.class);
+    snapM.setAccessible(true); diffM.setAccessible(true);
+    final Object ottBefore = snapM.invoke(null, "Ottoman");
     final String dv = run.apply("dow", new String[] {"Venice"});
     logged("a declaration of war on a minor power (9.6)", dv, "Ottoman declares war on Venice, 1 CP (9.6 step 3).");
     logged("the Papacy may intervene for Venice (9.6 step 5)", dv, "The Papacy may spend 2 CP to intervene for Venice (9.6 step 5).");
@@ -1394,6 +1399,8 @@ public class Check extends VassalTest {
       expect("the Ottoman is at war with the Papacy after the intervention (9.6 step 5)", atWarM.invoke(null, "Ottoman", "Papacy"), true);
       expect("and so with Venice, the Papacy's ally (22.3)", atWarM.invoke(null, "Ottoman", "Venice"), true);
       expect("Venice is Papal-controlled (22.2)", ctlM.invoke(null, venice), "Papacy");
+      final String said = String.valueOf(diffM.invoke(null, "Ottoman", ottBefore, snapM.invoke(null, "Ottoman")));
+      expect("the Ottoman's summary names the intervention (Mark)", said.contains("Venice is now a Papal ally: the Papacy intervened"), true);
     }
     final java.lang.reflect.Method phonyVp = Class.forName("hereistand.Phony", true, cl).getDeclaredMethod("vp", String.class);
     phonyVp.setAccessible(true);
