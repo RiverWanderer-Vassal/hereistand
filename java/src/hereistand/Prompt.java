@@ -32,7 +32,8 @@ final class Prompt {
   private static String dismissed = "";  // the step the player put off with "Later"
   private static String drill = "";
   private static List<String> recap;
-  private static String autoPassed = "";  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
+  private static String autoPassed = "";
+  private static String recapFor = "";    // the power the summary is for  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
   /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
   private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
@@ -130,7 +131,8 @@ final class Prompt {
       });
       return;
     }
-    recap = Actions.played().isEmpty() ? Recap.lines(me) : null;   // the start of this player's impulse (11)
+    recap = Actions.played().isEmpty() ? Recap.lines(me) : null;
+    recapFor = me;   // the start of this player's impulse (11)
     show(opts, later, hint);
   }
 
@@ -173,7 +175,7 @@ final class Prompt {
     list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
     list.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
     if (recap != null && !recap.isEmpty()) {
-      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>Since your last impulse</b><ul style='margin-left:12px'>");
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>" + esc(recapFor) + ": since your last impulse</b><ul style='margin-left:12px'>");
       for (String l : recap) r.append("<li>").append(esc(l)).append("</li>");
       final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
