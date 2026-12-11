@@ -87,6 +87,20 @@ final class Naval {
     return "";
   }
 
+  /** The location among these nearest a point on the map (a port by its space, a sea zone by its centre), or "". */
+  static String nearest(Point pt, java.util.Collection<String> locs) {
+    String best = "";
+    long bd = 420L * 420L;   // a drop well away from every candidate means nothing
+    for (String l : locs) {
+      final Data.Space s = Data.SPACES.get(l);
+      final int[] z = Data.SEAS.get(l);
+      final int x = s != null ? s.x : z != null ? z[0] : Integer.MIN_VALUE / 2, y = s != null ? s.y : z != null ? z[1] : Integer.MIN_VALUE / 2;
+      final long dx = pt.x - x, dy = pt.y - y, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = l; }
+    }
+    return best;
+  }
+
   static List<GamePiece> at(String loc) {
     final List<GamePiece> out = new ArrayList<>();
     for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if ((isNaval(g) || isNavalLeader(g)) && loc.equals(where(g))) out.add(g);

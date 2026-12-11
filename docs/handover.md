@@ -554,6 +554,12 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Naval drags (v0.3.118)
+- Mark, 2026-12-11: "a ship built this impulse can still be part of a Naval Move". Nothing in 16.1/17.2 stops it and the
+  Turn menu offered it; his drag from Algiers to the Barbary Coast was refused ("Drop units on a space"). HisMover.navalDrag:
+  in the Action Phase a drag of ships to the nearest adjacent port/sea zone (Naval.nearest) declares "naval add", or
+  "navalstart" = spend Naval move then add. Land units in the dragged stack stay. Test: corsairs Ionian -> Aegean.
+
 ## "Finish this phase" (v0.3.117)
 - Mark, 2026-12-11: make "Finish this phase" prominent only when nothing more is pending. Guide.addFinish: Engine.nextBlock()
   (the refusal checks of next(), side-effect free) non-empty -> greyed item with the reason; the person's own steps in the
