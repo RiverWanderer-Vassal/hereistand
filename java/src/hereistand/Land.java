@@ -1189,8 +1189,11 @@ final class Land {
           + " and where the rest retreat (14.1)."));
       }
       if (to.isEmpty()) {
-        c = c.append(Setup.say(The(who) + " has nowhere to retreat: its units are eliminated (14.1)."));
+        c = c.append(Setup.say(The(who) + " has nowhere to retreat: its units are eliminated and its army leaders captured (14.1)."));
         c = c.append(lose(left, units(left), who));
+        String winner = "";
+        for (GamePiece g : army(at, null, false)) if (atWar(who, owner(g))) { winner = owner(g); break; }
+        if (!winner.isEmpty()) c = c.append(capture(at, Set.of(who), winner));
         continue;
       }
       if (to.size() == 1) {

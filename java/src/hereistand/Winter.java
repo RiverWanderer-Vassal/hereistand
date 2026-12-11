@@ -213,7 +213,14 @@ final class Winter {
   /** Direct distances (control ignored, 19.3 step 2), from the space: each land space and each sea zone crossed
    *  counts 1, as in 12.5 ("Count sea zones as a space"). Before v0.3.98 a sea crossing of any length counted 1, so
    *  from Trieste the Greek ports looked nearer than Vienna (issue 112). Sea zones are left out of the result. */
-  static Map<String, Integer> distances(Data.Space from) {
+  static Map<String, Integer> distances(Data.Space from) { return distances(from, ""); }
+
+  /** 19.3 exception 3: before the Schmalkaldic League, Hapsburg units may not move into or through an electorate. */
+  static boolean barred(String side, String space) {
+    return "Hapsburg".equals(side) && !"true".equals(Engine.prop("Schmalkaldic")) && Data.ELECTORATES.contains(space);
+  }
+
+  static Map<String, Integer> distances(Data.Space from, String side) {
     final Map<String, Integer> d = new HashMap<>();
     final ArrayDeque<String> q = new ArrayDeque<>();
     d.put(from.name, 0);
@@ -225,7 +232,7 @@ final class Winter {
       if (s != null) { nb.addAll(s.adjacent); nb.addAll(s.seas); }
       else nb.addAll(Naval.adjacent(n));
       for (String m : nb) {
-        if (d.containsKey(m) || (!Data.SPACES.containsKey(m) && !Data.SEAS.containsKey(m))) continue;
+        if (d.containsKey(m) || (!Data.SPACES.containsKey(m) && !Data.SEAS.containsKey(m)) || barred(side, m)) continue;
         d.put(m, d.get(n) + 1);
         q.add(m);
       }
@@ -461,7 +468,7 @@ final class Winter {
     for (Data.Space h : homes) if (side.equals(Engine.control(h))) out.put(h.name, 99);   // never an enemy-held capital; no limit
     final boolean stays = s.fortified() && side.equals(Engine.control(s));
     if (!stays && n > 0) {
-      final Map<String, Integer> dist = distances(s);
+      final Map<String, Integer> dist = distances(s, side);
       final List<Data.Space> forts = new ArrayList<>();
       for (Data.Space t : Data.SPACES.values()) {
         if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
@@ -538,7 +545,7 @@ final class Winter {
     final List<String> going = new ArrayList<>(tokens.subList(0, tokens.size() - keep));
     final Map<Data.Space, List<String>> plan = new LinkedHashMap<>();
     final List<String> lostAll = new ArrayList<>();
-    final Map<String, Integer> dist = distances(s);
+    final Map<String, Integer> dist = distances(s, side(printed));
     while (!going.isEmpty()) {
       final Data.Space to = destination(printed, pw, s, homes, room, dist, excess);
       if (to == null) { lostAll.addAll(going); going.clear(); break; }

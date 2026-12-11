@@ -1199,6 +1199,9 @@ public class Check extends VassalTest {
       final java.util.Map<?, ?> d = (java.util.Map<?, ?>) dist.invoke(null, spaces.get("Trieste"));
       System.out.println("  Winter distances from Trieste: Vienna " + d.get("Vienna") + ", Venice " + d.get("Venice"));
       expect("Winter: Vienna is reachable from Trieste (19.3)", d.containsKey("Vienna"), true);
+      final java.lang.reflect.Method bar = Class.forName("hereistand.Winter", true, cl).getDeclaredMethod("barred", String.class, String.class);
+      bar.setAccessible(true);
+      expect("Winter: no Hapsburg route through an electorate before the League (19.3 exception 3)", bar.invoke(null, "Hapsburg", "Mainz"), true);
     }
     { // start-of-impulse summary (Mark, 2026-12-11): a space lost shows as "Lost control of ..."
       final Class<?> rc = Class.forName("hereistand.Recap", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
