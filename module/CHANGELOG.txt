@@ -1,3 +1,8 @@
+v0.3.97
+- The Victory Track now follows the score: each power's VP marker moves whenever its total changes (keys, piracy,
+  St Peter's, chateaux, the Protestant spaces, debaters, Bibles, War Winner markers, the New World and events), and the
+  log says so: "Victory points: Ottoman 12 to 14 (23.2)". Before, the markers stayed where the scenario put them.
+
 v0.3.96
 - Naval moves: only the power that may intercept is asked whether it intercepts (and only the power that may avoid
   battle, or must retreat, for those steps), not the player moving (16.1). Before, the moving player's menus and

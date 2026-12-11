@@ -787,7 +787,11 @@ public class Check extends VassalTest {
           return false;
         } catch (Exception e) { throw new RuntimeException(e); }
       };
-      expect("naval interception: the moving Papacy is not asked (16.1)", asked.apply("Papacy"), false);
+      // (Two-Player 11: the Papacy answers for a power it controls, so it is asked then)
+      final java.lang.reflect.Method ctlM2 = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("controls", String.class, String.class);
+      ctlM2.setAccessible(true);
+      final boolean papalHapsburg = "TwoPlayer".equals(String.valueOf(propM.invoke(null, "ScenarioKey"))) && (Boolean) ctlM2.invoke(null, "Papacy", "Hapsburg");
+      expect("naval interception: the moving Papacy is not asked (16.1)" + (papalHapsburg ? " unless it answers for the Hapsburg (Two-Player 11)" : ""), asked.apply("Papacy"), papalHapsburg);
       expect("naval interception: the Hapsburg is asked (16.1)", asked.apply("Hapsburg"), true);
     }
     logged("no interception", settle(act, act(act, "naval", "none")), "Hapsburg does not intercept (16.1).");
@@ -1100,6 +1104,20 @@ public class Check extends VassalTest {
 
   /** The six-power Diplomacy Phase on Turn 2 of the 1517 game (9.1 to 9.6); everything is taken back afterwards. */
   static void sixDiplomacy(ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    { // the VP track follows each power's total (23.2; Mark, 2026-12-11: VP not updated)
+      final Class<?> vpC = Class.forName("hereistand.VP", true, cl);
+      final java.lang.reflect.Method syncM = vpC.getDeclaredMethod("sync"), totM = vpC.getDeclaredMethod("total", String.class);
+      syncM.setAccessible(true); totM.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { ((VASSAL.command.Command) syncM.invoke(null)).execute(); } catch (Exception e) { throw new RuntimeException(e); } });
+      final int vp = (Integer) totM.invoke(null, "Ottoman");
+      String at = "";
+      for (Map m : Map.getMapList()) for (GamePiece g : m.getAllPieces()) {
+        if (g instanceof VASSAL.counters.Stack) { for (GamePiece x : ((VASSAL.counters.Stack) g).asList()) if ("Ottoman VP".equals(x.getName())) at = m.locationName(x.getPosition()); }
+        else if ("Ottoman VP".equals(g.getName())) at = m.locationName(g.getPosition());
+      }
+      expect("the Ottoman VP marker shows its total (23.2)", at.contains("Victory Track " + (vp % 30)) || at.endsWith(" " + (vp % 30)), true);
+      System.out.println("  Ottoman VP " + vp + ", marker at " + at);
+    }
     { // Charles Bourbon (card 70, six-power): any space the power controls, not German/Italian only (Mark, 2026-12-11)
       final java.lang.reflect.Method bsM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("bourbonSpaces", String.class);
       bsM.setAccessible(true);

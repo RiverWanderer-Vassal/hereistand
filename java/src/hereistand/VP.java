@@ -171,4 +171,41 @@ final class VP {
     return Engine.set("Phase", "Over").append(Setup.say("Religious Victory: 50 spaces under Protestant religious influence, none in unrest."
                                                         + " The Protestant wins (23.1)."));
   }
+
+  // ------------------------------------------------------------------ the VP track (Mark, 2026-12-11: "you are neglecting to update VP")
+
+  /** Each power's VP marker on the Victory Track follows its total (23.2), and a change is logged. Global property
+   *  VPShown holds the totals last shown ("power=vp,..."); the first call only places the markers. */
+  static Command sync() {
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    if (m == null || Engine.prop("ScenarioKey").isEmpty()) return new NullCommand();
+    final java.util.Map<String, Integer> shown = new java.util.LinkedHashMap<>();
+    for (String e : Engine.prop("VPShown").split(",")) {
+      final int k = e.indexOf('=');
+      if (k > 0) try { shown.put(e.substring(0, k), Integer.parseInt(e.substring(k + 1))); } catch (NumberFormatException x) { /* none */ }
+    }
+    final boolean first = shown.isEmpty();
+    Command c = new NullCommand();
+    final List<String> changes = new ArrayList<>(), now = new ArrayList<>();
+    boolean any = false;
+    for (String pw : Data.MAJORS) {
+      GamePiece marker = null;
+      for (GamePiece g : Engine.pieces(m)) if ((pw + " VP").equals(Engine.name(g))) marker = g;
+      if (marker == null) continue;
+      final int vp = total(pw);
+      now.add(pw + "=" + vp);
+      final Integer was = shown.get(pw);
+      if (was != null && was == vp && !first) continue;
+      any = true;
+      final int[] at = Setup.region(Religion.EUROPE, "Victory Track " + (Math.max(0, vp) % 30));
+      if (at != null && (Math.abs(marker.getPosition().x - at[0]) > 20 || Math.abs(marker.getPosition().y - at[1]) > 20)) {
+        c = c.append(m.placeOrMerge(marker, new java.awt.Point(at[0], at[1])));
+      }
+      if (!first && was != null) changes.add(pw + " " + was + " to " + vp);
+    }
+    if (!any) return c;
+    c = c.append(Engine.set("VPShown", String.join(",", now)));
+    if (!changes.isEmpty()) c = c.append(Setup.say("Victory points: " + String.join("; ", changes) + " (23.2)."));
+    return c;
+  }
 }
