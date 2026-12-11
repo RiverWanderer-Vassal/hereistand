@@ -137,6 +137,13 @@ final class Guide {
         case "retreat": {
           if (!Engine.mayAct(land[1])) break;
           final javax.swing.JMenu r = new javax.swing.JMenu(Data.The(land[1]) + " retreats from " + land[2]);
+          if (land.length > 5 && "W".equals(land[5])) {
+            // 14.1: up to 4 units and any army leaders may withdraw into the fortifications first
+            final int most = Math.min(4, Land.units(Land.byIds(land[4])));
+            for (int k = most; k >= 0; k--) r.add(item("Withdraw " + (k == 0 ? "only the leaders" : k + " unit" + (k > 1 ? "s" : "") + " and the leaders")
+              + " into the fortifications of " + land[2] + (Land.units(Land.byIds(land[4])) > k ? ", the rest retreat" : ""), "retreat", "inside", String.valueOf(k)));
+            r.add(new javax.swing.JMenuItem("Or no one withdraws; all retreat to:")).setEnabled(false);
+          }
           for (Data.Space s : Land.retreatSpaces(land[1], Data.SPACES.get(land[2]), Data.SPACES.get(land[3]), false)) r.add(item(s.name, "retreat", s.name));
           m.add(r);
           break;

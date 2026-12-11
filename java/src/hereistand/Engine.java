@@ -429,7 +429,7 @@ final class Engine {
       case "avoid": return Land.respond("avoid", args.length > 0 ? args[0] : "", rng());
       case "withdraw": return Land.respond("withdraw", "", rng());
       case "fight": return Land.respond("fight", "", rng());
-      case "retreat": return args.length == 0 ? refuse("Name the space.") : Land.retreat(args[0]);
+      case "retreat": return args.length == 0 ? refuse("Name the space.") : Land.retreat(args[0], args.length > 1 ? args[1] : null);
       case "loss": return args.length == 0 ? refuse("Name the kind of unit, or cheapest.") : Land.loss(args[0]);
       case "transport": return args.length < 3 ? refuse("Name the port, the sea zones and the destination.")
                                : Land.transport(args[0], args[1], args[2], args.length > 3 ? args[3] : "all");

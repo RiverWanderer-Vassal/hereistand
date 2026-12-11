@@ -326,7 +326,7 @@ final class Bot {
       case "avoid": return 6;
       case "withdraw": return 8;
       case "fight": return 7;
-      case "retreat": return 5;
+      case "retreat": return "inside".equals(a1) ? 6 + Integer.parseInt(a2) : 5;   // 14.1: hold the fortress with as many as may go in
       case "loss": return "cheapest".equals(a1) ? 10 : 2;                    // the cheapest units go first
       case "respond": return Policy.respondScore(side, a1);                     // Foul Weather, Gout, The Wartburg (6.1)
       case "combat": {

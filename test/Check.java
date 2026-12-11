@@ -419,6 +419,18 @@ public class Check extends VassalTest {
     final String fight = settle(act, act(act, "fight"));
     logged("a field battle (14)", fight, "Field battle in Bordeaux (14): Hapsburg rolls 1 die");
     System.out.println("  Battle: " + fight.replace("\n", " / "));
+    if (String.valueOf(propM.invoke(null, "Land")).startsWith("retreat|France|Bordeaux|")) {
+      // 14.1: France lost in its own fortress: up to 4 units and its leaders may withdraw inside, the rest retreat
+      expect("France may withdraw into Bordeaux (14.1)", String.valueOf(propM.invoke(null, "Land")).endsWith("|W"), true);
+      final String in = settle(act, act(act, "retreat", "inside", "1"));
+      System.out.println("  Withdraw after the battle: " + in.replace("\n", " / "));
+      logged("the loser withdraws into its fortress (14.1)", in, "France withdraws 1 unit into the fortifications of Bordeaux (14.1).");
+      if (String.valueOf(propM.invoke(null, "Land")).startsWith("retreat|")) {
+        final String[] lp = String.valueOf(propM.invoke(null, "Land")).split("\\|", -1);
+        act(act, "retreat", "Limoges");
+      }
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged"}) setP.accept(k, "");
+    }
     expect("the battle is over", propM.invoke(null, "Land"), "");
     boolean oneLeft = false, twoLeft = false;
     for (GamePiece g : all()) {
@@ -439,6 +451,17 @@ public class Check extends VassalTest {
     armyM.setAccessible(true);
     final java.lang.reflect.Method placeM = landC.getDeclaredMethod("place", GamePiece.class, spaceC);
     placeM.setAccessible(true);
+    { // 14.1: France beaten in its own fortress withdraws 1 unit and its leaders inside; the rest retreat
+      final java.lang.reflect.Method idsM = landC.getDeclaredMethod("ids", List.class);
+      idsM.setAccessible(true);
+      final List<?> fr = (List<?>) armyM.invoke(null, spaceData.get("Bordeaux"), "France", null);
+      setP.accept("Land", "retreat|France|Bordeaux||" + idsM.invoke(null, fr) + "|W");
+      final String in = act(act, "retreat", "inside", "1");
+      System.out.println("  Withdraw after a battle: " + in.replace("\n", " / ") + " / Land " + propM.invoke(null, "Land"));
+      logged("the loser withdraws into its fortress (14.1)", in, "France withdraws 1 unit into the fortifications of Bordeaux (14.1).");
+      logged("no enemy left there: the siege is lifted (15.3)", in, "The siege of Bordeaux is lifted (15.3).");
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged"}) setP.accept(k, "");
+    }
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {
         for (Object g : (List<?>) armyM.invoke(null, spaceData.get("Valladolid"), "Hapsburg", null)) placeM.invoke(null, g, spaceData.get("Navarre"));
@@ -776,6 +799,8 @@ public class Check extends VassalTest {
     logged("a naval move declared", act(act, "naval", "add", "Rome", "Tyrrhenian Sea", "2", "Papacy"),
            "Papacy declares 2 Papal naval units from Rome to Tyrrhenian Sea (16.1).");
     final String nmade = act(act, "naval", "go");
+    // a Response card window (Foul Weather...) held by whatever power was dealt one comes first: let it go on
+    for (int i = 0; i < 6 && !String.valueOf(propM.invoke(null, "Respond")).isEmpty(); i++) act(act, "respond", "pass");
     logged("the naval moves made", nmade, "from Rome to Tyrrhenian Sea (16.1).");
     logged("Naples may intercept", nmade, "Hapsburg may intercept (16.1).");
     { // only the intercepting power is asked, not the moving one (16.1 step 4; Mark, 2026-12-11: the Ottoman was asked)

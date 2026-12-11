@@ -1,3 +1,10 @@
+v0.3.99
+- Losing a field battle in your own fortified space: you may now withdraw up to 4 units and your army leaders into
+  the fortifications, and the rest retreat (14.1). The retreat menu lists how many go in. If the winners don't
+  outnumber those inside, the siege is broken (15.3). Before, only minor powers could do this.
+- A port taken by assault: the defender's squadrons, corsairs and naval leaders there go to the next turn of the
+  Turn Track (15.1 step 10). Before, they stayed in the captured port.
+
 v0.3.98
 - New: at the start of each of your impulses the "Your choice" window lists what changed for you since your last
   one: spaces lost or taken, unrest, sieges, land units, squadrons and leaders lost, cards gained or gone, wars,
