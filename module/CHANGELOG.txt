@@ -1,3 +1,8 @@
+v0.3.103
+- The summary of what changed now comes at the start of every step of your own, not only your impulses: your turn in
+  each Diplomacy segment (so you see who sued for peace before you declare war), Spring Deployment (so you see the
+  declarations of war made after yours) and Winter. It also lists wars and peace between other powers.
+
 v0.3.102
 - Switching sides no longer offers, or accepts, a power a bot plays (alone or in a combined side); to play it yourself,
   stop its bot first (Turn menu, Bots).
