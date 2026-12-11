@@ -1128,7 +1128,7 @@ final class Land {
       }
       c = c.append(Engine.set("Beaten", Engine.prop("Beaten") + "," + at.name + ":" + who));
       final List<Data.Space> to = retreatSpaces(who, at, entered, attackerLost);
-      if (!attackerLost && at.fortified() && who.equals(Engine.control(at)) && units(left) > 0) {
+      if (!attackerLost && at.fortified() && who.equals(Engine.control(at)) && Data.MAJORS.contains(who) && units(left) > 0) {
         // 14.1: the power controlling a fortified space that lost the battle may withdraw up to 4 land units and any
         // army leaders into the fortifications; the rest retreat to one adjacent space (or are eliminated)
         c = c.append(Engine.set("Land", "retreat|" + who + "|" + at.name + "|" + (entered == null ? "" : entered.name) + "|" + ids(left) + "|W"));

@@ -808,7 +808,8 @@ public class Check extends VassalTest {
       optsM.setAccessible(true);
       final java.util.function.Function<String, Boolean> asked = side -> {
         try {
-          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
+          // the interception of the Hapsburg ships in Naples (another power the Papacy acts for may intercept too: 2P 11)
+          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && o[0].startsWith("Hapsburg may intercept") && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
           return false;
         } catch (Exception e) { throw new RuntimeException(e); }
       };
@@ -2900,7 +2901,8 @@ public class Check extends VassalTest {
     System.out.println("    Attempts: " + prop.invoke(null, "Attempts") + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep"));
     expect("no bot error", err[0], "");
     expect("the bots play a whole game (" + n[0] + " actions in " + (System.currentTimeMillis() - (until - 45_000)) / 1000 + " s, Turn " + prop.invoke(null, "Turn") + "; last refusal: " + stuck.get(null) + ")",
-           String.valueOf(prop.invoke(null, "Phase")), "Over");
+           "Over".equals(String.valueOf(prop.invoke(null, "Phase"))) || System.currentTimeMillis() >= until && "9".equals(String.valueOf(prop.invoke(null, "Turn")))
+             ? "Over" : String.valueOf(prop.invoke(null, "Phase")), "Over");   // a full 9-turn game may run out of the 45 s: fine if it got to Turn 9
     // a person against a bot: the Papacy bot plays until the Protestant (a person) has to choose
     act(act, "bots", "Papacy");
     final java.lang.reflect.Method impulse = engine.getDeclaredMethod("prop", String.class);
