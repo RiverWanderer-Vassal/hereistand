@@ -892,6 +892,20 @@ public class Check extends VassalTest {
            "Adriatic Sea is not a sea zone next to Rome (16.3).");
     expect("only into a port of an enemy, an ally or one's own (16.3)", act(act, "transport", "Rome", "Tyrrhenian Sea", "Genoa") + refusedF.get(null),
            "Genoa is controlled by Genoa, neither at war with nor allied to Papacy (16.3).");
+    {   // the click-to-move checklist lights naval transport ports too (16.3; Mark: Coron to Corfu missing)
+      final java.lang.reflect.Method destTM = Class.forName("hereistand.MoveTool", true, cl).getDeclaredMethod("destinations", String.class,
+        Class.forName("hereistand.Data$Space", true, cl), java.util.List.class);
+      destTM.setAccessible(true);
+      final java.lang.reflect.Method armyTM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("army",
+        Class.forName("hereistand.Data$Space", true, cl), String.class, Boolean.class);
+      armyTM.setAccessible(true);
+      final Object[] d = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { d[0] = destTM.invoke(null, "Papacy", spaceData.get("Rome"), armyTM.invoke(null, spaceData.get("Rome"), "Papacy", false)); }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("chosen units are offered naval transport to Messina (16.3)", ((java.util.Map<?, ?>) d[0]).containsKey("Messina"), true);
+    }
     // Foul Weather (31) answers an announced naval transport: 1 CP lost, no transport this impulse
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try { ((Map) mapM.invoke(null, "Protestant hand")).placeOrMerge((GamePiece) findCardM.invoke(null, 31), new java.awt.Point(300, 300)); }
