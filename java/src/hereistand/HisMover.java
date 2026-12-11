@@ -95,6 +95,11 @@ public class HisMover extends PieceMover {
     // no drag to an illegal place (Mark, 2026-12-09)
     if (to == null) return new String[] {"refuse", "Drop units on a space."};
     if (!moving) return new String[] {"refuse", "Units move in the Action Phase (13); this step is in the turn menu."};
+    if (naval && winter) {   // Winter: a port as near as the one they went to (19.3; Mark, 2026-12-11)
+      final List<GamePiece> ships = new ArrayList<>();
+      for (GamePiece g : pieces) if (Naval.isNaval(g) || Naval.isNavalLeader(g)) ships.add(g);
+      return new String[] {"winter", "naval", Land.ids(ships), to.name};
+    }
     if (naval) return new String[] {"refuse", "Naval units move with Naval move in the Guide's Turn menu (16.1)."};
     final String acting = winter ? Winter.next() : spring ? Spring.next() : Actions.active();
     if (!acting.isEmpty() && Bot.plays(acting) && !Engine.mine(acting)) return new String[] {"refuse", "A bot plays " + Data.the(acting) + ": its units are its own to move."};

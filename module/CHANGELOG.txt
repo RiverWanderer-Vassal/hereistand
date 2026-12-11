@@ -1,3 +1,9 @@
+v0.3.95
+- Winter: naval units go to the nearest port their power controls (19.3). Where two or more ports are equally near
+  (judged from where the units were before Winter), the log says so and you may drag them, or pick from the "Your
+  choice" window or their menu, to any of those ports, and change your mind again until your Winter is done. Other
+  ports are refused with the reason.
+
 v0.3.94
 - Mandatory Events: the card menu marks them "(Mandatory: event, then 2 CP)", and the confirmation no longer says
   you can't use the card for CP: a Mandatory Event's event happens first, then you have 2 CP to spend (6.1). OK or

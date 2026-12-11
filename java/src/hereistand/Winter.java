@@ -34,6 +34,7 @@ final class Winter {
   /** Naval units not in a port their major power controls go to the nearest such port by sea; none: eliminated. */
   static Command naval() {
     Command c = new NullCommand();
+    final List<String> from = new ArrayList<>();                 // id=place before Winter, for a later choice of port
     final Map<String, List<GamePiece>> byPlace = new LinkedHashMap<>();
     for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
       if (!Naval.isNaval(g) && !Naval.isNavalLeader(g)) continue;
@@ -54,10 +55,80 @@ final class Winter {
           continue;
         }
         for (GamePiece g : o.getValue()) c = c.append(Naval.put(g, port));
-        c = c.append(Setup.say("Winter: " + Data.the(pw) + "'s " + Naval.names(o.getValue()) + " return from " + loc + " to " + port + " (19.3)."));
+        final List<String> ports = nearestPorts(pw, loc);
+        if (ports.size() > 1) for (GamePiece g : o.getValue()) from.add(g.getId() + "=" + loc);
+        c = c.append(Setup.say("Winter: " + Data.the(pw) + "'s " + Naval.names(o.getValue()) + " return from " + loc + " to " + port
+          + (ports.size() > 1 ? "; " + Data.the(pw) + " may send them to " + String.join(" or ", ports) + " instead, as near (19.3)" : "") + " (19.3)."));
       }
     }
-    return c;
+    return c.append(Engine.set(NAVAL_FROM, String.join(",", from)));
+  }
+
+  /** Naval units sent to port this Winter that may go to another port as near (19.3): "id=place before Winter". */
+  static final String NAVAL_FROM = "WinterNavalFrom";
+
+  /** Every port the power controls at the nearest distance by sea from the place (19.3: equidistant ports are the
+   *  owner's choice, and a stack may split between them). */
+  static List<String> nearestPorts(String pw, String from) {
+    final ArrayDeque<String> q = new ArrayDeque<>();
+    final Map<String, Integer> d = new HashMap<>();
+    q.add(from);
+    d.put(from, 0);
+    final List<String> best = new ArrayList<>();
+    int bd = Integer.MAX_VALUE;
+    while (!q.isEmpty()) {
+      final String n = q.poll();
+      final int dn = d.get(n);
+      if (dn > bd) break;
+      final Data.Space s = Data.SPACES.get(n);
+      if (s != null && !n.equals(from)) {
+        if (pw.equals(Engine.control(s))) { if (dn < bd) { best.clear(); bd = dn; } best.add(n); }
+        continue;
+      }
+      for (String m : Naval.adjacent(n)) if (!d.containsKey(m)) { d.put(m, dn + 1); q.add(m); }
+    }
+    return best;
+  }
+
+  /** Where this naval unit came from before Winter, if it may still choose its port; else "". */
+  static String navalOrigin(GamePiece g) {
+    for (String e : Engine.prop(NAVAL_FROM).split(",")) {
+      final int i = e.indexOf('=');
+      if (i > 0 && e.substring(0, i).equals(g.getId())) return e.substring(i + 1);
+    }
+    return "";
+  }
+
+  /** The ports this naval unit may winter in instead of where it is now (19.3), while its power hasn't finished Winter. */
+  static List<String> navalTargets(GamePiece g) {
+    final String o = navalOrigin(g), pw = Naval.owner(g);
+    if (o.isEmpty() || !"Winter".equals(Engine.phase()) || "all".equals(Engine.prop(DONE)) || list(DONE).contains(pw)) return new ArrayList<>();
+    final List<String> out = nearestPorts(pw, o);
+    out.remove(Naval.where(g));
+    return out;
+  }
+
+  /** act("winter", "naval", ids, port): the owner sends naval units to another port as near as the one they were
+   *  sent to (19.3); again and again until its Winter is done (Mark, 2026-12-11: drag fleets between valid ports). */
+  static Command navalAct(String[] a) {
+    if (a.length < 3) return Engine.refuse("Winter: name the naval units and the port (19.3).");
+    final List<GamePiece> f = Land.byIds(a[1]);
+    if (f.isEmpty()) return Engine.refuse("Winter: no such naval units.");
+    final String pw = Naval.owner(f.get(0)), port = a[2];
+    for (GamePiece g : f) {
+      if (!Naval.owner(g).equals(pw)) return Engine.refuse("Send one power's naval units at a time (19.3).");
+      if (!Engine.mayAct(pw)) return Engine.refuse(Data.The(pw) + "'s naval units are not yours to move.");
+      if (navalOrigin(g).isEmpty()) return Engine.refuse(Engine.name(g) + " went to the only nearest port it could: naval units go to the nearest port their power controls (19.3).");
+      if (!navalTargets(g).contains(port) && !port.equals(Naval.where(g))) {
+        if (list(DONE).contains(pw) || "all".equals(Engine.prop(DONE))) return Engine.refuse(Data.The(pw) + " has finished its Winter moves (19.3).");
+        return Engine.refuse(port + " is not one of the nearest ports " + Data.the(pw) + " controls from " + navalOrigin(g) + " ("
+          + String.join(", ", nearestPorts(pw, navalOrigin(g))) + ") (19.3).");
+      }
+    }
+    final String was = Naval.where(f.get(0));
+    Command c = new NullCommand();
+    for (GamePiece g : f) c = c.append(Naval.put(g, port));
+    return c.append(Setup.say("Winter: " + Data.the(pw) + " sends " + Naval.names(f) + " from " + was + " to " + port + " instead, as near (19.3)."));
   }
 
   /** The nearest port the power controls, by sea zones (through sea zones only), or null. */
@@ -271,6 +342,9 @@ final class Winter {
         if (!(homes(pr).contains(s) && side(pr).equals(Engine.control(s)))) return true;
       }
     }
+    for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
+      if ((Naval.isNaval(g) || Naval.isNavalLeader(g)) && pw.equals(Naval.owner(g)) && !navalTargets(g).isEmpty()) return true;   // a port to choose
+    }
     return false;
   }
 
@@ -311,7 +385,7 @@ final class Winter {
   /** The rest of the Winter Phase, once the land units are home (19.4 to 19.8). */
   static Command rest() {
     if (!"Winter".equals(Engine.phase()) || "all".equals(Engine.prop(DONE))) return new NullCommand();
-    return Engine.set(DONE, "all").append(alliances()).append(replacements()).append(Piracy.winter())
+    return Engine.set(DONE, "all").append(Engine.set(NAVAL_FROM, "")).append(alliances()).append(replacements()).append(Piracy.winter())
       .append(Debate.uncommitAll()).append(Rulers.winter());
   }
 
@@ -320,6 +394,16 @@ final class Winter {
     final List<String[]> out = new ArrayList<>();
     final String pw = next();
     if (pw.isEmpty() || !Engine.mayAct(pw)) return out;
+    final Map<String, List<GamePiece>> groups = new LinkedHashMap<>();
+    for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
+      if (!(Naval.isNaval(g) || Naval.isNavalLeader(g)) || !pw.equals(Naval.owner(g)) || navalTargets(g).isEmpty()) continue;
+      groups.computeIfAbsent(Naval.where(g), k -> new ArrayList<>()).add(g);
+    }
+    for (Map.Entry<String, List<GamePiece>> e : groups.entrySet()) {
+      for (String t : navalTargets(e.getValue().get(0))) {
+        out.add(new String[] {"Winter: send " + Naval.names(e.getValue()) + " from " + e.getKey() + " to " + t + " instead (19.3)", "winter", "naval", Land.ids(e.getValue()), t});
+      }
+    }
     out.add(new String[] {"Winter: " + pw + " done, the rest go home by the rules (19.3)", "winter", "done"});
     return out;
   }
@@ -387,6 +471,7 @@ final class Winter {
     final String pw = next();
     if (pw.isEmpty()) return Engine.refuse("Land units go home in the Winter Phase (19.3).");
     if (!Engine.mayAct(pw)) return Engine.refuse(Data.The(pw) + " returns its land units home now (19.3).");
+    if (a.length > 0 && "naval".equals(a[0])) return navalAct(a);
     if (a.length > 0 && "done".equals(a[0])) {
       return Setup.say("Winter: " + Data.The(pw) + " has sent home the units it chose; the rest go home by the rules (19.3).")
         .append(finishPower(pw)).append(advance()).append(next().isEmpty() ? rest() : new NullCommand());
