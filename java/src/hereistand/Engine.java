@@ -409,6 +409,10 @@ final class Engine {
       return refuse(Data.The(prop("MinorWar").split("\\|")[2].split(",")[0]) + " first decides on war after the activation (22.2 step 2).");
     if (enforced() && !prop("Intervene").isEmpty() && !"Diplomacy".equals(phase()) && !WHILE_INTERVENE.contains(action))
       return refuse("France decides first whether to intervene for Scotland (card 3; 9.6).");
+    if (enforced() && "true".equals(prop("BuildOnly")) && java.util.Set.of("move", "transport", "naval").contains(action)) {
+      // Foreign Recruits (card 76): "Spend 4 CP on building new military units" (Mark, 2026-12-11: other actions were allowed)
+      return refuse("Foreign Recruits CP are spent only on building military units (card 76).");
+    }
     switch (action) {
       case "next": return next();
       case "pass": return pass();

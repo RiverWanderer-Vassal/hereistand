@@ -417,6 +417,10 @@ public class Check extends VassalTest {
     setP.accept("Mode", "Free");
     expect("free play drags freely", routeM.invoke(null, atAntwerp, parisP), null);
     setP.accept("Mode", "Enforced");
+    setP.accept("BuildOnly", "true");   // Foreign Recruits (card 76): its CP only build units (Mark, 2026-12-11)
+    expect("Foreign Recruits CP don't move units (card 76)", act(act, "move", "Navarre", "Bordeaux") + refusedF.get(null),
+           "Foreign Recruits CP are spent only on building military units (card 76).");
+    setP.accept("BuildOnly", "");
     final String toBordeaux = act(act, "move", "Navarre", "Bordeaux");
     System.out.println("  Move: " + toBordeaux.replace("\n", " / "));
     logged("a move (13.1)", toBordeaux, "Hapsburg moves 1 unit from Navarre to Bordeaux over the pass, 2 CP (13.1).");
