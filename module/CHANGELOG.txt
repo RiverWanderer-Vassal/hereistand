@@ -1,3 +1,13 @@
+v0.3.96
+- Naval moves: only the power that may intercept is asked whether it intercepts (and only the power that may avoid
+  battle, or must retreat, for those steps), not the player moving (16.1). Before, the moving player's menus and
+  "Your choice" window listed another power's interception.
+- Papacy bot: burns books ahead of building St Peter's as the Reformation spreads.
+- Charles Bourbon (card 70): in the six-power game the Renegade leader and 3 mercenaries (cavalry for the Ottoman)
+  may enter any space you control that is not under siege, in unrest or held by an enemy, or, at war with France, an
+  empty space next to Lyon, which you then control. Before, only German or Italian spaces were offered (the
+  Two-Player rule), so the Ottoman got only Vienna.
+
 v0.3.95
 - Winter: naval units go to the nearest port their power controls (19.3). Where two or more ports are equally near
   (judged from where the units were before Winter), the log says so and you may drag them, or pick from the "Your

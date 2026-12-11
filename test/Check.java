@@ -778,6 +778,18 @@ public class Check extends VassalTest {
     final String nmade = act(act, "naval", "go");
     logged("the naval moves made", nmade, "from Rome to Tyrrhenian Sea (16.1).");
     logged("Naples may intercept", nmade, "Hapsburg may intercept (16.1).");
+    { // only the intercepting power is asked, not the moving one (16.1 step 4; Mark, 2026-12-11: the Ottoman was asked)
+      final java.lang.reflect.Method optsM = Class.forName("hereistand.Bot", true, cl).getDeclaredMethod("options", String.class);
+      optsM.setAccessible(true);
+      final java.util.function.Function<String, Boolean> asked = side -> {
+        try {
+          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
+          return false;
+        } catch (Exception e) { throw new RuntimeException(e); }
+      };
+      expect("naval interception: the moving Papacy is not asked (16.1)", asked.apply("Papacy"), false);
+      expect("naval interception: the Hapsburg is asked (16.1)", asked.apply("Hapsburg"), true);
+    }
     logged("no interception", settle(act, act(act, "naval", "none")), "Hapsburg does not intercept (16.1).");
     expect("the naval move is over", String.valueOf(propM.invoke(null, "Naval")), "");
     logged("a second Naval Move", act(act, "spend", "Naval move"), "Papacy takes a Naval Move action");
@@ -1088,6 +1100,18 @@ public class Check extends VassalTest {
 
   /** The six-power Diplomacy Phase on Turn 2 of the 1517 game (9.1 to 9.6); everything is taken back afterwards. */
   static void sixDiplomacy(ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    { // Charles Bourbon (card 70, six-power): any space the power controls, not German/Italian only (Mark, 2026-12-11)
+      final java.lang.reflect.Method bsM = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("bourbonSpaces", String.class);
+      bsM.setAccessible(true);
+      final List<String> names = new java.util.ArrayList<>();
+      for (Object sp : (List<?>) bsM.invoke(null, "Ottoman")) names.add(sp.toString());
+      final java.lang.reflect.Field nmF = Class.forName("hereistand.Data$Space", true, cl).getDeclaredField("name");
+      nmF.setAccessible(true);
+      final List<String> nm = new java.util.ArrayList<>();
+      for (Object sp : (List<?>) bsM.invoke(null, "Ottoman")) nm.add(String.valueOf(nmF.get(sp)));
+      System.out.println("  Bourbon spaces (Ottoman): " + nm + " scenario " + "six-power");
+      expect("Charles Bourbon: the Ottoman may place him in Istanbul and other spaces it controls (card 70)", nm.contains("Istanbul") && nm.size() > 3, true);
+    }
     final java.util.List<VASSAL.command.Command> made = new java.util.ArrayList<>();
     final java.lang.reflect.Field ref = act.getDeclaringClass().getDeclaredField("refused");
     ref.setAccessible(true);

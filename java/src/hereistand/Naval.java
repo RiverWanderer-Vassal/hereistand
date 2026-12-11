@@ -740,22 +740,30 @@ final class Naval {
         if (!declared().isEmpty()) into.add(item.apply(new String[] {"Make the declared moves", "naval", "go"}));
         break;
       }
-      case "intercept":
-        for (String k : interceptors()) {
+      case "intercept": {
+        // only the power that may intercept is asked, never the moving player (16.1 step 4; Mark, 2026-12-11)
+        final List<String> can = interceptors();
+        if (can.isEmpty()) break;
+        final String first = can.get(0).split("@")[0];
+        if (!Engine.mayAct(first)) break;
+        for (String k : can) {
           final String who = k.split("@")[0], from = k.split("@")[1].split(">")[0], to = k.split(">")[1];
-          into.add(item.apply(new String[] {who + ": intercept from " + from + " into " + to, "naval", "try", from, to}));
+          if (who.equals(first)) into.add(item.apply(new String[] {who + ": intercept from " + from + " into " + to, "naval", "try", from, to}));
         }
-        if (!interceptors().isEmpty()) into.add(item.apply(new String[] {"Don't intercept", "naval", "none"}));
+        into.add(item.apply(new String[] {first + ": don't intercept", "naval", "none"}));
         break;
+      }
       case "avoid": {
         final String z = p[2].split("#")[0].split(",")[0];
         String who = "";
         for (String o : powersAt(z)) if (!movers(p[1]).contains(o)) { who = o; break; }
+        if (who.isEmpty() || !Engine.mayAct(who)) break;                 // the power that may avoid battle is asked (16.1)
         for (String to : avoidTargets(who, z)) into.add(item.apply(new String[] {who + ": avoid battle into " + to, "naval", "avoid", to}));
         into.add(item.apply(new String[] {who + ": stay and fight", "naval", "stay"}));
         break;
       }
       case "retreat":
+        if (!Engine.mayAct(p[1])) break;
         for (String to : retreatTargets(p[1], p[2].split("#")[0])) into.add(item.apply(new String[] {p[1] + ": retreat to " + to, "naval", to}));
         break;
       default: break;
@@ -767,7 +775,7 @@ final class Naval {
     if (p == null) return "";
     switch (p[0]) {
       case "declare": return p[1] + ": Naval Move, declare the moves";
-      case "intercept": return "Naval Move: interception";
+      case "intercept": { final List<String> can = interceptors(); return can.isEmpty() ? "Naval Move: interception" : can.get(0).split("@")[0] + " may intercept (Naval Move, 16.1)"; }
       case "avoid": return "Naval Move: avoid battle";
       case "retreat": return p[1] + ": naval retreat from " + p[2].split("#")[0];
       default: return "Naval Move";
