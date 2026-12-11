@@ -1577,6 +1577,24 @@ public class Check extends VassalTest {
       run.apply("piracy", java.util.Arrays.copyOfRange(ch, 1, ch.length));
     }
     expect("every piracy hit awarded (16.4)", pirP.invoke(null) == null, true);
+    {   // a drag of ships declares a Naval Move (16.1; Mark, 2026-12-11: a corsair built this impulse could not be dragged)
+      final Class<?> navDC = Class.forName("hereistand.Naval", true, cl);
+      final java.lang.reflect.Method ofM = navDC.getDeclaredMethod("of", String.class, String.class);
+      ofM.setAccessible(true);
+      final java.util.List<VASSAL.counters.GamePiece> ships = new java.util.ArrayList<>();
+      for (Object g : (java.util.List<?>) ofM.invoke(null, "Ionian Sea", "Ottoman")) if (String.valueOf(((VASSAL.counters.GamePiece) g).getName()).contains("corsair")) ships.add((VASSAL.counters.GamePiece) g);
+      final java.lang.reflect.Field seasF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SEAS");
+      seasF.setAccessible(true);
+      final int[] aeg = ((java.util.Map<String, int[]>) seasF.get(null)).get("Aegean Sea");
+      final java.lang.reflect.Method routeN = Class.forName("hereistand.HisMover", true, cl).getDeclaredMethod("route", List.class, java.awt.Point.class);
+      routeN.setAccessible(true);
+      if (!ships.isEmpty()) {
+        expect("dragging corsairs to the next sea zone starts and declares a Naval Move (16.1)",
+               String.join(" ", (String[]) routeN.invoke(null, ships, new java.awt.Point(aeg[0], aeg[1]))),
+               "navalstart Ionian Sea Aegean Sea " + ships.size() + " Ottoman");
+      }
+      else expect("the corsairs are still in the Ionian Sea for the drag check", false, true);
+    }
     setP.accept("CP", "2");
     expect("once a zone a turn (16.4)", run.apply("spend", new String[] {"Initiate piracy in sea zone", "Ionian Sea>Hapsburg"}), "Piracy was already initiated in Ionian Sea this turn (16.4).");
     // Patron of the Arts (card 4, 21.4)

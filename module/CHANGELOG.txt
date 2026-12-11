@@ -1,3 +1,8 @@
+v0.3.118
+- Naval units can be dragged in the Action Phase: dropping ships in a sea zone or port next to them declares that move
+  in the Naval Move under way, or starts a Naval Move (1 CP) when the impulse has none yet (16.1). Then choose "Make
+  the declared moves". Land units in the same stack stay where they are. Ships built this impulse move like any other.
+
 v0.3.117
 - "Finish this phase" in the Turn menu now shows whether the phase is really done:
   - bold and green at the top of the menu, and the Turn button turns green, only when no one has anything left to do
