@@ -368,7 +368,7 @@ final class Engine {
     c = diceCmd.append(c);   // Fair Play rolls go with the step, ahead of its own commands (vbase.fair)
     diceCmd = new NullCommand();
     diceNotes.clear();
-    if (refused.isEmpty()) c = c.append(Religion.noTargets()).append(syncKeys()).append(WorldEvents.raidCheck()).append(Religion.electorates()).append(Pool.sync());
+    if (refused.isEmpty()) c = c.append(Religion.noTargets()).append(syncKeys()).append(WorldEvents.raidCheck()).append(Religion.electorates()).append(Pool.sync()).append(VP.sync());
     // 23.1: a Religious Victory ends the game at once in the Action Phase
     return refused.isEmpty() && "Action".equals(phase()) ? c.append(VP.religiousVictory()).append(VP.militaryVictory()) : c;
   }

@@ -487,6 +487,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Deployed', '', 'Powers that have spring deployed or declined this turn (10)'),
                         ('WinterDone', '', 'Powers whose land units have gone home this Winter, or all (19.3)'),
                         ('WinterLeft', '', 'Spaces left without units this Winter, whose army leaders then go home (19.3)'),
+                        ('VPShown', '', "Each power's VP as last shown on the Victory Track: power=vp,... (23.2)"),
                         ('WinterNavalFrom', '', 'Naval units with a choice of equally near ports this Winter: id=place before Winter (19.3)'),
                         ('SpringPrep', '', 'The power that played Spring Preparations this turn (card 102)'),
                         ('DSeg', '', 'The Diplomacy Phase segment under way (9.1 to 9.6; six powers)'),
