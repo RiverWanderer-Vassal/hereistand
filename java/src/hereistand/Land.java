@@ -655,6 +655,7 @@ final class Land {
     p[5] = String.join(",", tried);
     if (ok) {
       for (GamePiece g : f) c = c.append(place(g, to));
+      c = c.append(checkSiege(s));   // the interceptors may have been besieging it: does the siege still hold (15.3)?
       // 13.2: once one power succeeds no other power may try; this power may try from other spaces
       final List<String> rest = new ArrayList<>(tried);
       for (String x : interceptors()) if (!x.startsWith(who + "@")) rest.add(x);

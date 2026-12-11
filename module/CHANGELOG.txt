@@ -8,6 +8,7 @@ v0.3.100
   (19.3 exception 3).
 - A beaten army with nowhere to retreat loses its units and its army leaders are captured (14.1); before, the leaders
   stayed on the map.
+- An interception out of a stack besieging a fortress re-checks the siege: too few left behind breaks it (15.3).
 
 v0.3.99
 - Losing a field battle in your own fortified space: you may now withdraw up to 4 units and your army leaders into
