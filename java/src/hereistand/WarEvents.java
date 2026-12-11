@@ -124,7 +124,7 @@ final class WarEvents {
   /** Why neither Oran nor Tripoli may be targeted now, space by space (Mark, 2026-12-11: "why is it not letting me
    *  play Pirate Haven??"). */
   static String havenWhy() {
-    if (!Rulers.occurred(9)) return "Barbary Pirates (card 9) has not been played yet";
+    if (!Rulers.barbary()) return "Barbary Pirates (card 9) has not been played yet";
     final List<String> out = new ArrayList<>();
     for (String n : List.of("Oran", "Tripoli")) {
       final Data.Space s = Data.SPACES.get(n);
@@ -143,7 +143,7 @@ final class WarEvents {
 
   static List<Data.Space> havenTargets() {
     final List<Data.Space> out = new ArrayList<>();
-    if (!Rulers.occurred(9)) return out;
+    if (!Rulers.barbary()) return out;
     for (String n : List.of("Oran", "Tripoli")) {
       final Data.Space s = Data.SPACES.get(n);
       if (s == null || MoreEvents.haven(s) || Events.occupied(s)) continue;

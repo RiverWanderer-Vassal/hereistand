@@ -29,6 +29,20 @@ final class Rulers {
     return false;
   }
 
+  /** Barbary Pirates (card 9) has happened: marked as occurred, or its effects are on the board (Barbarossa or an
+   *  Ottoman control marker in Algiers), as in a game where the mark was missed (Mark, 2026-12-11: "I have been doing
+   *  piracy with Barbarossa since turn 1", yet Pirate Haven said Barbary Pirates had not been played). */
+  static boolean barbary() {
+    if (occurred(9)) return true;
+    final Data.Space a = Data.SPACES.get("Algiers");
+    if (a == null) return false;
+    for (GamePiece g : Religion.at(a)) {
+      final String n = Engine.name(g);
+      if ("Barbarossa".equals(n) || n.startsWith("Ottoman") && n.endsWith("control")) return true;
+    }
+    return false;
+  }
+
   static Command mark(int n) {
     final String o = Engine.prop("Occurred");
     return occurred(n) ? new NullCommand() : Engine.set("Occurred", (o.isEmpty() ? "" : o + ",") + n);
@@ -237,7 +251,7 @@ final class Rulers {
       Command e = start(d[0], "Papacy", Engine.rng());
       if (e == null) e = Events.start(d[0], "Papacy", Engine.rng());
       if (d[0] == 15) e = mark(15).append(e);
-      c = c.append(e == null ? Setup.say("Carry out its text on the board.").append(mark(d[0])) : e);
+      c = c.append(e == null ? Setup.say("Carry out its text on the board.").append(mark(d[0])) : mark(d[0]).append(e));   // 19.8: it has occurred
     }
     return c;
   }
