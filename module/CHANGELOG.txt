@@ -1,3 +1,11 @@
+v0.3.116
+- Control markers (hex and square key markers) are fixed in place: they can't be dragged, even in free play, and
+  never join a stack of units. The rules place, flip and remove them and say so in the log (12.2).
+- They are drawn just above the map and the power cards, under every unit and other marker.
+- Hovering over one says whose marker it is, which side shows, and what the space originally was, for example
+  "Belgrade: an Ottoman home key, now Hapsburg-controlled".
+- Saved games from earlier versions keep their old markers until Vassal's Tools > Refresh Counters is run.
+
 v0.3.115
 - Naval transport from a space holding one big counter (an Ottoman 6) is offered again: the menu checked the counter
   whole (6, more than the 5 a transport carries) instead of the 4 or 5 units it breaks out to carry (16.3).
