@@ -348,6 +348,8 @@ final class Guide {
       final String pw = Actions.active();
       if (Actions.played().isEmpty()) {
         final javax.swing.JMenu ev = new javax.swing.JMenu(pw + ": play a card as an event");
+        final java.util.List<String> notNow = new java.util.ArrayList<>();
+        NOT_NOW.put(pw, notNow);
         for (VASSAL.counters.GamePiece c : Actions.eventCards(pw)) {
           // a card whose event can't happen now is shown greyed, with the reason on hover (the same test as Actions.playEvent)
           final int num = Engine.cardNumber(c);
@@ -356,7 +358,7 @@ final class Guide {
           final Data.Card dc = Data.CARDS.get(Engine.name(c));
           final boolean mand = dc != null && "Mandatory".equals(dc.type);   // event first, then 2 CP (6.1)
           final JMenuItem ei = item(Engine.name(c) + (mand ? " (Mandatory: event, then 2 CP)" : "") + (why.isEmpty() ? "" : " (not now)"), "event", Engine.name(c));
-          if (!why.isEmpty()) { ei.setEnabled(false); ei.setToolTipText(why); }
+          if (!why.isEmpty()) { ei.setEnabled(false); ei.setToolTipText(why); notNow.add(Engine.name(c) + ": " + why); }
           ev.add(ei);
         }
         m.add(ev);
@@ -599,6 +601,9 @@ final class Guide {
     return s.language == null || s.language.isEmpty() || "None".equals(s.language) ? "Spaces outside the language zones"
          : s.language + " language zone";
   }
+
+  /** The power's cards whose event can't be played now, each with its reason (for the "Your choice" window). */
+  static final java.util.Map<String, java.util.List<String>> NOT_NOW = new java.util.HashMap<>();
 
   static JMenuItem item(String text, String action, String... args) {
     final JMenuItem i = new JMenuItem(text);
