@@ -554,6 +554,13 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Review of Mark's finished game, 2026-12-11 (v0.3.120)
+- Engine.flip turns the "Side" Embellishment directly (ChangeTracker): the Ctrl+F key fired the piece's report trait,
+  which shows "Ottoman flips X" locally before quiet() can strip it.
+- Steps.undo/redo log "<side> undoes/redoes: <step>" (Mark's log showed one naval move twice: the first was undone).
+- Turn menu offers "End the impulse" only after a card is played (Mark was refused 3 times at the end).
+- Winter naval line: one (19.3), "returns" for one piece.
+
 ## Stale siege and marker hover (v0.3.119)
 - Mark, 2026-12-11: Treachery! offered "Buda (besieged by Ottoman)" with Buda Ottoman. Minor 22.5 cleared Besieged but
   not Sieges; now clearSiege too, and Military.treacheryTargets skips sieges whose besieger controls the space.
