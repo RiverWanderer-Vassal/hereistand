@@ -104,6 +104,8 @@ final class Guide {
     catch (RuntimeException e) { /* the hand buttons must never stop the turn guide */ }
     try { Prompt.refresh(); }
     catch (RuntimeException e) { /* the prompt must never stop the turn guide */ }
+    try { MoveTool.springPreview(); }
+    catch (RuntimeException e) { /* the lights must never stop the turn guide */ }
   }
 
   private static String waitKey = "", waitText = "";

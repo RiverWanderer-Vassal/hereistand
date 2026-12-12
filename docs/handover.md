@@ -25,6 +25,11 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Spring deployment lights (v0.3.137)
+Mark, 2026-12-12: "spring deployment could be shown by highlighting like winter and movement". MoveTool.springPreview
+(from the Guide tick) arms the person's own deployment once per power a turn: the capital with the larger formation
+(two for the Hapsburgs) and the destinations of Spring.choices' "best" entries, action "deploy" with ids "best".
+
 ## Dragged naval moves and Response cards (v0.3.136)
 Mark, 2026-12-12 ("STILL can't move a fleet ... in Algiers"): HisMover's "navalstart" spent the Naval move and then
 declared the drag at once, but when a Response window (Foul Weather) opened first no Naval Move was pending yet, so the
