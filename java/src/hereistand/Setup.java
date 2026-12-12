@@ -297,9 +297,46 @@ final class Setup {
   private static final java.util.regex.Pattern ONE_DICE = java.util.regex.Pattern.compile("(?<![0-9])1 dice\\b");
   private static final java.util.regex.Pattern ONE_HITS = java.util.regex.Pattern.compile("(?<![0-9])1 hits\\b");
 
+  private static final java.util.regex.Pattern DICE_LIST = java.util.regex.Pattern.compile("\\[([1-6](?:, [1-6])*)\\]");
+  private static final java.util.regex.Pattern DICE_SUM = java.util.regex.Pattern.compile("\\brolls ([1-6])\\+([1-6])\\b");
+  private static final java.util.regex.Pattern OUTCOME = java.util.regex.Pattern.compile(
+      "\\b(\\d+ hits?|no hits?|(?:the )?[A-Z][a-z]+(?: [A-Z][a-z]+)? wins(?: [^.;(]*)?|It fails|[Ff]ails|[Ss]ucceeds|becomes (?:Protestant|Catholic))");
+
+  /**
+   * Dice in the log as die faces, and what they decided in bold red (Mark, 2026-12-12: "Dice rolls need showing with
+   * icons in the log. Results: highlight the outcome in bold red"). A roll line holds "[4, 5, 6]" or "rolls 3+4";
+   * other lines are left alone. Needs the module's chat HTML (GlobalOptions chatterHTMLSupport, src/build.py).
+   */
+  static String dice(String text) {
+    final boolean list = DICE_LIST.matcher(text).find(), sum = DICE_SUM.matcher(text).find();
+    if (!list && !sum) return text;
+    java.util.regex.Matcher m = OUTCOME.matcher(text);
+    final StringBuffer b = new StringBuffer();
+    while (m.find()) m.appendReplacement(b, java.util.regex.Matcher.quoteReplacement("<b><font color='#c00000'>" + m.group(1) + "</font></b>"));
+    m.appendTail(b);
+    text = b.toString();
+    m = DICE_LIST.matcher(text);
+    final StringBuffer l = new StringBuffer();
+    while (m.find()) m.appendReplacement(l, java.util.regex.Matcher.quoteReplacement(faces(m.group(1).split(", "))));
+    m.appendTail(l);
+    m = DICE_SUM.matcher(l.toString());
+    final StringBuffer s = new StringBuffer();
+    while (m.find()) m.appendReplacement(s, java.util.regex.Matcher.quoteReplacement("rolls " + faces(new String[] {m.group(1), m.group(2)}) + " " + m.group(1) + "+" + m.group(2)));
+    m.appendTail(s);
+    return s.toString();
+  }
+
+  /** Die-face pictures (images/die1.png to die6.png, drawn by src/build.py). */
+  static String faces(String[] d) {
+    final StringBuilder b = new StringBuilder();
+    for (String n : d) b.append("<img src='die").append(n.trim()).append(".png'>");
+    return b.toString();
+  }
+
   static Command say(String text) {
     final Chatter chat = GameModule.getGameModule().getChatter();
     text = ONE_HITS.matcher(ONE_DICE.matcher(text).replaceAll("1 die")).replaceAll("1 hit");   // "1 die", "1 hit"
+    text = dice(text);
     final Command c = new Chatter.DisplayText(chat, "* " + text);
     c.execute();
     return c;

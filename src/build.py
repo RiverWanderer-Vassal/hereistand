@@ -84,6 +84,28 @@ _missing = art.main(IMG, ART_DIR)
 print(f'art: {len(_missing)} stand-ins' + (' (no ART_DIR: GitHub build)' if not ART_DIR else f': {", ".join(_missing[:5])}'))
 FP.image(os.path.join(IMG, 'forcepool.png'))
 
+
+def die_faces():
+    """images/die1.png to die6.png for the log (Setup.dice; Mark, 2026-12-12): white faces, black pips, drawn here."""
+    from PIL import Image, ImageDraw
+    size = 18
+    pips = {1: [(1, 1)], 2: [(0, 0), (2, 2)], 3: [(0, 0), (1, 1), (2, 2)], 4: [(0, 0), (2, 0), (0, 2), (2, 2)],
+            5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)], 6: [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)]}
+    for n, ps in pips.items():
+        k = 4   # drawn large, then scaled down smooth
+        im = Image.new('RGBA', (size * k, size * k), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((k, k, size * k - k - 1, size * k - k - 1), radius=4 * k, fill=(255, 255, 255, 255),
+                            outline=(30, 30, 30, 255), width=k + 1)
+        for cx, cy in ps:
+            x, y = (4.6 + cx * 4.4) * k, (4.6 + cy * 4.4) * k
+            r = 1.6 * k
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(0, 0, 0, 255))
+        im.resize((size, size), Image.LANCZOS).save(os.path.join(IMG, f'die{n}.png'))
+
+
+die_faces()
+
 # ------------------------------------------------------------------ pieces
 
 _gpid = [0]
@@ -502,7 +524,7 @@ x.open('hereistand.HisRoster', buttonKeyStroke='', buttonIcon='', buttonText='Re
 for _s in CFG['sides']:
     x.leaf('entry', _s)
 x.close()
-V.global_options(x, centerOnMove='Never')
+V.global_options(x, centerOnMove='Never', chatterHTMLSupport='Always')   # die faces and bold red results in the log (Setup.dice)
 x.leaf('VASSAL.build.module.Chatter')
 x.leaf('VASSAL.build.module.KeyNamer')
 x.leaf(V.P + 'DiceButton', addToTotal=0, canDisable='false', disabledIcon='', hotkey='68,520', icon='icon_d6.png',
