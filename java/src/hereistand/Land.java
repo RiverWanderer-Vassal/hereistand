@@ -920,6 +920,7 @@ final class Land {
       if (Combat.has(mods, "A", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); ar = Combat.concat(ar, x); ah += Debate.hits(x); an += 5; }
       if (Combat.has(mods, "D", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); dr = Combat.concat(dr, x); dh += Debate.hits(x); dn += 5; }
     }
+    c = c.append(Luck.hits(att, ar)).append(Luck.hits(def, dr));   // luck: hits against the average (Mark, 2026-12-12)
     final boolean attWins = ah > dh || units(d) == 0;   // e.g. every defender bribed away (Mercenaries Bribed, 26): nobody is left to hold the space
     c = c.append(Setup.say("Field battle in " + at.name + " (14): " + the(att) + " rolls " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar)
       + ", " + ah + (ah == 1 ? " hit" : " hits") + "; " + the(def) + " rolls " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", " + dh + (dh == 1 ? " hit. " : " hits. ")
@@ -1401,7 +1402,7 @@ final class Land {
     final int ah = Debate.hits(ar), dh = Debate.hits(dr);
     Command c = made[0].append(Setup.say(pw + " assaults " + s.name + " (15.1): " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar) + ", "
       + ah + (ah == 1 ? " hit" : " hits") + "; " + ctl + " defends with " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", "
-      + dh + (dh == 1 ? " hit." : " hits.")));
+      + dh + (dh == 1 ? " hit." : " hits."))).append(Luck.hits(pw, ar)).append(Luck.hits(ctl, dr));
     // 15.1 step 8: any power may now play Siege Artillery for the attacker
     final String art = Response.siegeArtillery(pw, s);
     if (!art.isEmpty()) {

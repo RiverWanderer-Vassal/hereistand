@@ -584,6 +584,7 @@ final class Naval {
     Command c = Setup.say("Naval combat in " + loc + ": " + att + " " + ad + " dice " + Arrays.toString(ar) + ", " + ah + " hits; "
                           + def + " " + dd + " dice" + (isPort(loc) ? " (1 as defender in port)" : "") + " " + Arrays.toString(dr) + ", " + dh
                           + " hits. " + (attWon ? att : def) + " wins" + (ah == dh ? " the tie as defender" : "") + " (16.2).");
+    c = c.append(Luck.hits(att, ar)).append(Luck.hits(def, dr));
     final List<GamePiece> aLost = casualties(a, dh, !attWon, att), dLost = casualties(d, ah, attWon, def);
     // both sides eliminated: the side that rolled more dice keeps 1 unit; equal dice, the defender (16.2 step 8)
     if (aLost.size() == ships(a) && dLost.size() == ships(d) && ships(a) + ships(d) > 0) {

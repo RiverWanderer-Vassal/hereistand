@@ -158,7 +158,7 @@ final class VP {
     for (String pw : Engine.players()) {
       if ("Protestant".equals(pw) || !Data.BOXES.containsKey(pw)) continue;
       if (Engine.covered(pw) > 0) continue;
-      return Engine.set("Phase", "Over").append(Setup.say("Military Victory: " + Data.the(pw) + " controls enough keys to open the Auto Win box"
+      return Engine.set("Phase", "Over").append(Luck.report("at the end of the game")).append(Setup.say("Military Victory: " + Data.the(pw) + " controls enough keys to open the Auto Win box"
                                                           + " on its power card. The " + pw + " wins (23.1)."));
     }
     return new NullCommand();
@@ -168,7 +168,7 @@ final class VP {
   static Command religiousVictory() {
     if ("Over".equals(Engine.phase()) || !Engine.players().contains("Protestant")) return new NullCommand();
     if (protestantSpaces(false) < 50) return new NullCommand();
-    return Engine.set("Phase", "Over").append(Setup.say("Religious Victory: 50 spaces under Protestant religious influence, none in unrest."
+    return Engine.set("Phase", "Over").append(Luck.report("at the end of the game")).append(Setup.say("Religious Victory: 50 spaces under Protestant religious influence, none in unrest."
                                                         + " The Protestant wins (23.1)."));
   }
 

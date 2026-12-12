@@ -302,10 +302,12 @@ final class Religion {
       success = best > dbest || (best == dbest && ties);
       if (best == dbest) log.append(ties ? " (a tie, won by " + Data.the(attacker) + ")" : " (a tie, won by " + Data.the(defender) + ")");
     }
+    final double chance = Luck.attemptChance(d[0], plus, d[1], ties, reform ? inZone(s, zones) : ties);   // 18.3, 18.4
+    final Command luck = Luck.contest(attacker, Luck.RELIGION, chance, success).append(Luck.contest(defender, Luck.RELIGION, 1 - chance, !success));
     final int bd = Bonus.dice(s, reform);
     if (bd > 0) log.insert(log.indexOf(" dice "), " (" + Bonus.active() + " +" + bd + ")");
     log.append(success ? ". " + space + " becomes " + (reform ? "Protestant" : "Catholic") + "." : ". It fails.");
-    Command c = Setup.say(log.toString());
+    Command c = Setup.say(log.toString()).append(luck);
     if (!success && flags.contains("carlstadt")) c = c.append(Bonus.carlstadtFail(s));
     final Set<String> done = targeted();
     done.add(space);

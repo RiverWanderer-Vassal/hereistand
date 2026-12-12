@@ -44,7 +44,7 @@ final class HandBar {
   }
 
   /** Every toolbar button's height, and the gap between buttons. */
-  static final int HEIGHT = 30, GAP = 6;
+  static final int HEIGHT = 36, GAP = 6;   // two lines of text fit (Mark, 2026-12-12)
 
   private static final java.util.Map<String, JButton> BUTTONS = new LinkedHashMap<>();
   private static final java.util.Map<String, String> SHOWN = new java.util.HashMap<>();
@@ -139,9 +139,20 @@ final class HandBar {
     }
   }
 
+  /** The tooltips of the windows' buttons that show an icon alone (Mark, 2026-12-12: no text where the icon says it). */
+  static final java.util.Map<String, String> TIPS = java.util.Map.of(
+      "Power Cards", "The six power cards: keys held, VP, rulers, Home cards played",
+      "Religious Struggle", "The Religious Struggle card: Protestant spaces, translations, St Peter's",
+      "Force Pool", "The force pool: the units and leaders not on the map (5)",
+      "Cards", "The card table: the deck, the discard pile and cards out of play");
+
   /** One height and even gaps for every button on the toolbar (Mark, 2026-12-12). */
   static void standardise() {
     final Container bar = GameModule.getGameModule().getToolBar();
+    for (java.util.Map.Entry<String, String> t : TIPS.entrySet()) {
+      final Map m = Map.getMapById(t.getKey()) != null ? Map.getMapById(t.getKey()) : Engine.map(t.getKey());
+      if (m != null && m.getLaunchButton() != null) m.getLaunchButton().setToolTipText(t.getValue());
+    }
     if (bar.getLayout() instanceof java.awt.FlowLayout) ((java.awt.FlowLayout) bar.getLayout()).setHgap(GAP);
     for (Component c : bar.getComponents()) size(c);
     bar.revalidate();
@@ -168,7 +179,7 @@ final class HandBar {
     HandIcon(String pw, String cards, String home, String mark) { this.pw = pw; this.cards = cards; this.home = home; this.mark = mark; }
 
     @Override public int getIconWidth() { return 74; }
-    @Override public int getIconHeight() { return HEIGHT - 6; }
+    @Override public int getIconHeight() { return HEIGHT - 10; }
 
     @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
       final Graphics2D g = (Graphics2D) g0.create();

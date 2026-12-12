@@ -162,6 +162,7 @@ final class Worms {
     final int[] prot = Religion.roll(rng, cps.get("Protestant") + 4, "Diet of Worms, Protestant");
     final int[] haps = Religion.roll(rng, cps.get("Hapsburg"), "Diet of Worms, Hapsburg");
     final int[] pope = Religion.roll(rng, cps.get("Papacy"), "Diet of Worms, Papacy");
+    final Command luck = Luck.hits("Protestant", prot).append(Luck.hits("Hapsburg", haps)).append(Luck.hits("Papacy", pope));
     final int ph = hits(prot), ch = hits(haps) + hits(pope);
     c = c.append(Setup.say("Protestant rolls " + prot.length + " dice " + Arrays.toString(prot) + ": " + ph + " hits; Papacy "
       + Arrays.toString(pope) + " and Hapsburg " + Arrays.toString(haps) + ": " + ch + " Catholic hits (18.1)."));
@@ -182,7 +183,7 @@ final class Worms {
                              + " next to a Catholic space to Catholic influence (18.1)."));
     }
     else c = c.append(Setup.say("Equal hits: the Diet is inconclusive (18.1)."));
-    return c.append(Engine.set("WormsDone", "true"));
+    return c.append(luck).append(Engine.set("WormsDone", "true"));
   }
 
   static int hits(int[] r) { int n = 0; for (int v : r) if (v >= 5) n++; return n; }

@@ -117,6 +117,12 @@ public class Check extends VassalTest {
     expect("Luther's 95 Theses comes first (18.1)", act(act, "next") + refusedF.get(null),
            "The Protestant plays Luther's 95 Theses first (18.1).");
     expect("Luther: Finish this phase greyed with the reason", finishState(cl).startsWith("grey ") && finishState(cl).contains("Luther's 95 Theses first"), true);
+    {   // luck (Mark, 2026-12-12): the chance of a religious attempt, 1 die against 1, ties to the attacker = 21/36
+      final java.lang.reflect.Method ch = Class.forName("hereistand.Luck", true, cl).getDeclaredMethod("attemptChance", int.class, int.class, int.class, boolean.class, boolean.class);
+      ch.setAccessible(true);
+      expect("luck: 1 die against 1, ties to the attacker (18.3)", String.format(java.util.Locale.ROOT, "%.4f", (Double) ch.invoke(null, 1, 0, 1, true, false)), "0.5833");
+      expect("luck: a 6 wins at once, 1 die against 6 dice (18.3)", String.format(java.util.Locale.ROOT, "%.4f", (Double) ch.invoke(null, 1, 0, 6, false, true)) .compareTo("0.1666") > 0, true);
+    }
     final String theses = act(act, "theses");
     logged("Luther's 95 Theses", theses, "5 Reformation attempts in the German language zone, 1 extra die each (18.1).");
     expect("Luther in Wittenberg", loc(find("Luther (reformer)")), "Wittenberg");

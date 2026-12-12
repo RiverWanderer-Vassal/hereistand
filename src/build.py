@@ -590,6 +590,8 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                        ('SkipImpulse', '', 'Powers skipping their next impulse (card 38)'),
                        ('NoProtestantDebates', '', 'true after The Wartburg until the next turn (card 37)'),
                        ('VPHistory', '', "Each turn's VP totals, for breaking ties (23.3)"),
+                       ('Luck', '', 'Each power\'s dice against the average: power:kind:actual:expected x1000 (Luck.java)'),
+                       ('LuckReported', '', 'Luck as last reported in the log (Luck.java)'),
                        ('ViennaFrozen', '', 'Units that may not move this turn: piece ids (Siege of Vienna, card 218)'),
                        ('Bots', '', 'The powers the bots play: power,power (Bot.java)'),
                        ('BotHost', '', 'A random id of the computer that runs the bots (never the Vassal password)'),
@@ -620,8 +622,9 @@ if custom:   # the rules-checked mover on the Europe map (java/src/hereistand/Hi
 x.close('VASSAL.build.module.Map')
 
 
-def side_map(name, image, zones, button, tooltip, launch='true'):
-    V.open_map(x, name, button=button, launch=launch)
+def side_map(name, image, zones, button, tooltip, launch='true', icon=''):
+    # an icon alone when it says enough (Mark, 2026-12-12); the tooltip is set by the code (HandBar.TIPS)
+    V.open_map(x, name, button='' if icon else button, icon=icon, launch=launch)
     V.board(x, name, image, [(z['name'], z['path'], [[(f"{z['name']}: {n}" if name == POWER_CARDS else
                                                         (n if not n.isdigit() else f'Protestant Spaces {n}')), rx, ry]
                                                        for n, rx, ry in z['regions']], None) for z in zones])
@@ -632,13 +635,14 @@ def side_map(name, image, zones, button, tooltip, launch='true'):
     x.close('VASSAL.build.module.Map')
 
 
-side_map(POWER_CARDS, L.POWER_CARDS_IMAGE, DISPLAYS['Power Cards']['zones'], 'Power cards', 'The six power cards')
+side_map(POWER_CARDS, L.POWER_CARDS_IMAGE, DISPLAYS['Power Cards']['zones'], 'Power cards', 'The six power cards',
+         icon='icon_powercards.png')
 side_map(RELIGION, L.RELIGION_IMAGE, DISPLAYS['Religious Display']['zones'], 'Religious Struggle',
-         'The Religious Struggle card')
+         'The Religious Struggle card', icon='icon_religion.png')
 
 # ---- the force pool: every land and naval counter not in play, fanned so they can be counted (src/pool.py; 5, 5.2)
 FORCE_POOL = 'Force Pool'
-V.open_map(x, FORCE_POOL, button='Force pool', launch='true')
+V.open_map(x, FORCE_POOL, button='', icon='icon_pool.png', launch='true')
 V.board(x, FORCE_POOL, 'forcepool.png', [('Force Pool', V.rect(0, 0, FP.width(), FP.height()),
                                           [[f'{pw} pool: {lab}', cx, cy] for pw, _, lab, cx, cy, _, _, _ in FP.cells()],
                                           None)])
@@ -649,7 +653,7 @@ if custom:   # drops into the pool are checked too (HisMover.poolDrop; 5)
 x.close('VASSAL.build.module.Map')
 
 # ---- the card table: decks and piles
-V.open_map(x, TABLE, button='Cards', launch='true')
+V.open_map(x, TABLE, button='', icon='icon_deck.png', launch='true')
 V.board(x, TABLE, L.CARDS_TABLE, [('Card table', V.rect(0, 0, L.CARDS_TABLE_W, L.CARDS_TABLE_H),
                                    [[n, px, py] for n, px, py, _ in L.PILES], None)])
 V.map_furniture(x, zoom_levels='0.25,0.35,0.5,0.7,1.0', zoom_start=2)
@@ -734,7 +738,7 @@ for pw in MAJORS:
     x.close()
 
 # ---- the pieces: one palette, a tab per power and for religion, the New World and markers
-x.open(V.P + 'PieceWindow', hidden='false', hotkey='', icon='', name='Pieces', scale=0.6, text='Pieces',
+x.open(V.P + 'PieceWindow', hidden='false', hotkey='', icon='icon_pieces.png', name='Pieces', scale=0.6, text='',
        tooltip='Every piece of the game')
 x.open('VASSAL.build.widget.TabWidget', entryName='Pieces')
 # land and naval units come from the Force Pool window, which holds only the counters not in play (5)
@@ -795,10 +799,12 @@ x.close()
 x.close()
 
 # ---- player aids
-x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='', name='Charts', text='Charts',
-       tooltip='Combat and reference charts, and the Victory Point chart')
+x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='icon_charts.png', name='Charts', text='',
+       tooltip='The reference card: actions and combat (PAC-1)')
 x.open('VASSAL.build.widget.TabWidget', entryName='Charts')
-for f, t in (('referencechart.jpg', 'Reference charts'), ('vp-chart.jpg', 'Victory Points')):
+# the reference card (PAC-1, 2017) a page a tab at full size (Mark, 2026-12-12); the Victory record is its own window,
+# filled in by the rules (VictoryRecord.java)
+for f, t in (('reference-p1.jpg', 'Reference card, page 1'), ('reference-p2.jpg', 'Reference card, page 2')):
     x.leaf('VASSAL.build.widget.Chart', chartName=t, description='', fileName=f, zoomLevels='0.5,0.75,1.0', zoomStart=3)
 x.close()
 x.close()

@@ -619,7 +619,7 @@ final class Engine {
       if ("Over".equals(phase())) return c;
       if (t >= intProp("LastTurn", 9)) {
         c = c.append(set("Phase", "Over"));
-        return c.append(Setup.say("End of the last turn: the power with the most VP wins (23)."));
+        return c.append(Setup.say("End of the last turn: the power with the most VP wins (23).")).append(Luck.report("at the end of the game"));
       }
       t++;
       c = c.append(set("Turn", String.valueOf(t)));
@@ -844,7 +844,7 @@ final class Engine {
       if (enforced()) return refuse(pw + " plays a card, for CP or as an event, or passes (11).");
       c = c.append(Setup.say("Rules check (11): " + pw + " ends its impulse without playing a card (Free play)."));
     }
-    return c.append(Actions.endOfImpulse()).append(set("Targeted", "")).append(Setup.say(pw + " ends its impulse."))
+    return c.append(Actions.endOfImpulse()).append(set("Targeted", "")).append(Setup.say(pw + " ends its impulse.")).append(Luck.report("so far"))
             .append(nextImpulse(pw));
   }
 
@@ -871,7 +871,7 @@ final class Engine {
     final StringBuilder why = new StringBuilder();
     final String w = VP.decide(why);
     c = c.append(VP.record());
-    if (!w.isEmpty()) c = c.append(Setup.say(why.toString())).append(set("Phase", "Over"));
+    if (!w.isEmpty()) c = c.append(Setup.say(why.toString())).append(set("Phase", "Over")).append(Luck.report("at the end of the game"));
     return c;
   }
 
