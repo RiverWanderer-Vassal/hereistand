@@ -15,3 +15,11 @@ Game artwork, card text and names belong to GMT Games and are used under GMT's s
 modules (free; non-commercial; at least one player should own the physical game). This module is unofficial and is
 not endorsed by GMT Games or Ed Beach. The rule books are not included: Help, Rules (GMT Games
 website) links to GMT's own published copies.
+
+Reusing this module
+Thinking of reusing material from this module? GMT Games' content in it (the art, map, counters and cards, the
+game's names, and any card or rules text) is copyright and TM GMT Games, LLC. You may reuse it only under GMT Games'
+Fan Creation Policy, https://www.gmtgames.com/t-licensing.aspx; for anything that policy does not allow, ask GMT
+Games (licensing@gmtgames.com). This module's code is under the licences set out in LICENSE in the source,
+https://github.com/RiverWanderer-Vassal/hereistand: the game's own code under the Fan Module Source Licence 1.0
+(LICENSE-FAN-MODULE.md), the shared Vassal code under LGPL 2.1 (LICENSE-LGPL-2.1.txt).

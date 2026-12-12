@@ -16,6 +16,9 @@ tested headlessly against real VASSAL.
 > template folder), start each game with `./new-module.sh "Game Name" SHORT package`, then work through
 > "First steps" below.
 
+## Reusing this module
+Thinking of reusing material from this module? GMT Games' content in it (the art, map, counters and cards, the game's names, and any card or rules text) is copyright and TM GMT Games, LLC. You may reuse it only under GMT Games' Fan Creation Policy, [https://www.gmtgames.com/t-licensing.aspx](https://www.gmtgames.com/t-licensing.aspx); for anything that policy does not allow, ask GMT Games (licensing@gmtgames.com). This module's code is under the licences set out in [LICENSE](LICENSE) (the game's own code: Fan Module Source Licence 1.0; the shared Vassal code: LGPL 2.1).
+
 ## Build
     ./build.sh               # compile custom code against Vassal 3.8.0, write dist/<Name>_v<version>.vmod,
                              # run the checks and the tests on 3.8.0 and 3.8.4
