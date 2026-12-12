@@ -164,7 +164,7 @@ final class MoreEvents {
     final List<GamePiece> out = new ArrayList<>(), mand = new ArrayList<>();
     for (GamePiece p : DiploEvents.mainHand(pw)) {
       if (Data.HOME.containsKey(Engine.cardNumber(p))) continue;
-      if ("Mandatory".equals(String.valueOf(p.getProperty("CardType")))) mand.add(p); else out.add(p);
+      if ("Mandatory".equals(Cards.type(p))) mand.add(p); else out.add(p);
     }
     return out.isEmpty() ? mand : out;
   }

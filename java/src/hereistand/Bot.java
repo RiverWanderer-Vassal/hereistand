@@ -314,16 +314,16 @@ final class Bot {
       case "worms": return num(CP, label, 1) * 10;                                // the Diet of Worms: the best card (18.1)
       case "cp": {
         final Data.Card c = card(a1);
-        if (c != null && "Mandatory".equals(c.type)) return 0;                     // Mandatory Events are played as events (6.1)
+        if (c != null && "Mandatory".equals(c.type())) return 0;                     // Mandatory Events are played as events (6.1)
         // Combat and Response cards are kept for the fight they change (6.1; strategy notes: keep a card back for the
         // enemy's attack): played for CP last while the power is at war
-        final boolean keep = c != null && ("Combat".equals(c.type) || "Response".equals(c.type)) && Policy.majorWars(side) + minorWars(side) > 0;
+        final boolean keep = c != null && ("Combat".equals(c.type()) || "Response".equals(c.type())) && Policy.majorWars(side) + minorWars(side) > 0;
         return 20 + 8 * num(CP, label, 1) - (keep ? 16 : 0);
       }
       case "event": {
         final Data.Card c = card(a1);
         if (c == null) return 6;
-        if ("Mandatory".equals(c.type)) return 200;
+        if ("Mandatory".equals(c.type())) return 200;
         return eventValue(side, c.number);
       }
       case "spend": return spend(side, a1, a2);
@@ -346,7 +346,7 @@ final class Bot {
       case "combat": {
         if ("done".equals(a1)) return 10;
         final Data.Card c = card(a1);
-        return c != null && "Combat".equals(c.type) ? 12 : 4;              // extra dice now beat 1 or 2 CP later
+        return c != null && "Combat".equals(c.type()) ? 12 : 4;              // extra dice now beat 1 or 2 CP later
       }
       // Six Wives as a declaration of war (21.3, 9.6): on Scotland on Turn 1, if not at war with it (strategy notes)
       case "sixwives": return "Scotland".equals(a1) && Engine.turn() == 1 && !Land.atWar(side, "Scotland") ? 64 : 3;

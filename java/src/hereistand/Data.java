@@ -79,7 +79,8 @@ final class Data {
   }
 
   static final class Card {
-    final String title, type, entry, text;
+    final String title, text;
+    private final String type, entry;
     final int number;
     final boolean twoPlayer, removed;
     Card(String[] f) {
@@ -87,6 +88,10 @@ final class Data {
       removed = f.length > 6 && f[6].startsWith("Yes");   // "Remove from deck if played as event" (6.2)
       text = f.length > 7 ? f[7] : "";
     }
+    /** The card's type in the edition this game follows (Cards.ORIGINAL: the 2010 deck differs on a few cards). */
+    String type() { final String[] o = Cards.original(number); return o != null && o[1] != null ? o[1] : type; }
+    /** The card's turn of entry in the edition this game follows. */
+    String entry() { final String[] o = Cards.original(number); return o != null && o[2] != null ? o[2] : entry; }
   }
 
   static final Map<String, Space> SPACES = new LinkedHashMap<>();

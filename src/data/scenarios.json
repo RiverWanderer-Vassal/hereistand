@@ -279,6 +279,17 @@
    "props": {
     "NWUnderway": "Hapsburg:explore;Hapsburg:conquer"
    }
+  },
+  "original": {
+   "notes": [
+    "Henry's Marital Status: Catherine of Aragon",
+    "St Peter's: 0 CP, 0 VP",
+    "Excommunicated: none",
+    "Piracy VP 0; Chateaux VP 0",
+    "All translations not started",
+    "Crossing Atlantic: Hapsburg Conquest Underway and Exploration Underway",
+    "All 21 Protestant home spaces: Hapsburg HCM (Catholic side)"
+   ]
   }
  },
  "1532": {
@@ -669,6 +680,72 @@
     "NWClaims": "Circumnavigation=Hapsburg:Magellan:;Pacific Strait=Hapsburg::;Aztec=Hapsburg:Cortés:depleted",
     "NWColonies": "Hapsburg:Puerto Rico;Hapsburg:Cuba"
    }
+  },
+  "original": {
+   "units": {
+    "Papacy": {
+     "Rome": [
+      "2 regulars",
+      "1 merc",
+      "1 squadron",
+      "SCM"
+     ],
+     "Ravenna": [
+      "1 regular",
+      "1 merc",
+      "SCM"
+     ],
+     "Florence": null,
+     "Siena": null
+    },
+    "Independent": {
+     "Florence": [
+      "1 regular"
+     ]
+    }
+   },
+   "vp": {
+    "Papacy": 15
+   },
+   "scm_on_card": {
+    "Papacy": 5
+   },
+   "cards_removed": [
+    8,
+    9,
+    11,
+    13,
+    38,
+    39,
+    41,
+    43,
+    78,
+    83,
+    85,
+    88,
+    95,
+    96
+   ],
+   "notes": [
+    "The Protestant spaces at start are not listed by space in the Scenario Book (19 Protestant spaces; a 20th when Calvin is placed in the first Card Draw Phase)",
+    "Henry's Marital Status: Ask for Divorce; England and France each get 1 extra card on Turn 4",
+    "Papacy: Clement VII rules (card 10 over Leo X); Luther excommunicated; St Peter's 0 CP, 1 VP",
+    "German New Testament complete; French New Testament 4 CP; English New Testament 2 CP; Bibles not started",
+    "Zwingli reformer and debater out of game; Rut, Verrazano out of game",
+    "Ottoman Bonus VP: 2 War Winners; Piracy VP 0; Chateaux VP 2",
+    "French Exploration Underway in Crossing Atlantic",
+    "Cards entering on Turn 3 go in at once: 14, 40, 42; add Turn 4 cards, debaters and reformers in the first Card Draw Phase (8.2)",
+    "Hapsburg Bonus VP: 1 War Winner, Circumnavigation, Pacific Strait, Aztecs (depleted); Magellan on Circumnavigation, Cortes on Aztecs; colonies Puerto Rico, Cuba; Cordova, Leon, Narvaez out of game"
+   ],
+   "new_world": {
+    "_source": "Original Scenario Book 1532 set-up: as the 500th, without the Charts Available side (the 2010 rules have no Uncharted markers)",
+    "props": {
+     "NWUnderway": "France:explore",
+     "NWOut": "Magellan,Cortés,Córdoba (conquistador),de León,Narvaez,Rut,Verrazano",
+     "NWClaims": "Circumnavigation=Hapsburg:Magellan:;Pacific Strait=Hapsburg::;Aztec=Hapsburg:Cortés:depleted",
+     "NWColonies": "Hapsburg:Puerto Rico;Hapsburg:Cuba"
+    }
+   }
   }
  },
  "Tournament": {
@@ -746,5 +823,6 @@
    115,
    116
   ]
- }
+ },
+ "_original": "Original (2010, 2nd printing) Scenario Book: each scenario's 'original' block lists what differs from the 500th Scenario Book. 1517 and the Two-Player Variant set up the same; the Tournament scenario differs only in its special rules (Domination by 4 VP; no Dissolution of the Monasteries rule), handled in VP.java and Engine.java."
 }

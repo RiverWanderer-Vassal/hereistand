@@ -194,7 +194,7 @@ final class DiploEvents {
   /** Main-deck cards in a hand: never Diplomatic cards (Two-Player 6.2). */
   static List<GamePiece> mainHand(String pw) {
     final List<GamePiece> out = new ArrayList<>();
-    for (GamePiece p : Engine.hand(pw)) if (!"Diplomacy".equals(String.valueOf(p.getProperty("CardType")))) out.add(p);
+    for (GamePiece p : Engine.hand(pw)) if (!"Diplomacy".equals(Cards.type(p))) out.add(p);
     return out;
   }
 

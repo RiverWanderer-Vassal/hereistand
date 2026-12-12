@@ -32,6 +32,7 @@ final class Chateaux {
   }
 
   static Command roll(Random rng) {
+    if (Cards.originalEdition()) return rollOriginal(rng);
     final int die = Religion.die(rng, "Chateau Table");
     final List<String> mods = new ArrayList<>();
     int m = 0;
@@ -65,12 +66,28 @@ final class Chateaux {
     return c.append(Events.set("chateau", "France", "1", ""));
   }
 
+  /** Original edition (2010 rules 21.4): 1 VP on a roll of 3-6, at once with no roll if France controls Milan; no
+   *  Chateau Table and no cards. At most 6 VP from chateaux, as in the 500th (block()). */
+  static Command rollOriginal(Random rng) {
+    final boolean milan = "France".equals(Engine.control(Data.SPACES.get("Milan")));
+    final int die = milan ? 0 : Religion.die(rng, "Patron of the Arts");
+    final boolean vp = milan || die >= 3;
+    Command c = Setup.say("Patron of the Arts: " + (milan ? "France controls Milan, so the chateau is built with no roll"
+                          : "France rolls " + die + (vp ? ", 3 or more: a chateau" : ", under 3: no chateau"))
+                          + (vp ? ", 1 VP" : "") + " (original rules 21.4).");
+    if (vp) {
+      final int n = Engine.intProp("ChateauxVP", 0) + 1;
+      c = c.append(Engine.set("ChateauxVP", String.valueOf(n))).append(track(n));
+    }
+    return c;
+  }
+
   /** France's cards it may choose to discard: not Home cards or Mandatory Events (6.1). */
   static List<GamePiece> discardable() {
     final List<GamePiece> out = new ArrayList<>();
     for (GamePiece p : DiploEvents.mainHand("France")) {
       final Data.Card d = Data.CARDS.get(Engine.name(p));
-      if (d == null || "Home".equals(d.type) || d.type.startsWith("Mandatory")) continue;
+      if (d == null || "Home".equals(d.type()) || d.type().startsWith("Mandatory")) continue;
       out.add(p);
     }
     return out;

@@ -39,8 +39,9 @@ import javax.swing.KeyStroke;
 final class Setup {
   private Setup() { }
 
-  /** The editions a game can follow; only the first is playable until the original rule book is supplied. */
-  static final String[] EDITIONS = {"500th Anniversary Edition", "Original edition (needs its rule book)"};
+  /** The editions a game can follow (property Edition: "500th" or "Original"). Original = the 2010 second printing:
+   *  its deck (cards 1-110), Scenario Book set-ups and rules (docs/editions.md lists what differs and what is done). */
+  static final String[] EDITIONS = {"500th Anniversary Edition", "Original edition (2010)"};
 
   /** [key, title] of each scenario, from scenarios/index.txt. */
   static List<String[]> scenarios() {
@@ -86,8 +87,8 @@ final class Setup {
     final List<String[]> shown = new ArrayList<>();
     final javax.swing.JRadioButton anniv = new javax.swing.JRadioButton(EDITIONS[0], true);
     final javax.swing.JRadioButton orig = new javax.swing.JRadioButton(EDITIONS[1], false);
-    orig.setEnabled(false);   // Mark, 2026-12-09: greyed out until the original rule book is in the module's sources
-    orig.setToolTipText("Not available yet: the module needs the original rule book first.");
+    orig.setToolTipText("<html>The 2010 printing: its deck (no cards 111-116), Scenario Book set-ups and rules.<br>"
+                        + "Help, Rules Manual (original edition) has its rule book.</html>");
     final javax.swing.ButtonGroup g = new javax.swing.ButtonGroup();
     g.add(anniv);
     g.add(orig);
@@ -162,8 +163,10 @@ final class Setup {
           "Take one seat (or none, to watch the bots). Each seat is one player (Scenario Book).", "Here I Stand", JOptionPane.INFORMATION_MESSAGE);
         continue;
       }
-      final Command c = run(key).append(Engine.set("Edition", "500th"))
-        .append(say("Edition: " + EDITIONS[0] + " (its counter mix and rules)."))
+      final boolean original = orig.isSelected();
+      final Command c = Engine.set("Edition", original ? "Original" : "500th")
+        .append(run(key + (original ? "-Original" : "")))
+        .append(say("Edition: " + EDITIONS[original ? 1 : 0] + (original ? " (its deck, set-ups and rules)." : " (its counter mix and rules).")))
         .append(Engine.set("Players", String.valueOf(players[0])))
         .append(say(players[0] + " players: " + String.join("; ", seats(players[0])) + " (Scenario Book"
                     + (players[0] == 2 ? ", Two-Player Variant" : players[0] < 6 ? ", Games with 3 to 5 players" : "") + ")."));

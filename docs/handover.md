@@ -9,6 +9,14 @@ Status on 10 December 2026:
 - **Public, code only (2026-12-10):** to stop paying for Actions minutes, Mark chose a new public repo with a fresh history (LGPL 2.1, like vassal-base); the old repo, whose history holds the GMT art, rule books and card text, stays private as `hereistand-archive`. GMT's material is in the private art-gmt repo (`here-i-stand/art`: pictures, `rules/` PDFs, `cards-text.json` keyed by card picture, `discord/`), fetched by `./build.sh`; a build with it is identical to v0.3.77's. GitHub builds use stand-ins (`src/art.py`, sizes in `src/data/art-sizes.tsv`); the card-text test runs only with the art.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Original edition (v0.3.126)
+Mark, 2026-12-12, sent the 2010 rule book, Scenario Book and reference card (art-gmt here-i-stand/art/rules/,
+project files hereistand/rules-2010 with .txt extracts) and the 2010 card manifest rozzwell.com/his2010manifest
+(WebFetch works; curl is blocked). "2 player mode is the same cards and rules." Property Edition = "Original" picks
+it in Setup.offer; set-ups are scenarios/<key>-Original.txt (build.py original_scenario, scenarios.json "original"
+blocks); Cards.ORIGINAL / Cards.type / Cards.cp / Data.Card.type() and entry() give the edition's card values;
+Cards.originalEdition() switches rules. docs/editions.md lists every difference and what is done.
+
 ## Decisions and rulings
 - Combat cards (Combat.java): a window opens only when the side's player holds a card that fits, so a pause tells the
   other player such a card is held. This trades a little hidden information for fewer prompts.

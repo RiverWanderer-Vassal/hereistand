@@ -2896,6 +2896,8 @@ public class Check extends VassalTest {
   static void scenario1532(GameModule gm, ClassLoader cl, java.lang.reflect.Method act) throws Exception {
     newScenario(gm, cl, "1517");
     startVP(cl, "1517", "Ottoman 8; Hapsburg 9; England 9; France 12; Papacy 19; Protestant 0; ");
+    newScenario(gm, cl, "1532-Original");   // original (2010) Scenario Book: the Papacy holds Rome and Ravenna only
+    startVP(cl, "1532 (original)", "Ottoman 16; Hapsburg 18; England 9; France 12; Papacy 15; Protestant 13; ");
     newScenario(gm, cl, "1532");
     final Class<?> engine = act.getDeclaringClass();
     final java.lang.reflect.Method prop = engine.getDeclaredMethod("prop", String.class);
@@ -3015,6 +3017,23 @@ public class Check extends VassalTest {
       final int h = (Integer) tot.invoke(null, "Hapsburg"), pa = (Integer) tot.invoke(null, "Papacy");
       expect("the higher of one player's powers counts at most the lower plus 5 (Victory Point Calculation)",
              fv.invoke(null, h >= pa ? "Hapsburg" : "Papacy"), Math.min(Math.max(h, pa), Math.min(h, pa) + 5));
+      { // original (2010) edition: two-power Domination averages the pair (2010 Scenario Book, Controlling 2 Powers)
+        gm.getMutableProperty("Edition").setPropertyValue("Original");
+        final java.lang.reflect.Method dm = Class.forName("hereistand.VP", true, cl).getDeclaredMethod("domination", String.class);
+        dm.setAccessible(true);
+        expect("original: one player's two powers count their average for Domination", dm.invoke(null, "Hapsburg"), (h + pa) / 2.0);
+        expect("original: Standard Victory counts a power's own VP", fv.invoke(null, "Hapsburg"), h);
+        final java.lang.reflect.Method oc = Class.forName("hereistand.Cards", true, cl).getDeclaredMethod("original", int.class);
+        oc.setAccessible(true);
+        expect("original: The Prince is a 2 CP card (2010 manifest)", ((String[]) oc.invoke(null, 40))[0], "2");
+        expect("original: Scots Raid is an Event (2010 manifest)", ((String[]) oc.invoke(null, 97))[1], "Event");
+        final java.lang.reflect.Method rd = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("read", String.class);
+        rd.setAccessible(true);
+        @SuppressWarnings("unchecked") final java.util.List<String> o32 = (java.util.List<String>) rd.invoke(null, "scenarios/1532-Original.txt");
+        expect("original 1532: card 116 is not in the game", o32.stream().anyMatch(l -> l.startsWith("C|") && l.contains("Rough Wooing") && l.endsWith("|Removed From Game")), true);
+        expect("original 1532: no Papal Florence", o32.stream().noneMatch(l -> l.contains("Florence") && l.contains("Papa")), true);
+        gm.getMutableProperty("Edition").setPropertyValue("500th");
+      }
       gm.getMutableProperty("Players").setPropertyValue(before == null ? "" : String.valueOf(before));
     }
     { // issue 109: the bots' loop guard counts bot actions, not the idle looks while a person thinks over an impulse

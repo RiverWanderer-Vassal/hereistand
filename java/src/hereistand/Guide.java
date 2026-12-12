@@ -411,7 +411,7 @@ final class Guide {
           final String why = !Engine.enforced() ? "" : num == 102 || num == 109 ? Engine.name(c) + " is played as an event only in the Spring Deployment Phase (6.1)."
                              : Events.block(num, pw);
           final Data.Card dc = Data.CARDS.get(Engine.name(c));
-          final boolean mand = dc != null && "Mandatory".equals(dc.type);   // event first, then 2 CP (6.1)
+          final boolean mand = dc != null && "Mandatory".equals(dc.type());   // event first, then 2 CP (6.1)
           final JMenuItem ei = item(Engine.name(c) + (mand ? " (Mandatory: event, then 2 CP)" : "") + (why.isEmpty() ? "" : " (not now)"), "event", Engine.name(c));
           if (!why.isEmpty()) { ei.setEnabled(false); ei.setToolTipText(why); notNow.add(Engine.name(c) + ": " + why); }
           ev.add(ei);
@@ -644,7 +644,7 @@ final class Guide {
     for (String a : args) {
       final Data.Card c = Data.CARDS.get(a);
       if (c == null || c.text.isEmpty()) continue;
-      return "<html><body style='width:320px'><b>" + esc(a) + "</b> (" + esc(c.type) + ")<br>" + esc(c.text) + "</body></html>";
+      return "<html><body style='width:320px'><b>" + esc(a) + "</b> (" + esc(c.type()) + ")<br>" + esc(c.text) + "</body></html>";
     }
     return null;
   }
@@ -756,7 +756,7 @@ final class Guide {
     final Data.Card cd = Data.CARDS.get(card);
     // a Mandatory Event has no CP-or-event choice: its event comes first, then 2 CP to spend (6.1, Mark 2026-12-11);
     // OK or Cancel still lets the player pick another card first
-    final boolean mandatory = cd != null && "Mandatory".equals(cd.type);
+    final boolean mandatory = cd != null && "Mandatory".equals(cd.type());
     final String what = "<html><body style='width:320px'>Play <b>" + card + "</b>" + (mandatory ? " now?<br><br>It is a Mandatory Event: its"
       + " event happens first, then you have 2 CP to spend (6.1). " + (cd.removed ? "The card is then removed from the deck." : "")
       : " as an event?<br><br>" + (cd != null && cd.removed ? "The card is removed from the deck once played as an event (6.2). " : "")

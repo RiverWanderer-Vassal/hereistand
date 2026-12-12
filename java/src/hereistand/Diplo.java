@@ -41,7 +41,7 @@ final class Diplo {
 
   static List<GamePiece> cards(String power) {
     final List<GamePiece> out = new java.util.ArrayList<>();
-    for (GamePiece p : Engine.hand(power)) if ("Diplomacy".equals(String.valueOf(p.getProperty("CardType")))) out.add(p);
+    for (GamePiece p : Engine.hand(power)) if ("Diplomacy".equals(Cards.type(p))) out.add(p);
     return out;
   }
 

@@ -65,7 +65,41 @@ final class Cards {
     return slotPoint(Math.min(SLOTS - 1, k), false);
   }
 
-  static boolean diplo(GamePiece card) { return "Diplomacy".equals(String.valueOf(card.getProperty("CardType"))); }
+  /** Does this game follow the original (2010) edition? Set by the New game window (property Edition). */
+  static boolean originalEdition() { return "Original".equals(Engine.prop("Edition")); }
+
+  /** Cards whose CP, type or turn of entry differ in the original (2010) deck: number -> {CP, type, entry}, null = same.
+   *  Source: the 2010 card manifest (rozzwell.com/his2010manifest) against the 500th one. Cards 111-116 are not in the
+   *  2010 deck at all (Setup leaves them out of the game). */
+  static final java.util.Map<Integer, String[]> ORIGINAL = java.util.Map.of(
+      40, new String[] {"2", null, null},          // Machiavelli: The Prince, 2 CP (500th: 3 CP)
+      47, new String[] {null, null, "4"},          // Copernicus enters on Turn 4 (500th: Turn 5)
+      97, new String[] {null, "Event", "1"});      // Scots Raid: an Event from Turn 1 (500th: Mandatory, Turn 3)
+
+  /** The original-edition change for a card, or null when the game follows the 500th edition or the card is the same. */
+  static String[] original(int number) { return originalEdition() ? ORIGINAL.get(number) : null; }
+
+  /** 2010 cards: the numbers that are in the original deck (1-110 and the Diplomatic cards 201-219). */
+  static boolean inOriginalDeck(int number) { return number <= 110 || number > 200; }
+
+  private static int number(GamePiece card) {
+    try { return Integer.parseInt(String.valueOf(card.getProperty("Number")).trim()); } catch (NumberFormatException e) { return 0; }
+  }
+
+  /** A card's type (Home, Mandatory, Combat, Response, Event, Diplomacy) in the edition this game follows. */
+  static String type(GamePiece card) {
+    final String[] o = original(number(card));
+    return o != null && o[1] != null ? o[1] : String.valueOf(card.getProperty("CardType"));
+  }
+
+  /** A card's CP value in the edition this game follows (0 for none). */
+  static int cp(GamePiece card) {
+    final String[] o = original(number(card));
+    try { return Integer.parseInt((o != null && o[0] != null ? o[0] : String.valueOf(card.getProperty("CP"))).trim()); }
+    catch (NumberFormatException e) { return 0; }
+  }
+
+  static boolean diplo(GamePiece card) { return "Diplomacy".equals(Cards.type(card)); }
 
   /** A card into a power's hand, in its first free slot: Diplomatic cards in the row below the others. */
   static Command toHand(String power, GamePiece card) {

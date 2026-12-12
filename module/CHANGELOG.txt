@@ -1,3 +1,12 @@
+v0.3.126
+- New game: the Original edition (2010) can now be chosen. It uses the 2010 deck (no cards 111-116; The Prince
+  2 CP, Copernicus from Turn 4, Scots Raid an Event from Turn 1), the 2010 Scenario Book set-ups (1532: the Papacy
+  holds Rome and Ravenna, Florence is independent, 15 VP), Patron of the Arts as in 2010 (a die, 3-6 = 1 VP, no roll
+  with Milan), and the 2010 victory rules (Tournament Domination by 4 VP; a player's two powers average their VP for
+  Domination). Help has the 2010 rule book and Scenario Book. Other card and rule differences still play the 500th
+  way for now: docs/editions.md lists them.
+- Domination no longer compares a power with the other power of the same player.
+
 v0.3.125
 - New game: choose 2 to 6 players. The seats are the Scenario Book's (3 players: Ottoman and France, Hapsburg and
   Papacy, England and Protestant; 4: Ottoman, Hapsburg and Papacy, England and Protestant, France; 5: Ottoman,
