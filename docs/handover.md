@@ -25,6 +25,10 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Comment button (v0.3.133)
+Mark, 2026-12-12: the map buttons end with a comment button, as Waterloo 200 (MapButtons.COMMENT, MapButtons.comment):
+a "#comment (name, Turn N, phase, X impulse): text" line in the log, which the test report carries.
+
 ## Place all here (v0.3.132)
 Mark, 2026-12-12: an event placing several units offers "All N ... in X" first. Events.allHere builds it from each
 "1 ... in X" choice of the steps in Events.PLACE_STEPS (janissaries, mercs, auld, ships); Events.placeAll repeats the
