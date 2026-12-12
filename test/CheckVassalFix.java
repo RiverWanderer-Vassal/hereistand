@@ -83,7 +83,11 @@ final class CheckVassalFix extends VassalTest {
 
     @SuppressWarnings("unchecked") final List<String> lines = (List<String>) m(fix, "aboutLines", GameModule.class).invoke(null, gm);
     expect("Vassal fix: the About shows the module's version first", lines.get(0), "Version " + gm.getGameVersion());
-    expect("Vassal fix: Vassal's version is on the badge, not among the lines", String.join(" ", lines).contains("Vassal"), false);
+    // the version itself, not the word: a module's own lines may say "Vassal" (e.g. a publisher notice: "Unofficial ...
+    // Vassal module", 2026-12-12)
+    final String joined = String.join(" ", lines);
+    expect("Vassal fix: Vassal's version is on the badge, not among the lines",
+      joined.contains("Vassal Engine") || joined.contains("Vassal " + VASSAL.Info.getVersion()) || joined.contains("VASSAL " + VASSAL.Info.getVersion()), false);
     final javax.swing.JLabel vb = (javax.swing.JLabel) m(fix, "vassalBadge", java.awt.Color.class).invoke(null, (Object) null);
     expect("Vassal fix: the badge says Vassal Engine and the version", vb.getText().matches("Vassal Engine \\d+(\\.\\d+)+.*"), true);
     expect("Vassal fix: the badge has Vassal's small logo", vb.getIcon() != null && vb.getIcon().getIconWidth() == 16, true);
