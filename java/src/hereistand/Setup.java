@@ -58,7 +58,28 @@ final class Setup {
     return m == null || m.getPieces().length == 0;
   }
 
-  /** Asks which scenario to set up (a new game only), then sets it up and sends it. */
+  /** The choices for each power in the New game window. */
+  static final String ME = "Me", BOT = "Bot", OTHER = "Another player";
+
+  /** The powers a scenario's players hold (Two-Player: the Papacy and the Protestant). */
+  static List<String> powersOf(String key) {
+    return "TwoPlayer".equals(key) ? List.of("Papacy", "Protestant") : Data.MAJORS;
+  }
+
+  /** The side for the powers one person plays: one power, a combined side (Games with 3 to 5 players), every power
+   *  (Solitaire), or none (an observer: ""); null if no side holds just those powers. */
+  static String sideFor(List<String> mine, List<String> all) {
+    if (mine.isEmpty()) return "";
+    if (mine.size() == 1) return mine.get(0);
+    if (mine.size() == all.size() && mine.containsAll(all)) return "Solitaire";
+    for (java.util.Map.Entry<String, List<String>> e : Engine.COMBINED.entrySet())
+      if (all.size() == 6 && e.getValue().size() == mine.size() && e.getValue().containsAll(mine)) return e.getKey();
+    return null;
+  }
+
+  /** The New game window (Mark, 2026-12-12: one window for the game type, the players and bots, and your side):
+   *  the scenario, the edition, and for each of the scenario's powers Me, Bot or Another player. OK sets up the
+   *  board, gives you your side and starts the bots; people who join later are offered only the powers left. */
   static void offer() {
     if (!tableEmpty()) return;
     final List<String[]> sc = scenarios();
@@ -71,46 +92,78 @@ final class Setup {
     final javax.swing.ButtonGroup g = new javax.swing.ButtonGroup();
     g.add(anniv);
     g.add(orig);
-    final javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.GridLayout(0, 1, 0, 4));
-    panel.add(new javax.swing.JLabel("Which scenario do you want to set up? (Scenario Book)"));
-    panel.add(box);
-    panel.add(new javax.swing.JLabel("Edition:"));
-    panel.add(anniv);
-    panel.add(orig);
-    final int ok = JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), panel, "Here I Stand",
-      JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-    if (ok != JOptionPane.OK_OPTION) return;
-    final Object pick = box.getSelectedItem();
-    for (String[] s : sc) {
-      if (s[1].equals(pick)) {
-        final Command c = run(s[0]).append(Engine.set("Edition", "500th"))
-          .append(say("Edition: " + EDITIONS[0] + " (its counter mix and rules)."));
-        GameModule.getGameModule().sendAndLog(c);
+    final java.util.Map<String, javax.swing.JComboBox<String>> who = new java.util.LinkedHashMap<>();
+    final javax.swing.JPanel powers = new javax.swing.JPanel(new java.awt.GridBagLayout());
+    final Runnable fill = () -> {
+      final String key = sc.get(Math.max(0, box.getSelectedIndex()))[0];
+      final java.util.Map<String, String> was = new java.util.HashMap<>();
+      for (java.util.Map.Entry<String, javax.swing.JComboBox<String>> e : who.entrySet()) was.put(e.getKey(), (String) e.getValue().getSelectedItem());
+      who.clear();
+      powers.removeAll();
+      final java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
+      c.anchor = java.awt.GridBagConstraints.WEST;
+      c.insets = new java.awt.Insets(2, 0, 2, 10);
+      int y = 0;
+      for (String pw : powersOf(key)) {
+        c.gridy = y++;
+        c.gridx = 0;
+        final java.awt.Image k = HandBar.key(pw, 22);
+        final javax.swing.JLabel l = new javax.swing.JLabel(pw, k == null ? null : new javax.swing.ImageIcon(k), javax.swing.SwingConstants.LEFT);
+        l.setIconTextGap(8);
+        powers.add(l, c);
+        c.gridx = 1;
+        final javax.swing.JComboBox<String> cb = new javax.swing.JComboBox<>(new String[] {ME, BOT, OTHER});
+        cb.setSelectedItem(was.getOrDefault(pw, y == 1 ? ME : BOT));
+        who.put(pw, cb);
+        powers.add(cb, c);
       }
+      powers.revalidate();
+      final java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(powers);
+      if (w != null) w.pack();
+    };
+    box.addActionListener(e -> fill.run());
+    fill.run();
+    final javax.swing.JPanel panel = new javax.swing.JPanel();
+    panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
+    for (javax.swing.JComponent jc : new javax.swing.JComponent[] {
+           new javax.swing.JLabel("<html><b>Scenario</b> (Scenario Book)</html>"), box,
+           new javax.swing.JLabel("<html><br><b>Edition</b></html>"), anniv, orig,
+           new javax.swing.JLabel("<html><br><b>Who plays each power?</b><br>Me: you, on this computer. Bot: the computer."
+                                  + "<br>Another player: someone who joins this game and picks it.</html>"), powers}) {
+      jc.setAlignmentX(0f);
+      panel.add(jc);
     }
-    askBots();
-  }
-
-  /** Right after the set-up: which power do you play? The bots take the rest (or none: people play every power).
-   *  The same choices stay in the turn guide's Bots menu. */
-  static void askBots() {
-    final List<String> ps = Engine.players();
-    final String me = Engine.mySide();
-    final List<String> opts = new ArrayList<>();
-    for (String p : ps) opts.add("I play the " + p + "; bots play the rest");
-    opts.add("No bots: people play every power");
-    final List<String> mineAll = Engine.powersOf(me);
-    if (mineAll.size() > 1 && ps.containsAll(mineAll)) opts.add(0, "I play the " + me + "; bots play the rest");
-    final String first = ps.containsAll(mineAll) && !mineAll.isEmpty() ? "I play the " + me + "; bots play the rest" : opts.get(opts.size() - 1);
-    final Object pick = JOptionPane.showInputDialog(GameModule.getGameModule().getPlayerWindow(),
-      "Who plays which power? You can change this later in the turn guide's Bots menu.", "Here I Stand",
-      JOptionPane.QUESTION_MESSAGE, null, opts.toArray(), first);
-    if (pick == null || pick.equals(opts.get(opts.size() - 1))) return;
-    final String said = String.valueOf(pick).replace("I play the ", "").replace("; bots play the rest", "");
-    final List<String> rest = new ArrayList<>(ps);
-    rest.removeAll(Engine.powersOf(said));
-    final Command c = Engine.act("bots", String.join(",", rest));
-    if (Engine.refused.isEmpty()) GameModule.getGameModule().sendAndLog(c);
+    while (true) {
+      final int ok = JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), panel, "New game: Here I Stand",
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+      if (ok != JOptionPane.OK_OPTION) {
+        HisRoster.prompt();   // no set-up: Vassal's own side prompt, as before
+        return;
+      }
+      final String key = sc.get(Math.max(0, box.getSelectedIndex()))[0];
+      final List<String> all = powersOf(key), mine = new ArrayList<>(), bots = new ArrayList<>();
+      for (String pw : all) {
+        final Object v = who.get(pw).getSelectedItem();
+        if (ME.equals(v)) mine.add(pw);
+        else if (BOT.equals(v)) bots.add(pw);
+      }
+      final String side = sideFor(mine, all);
+      if (side == null) {
+        JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(),
+          "One person plays one power, every power, or one of the pairs of Games with 3 to 5 players (Scenario Book): "
+          + String.join("; ", Engine.COMBINED.keySet()) + ".", "Here I Stand", JOptionPane.INFORMATION_MESSAGE);
+        continue;
+      }
+      final Command c = run(key).append(Engine.set("Edition", "500th"))
+        .append(say("Edition: " + EDITIONS[0] + " (its counter mix and rules)."));
+      GameModule.getGameModule().sendAndLog(c);
+      if (!side.isEmpty()) HisRoster.claim(side);
+      if (!bots.isEmpty()) {
+        final Command b = Engine.act("bots", String.join(",", bots));
+        if (Engine.refused.isEmpty()) GameModule.getGameModule().sendAndLog(b);
+      }
+      return;
+    }
   }
 
   /** Sets up one scenario on this table and returns the Command that repeats it for the other players. */

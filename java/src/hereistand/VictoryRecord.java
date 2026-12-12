@@ -41,6 +41,8 @@ final class VictoryRecord {
   static final int ROW1 = 98, ROW_STEP = 41;
 
   private static JButton button;
+
+  static JButton button() { return button; }
   private static JDialog window;
   private static JLabel luck;
   private static BufferedImage sheet;
