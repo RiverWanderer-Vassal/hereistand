@@ -1625,6 +1625,41 @@ public class Check extends VassalTest {
                "navalstart Ionian Sea Aegean Sea " + ships.size() + " Ottoman");
       }
       else expect("the corsairs are still in the Ionian Sea for the drag check", false, true);
+      // Mark, 2026-12-12 (again): a fleet placed in Algiers the impulse before could not be moved out
+      final String occurred0 = String.valueOf(prop.invoke(null, "Occurred"));
+      setP.accept("Occurred", occurred0 + ",9");   // Barbary Pirates: Algiers in play (21.1)
+      setP.accept("CP", "2");
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (String k : new String[] {"Ottoman corsair", "Ottoman corsair", "Ottoman squadron"}) made.add((VASSAL.command.Command) putM.invoke(null, cloneM.invoke(null, k), "Algiers"));
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final java.util.List<VASSAL.counters.GamePiece> alg = new java.util.ArrayList<>();
+      for (Object g : (java.util.List<?>) ofM.invoke(null, "Algiers", "Ottoman")) alg.add((VASSAL.counters.GamePiece) g);
+      expect("the fleet is in Algiers", alg.size() >= 3, true);
+      final int[] bar = ((java.util.Map<String, int[]>) seasF.get(null)).get("Barbary Coast");
+      final String[] r = (String[]) routeN.invoke(null, alg, new java.awt.Point(bar[0], bar[1]));
+      System.out.println("  Algiers drag: " + String.join(" ", r));
+      // as HisMover.movePieces does with a drag: "navalstart" = the Naval Move action, then this move declared in it
+      // (HisMover.movePieces: the move waits in NavalDrag; the action starts after any Response card window)
+      expect("the drag starts a Naval Move from Algiers (16.1)", r[0], "navalstart");
+      setP.accept("NavalDrag", String.join(">", r[1], r[2], r[3], r[4]));
+      String am = run.apply("spend", new String[] {"Naval move"});
+      for (int j = 0; j < 5 && String.valueOf(prop.invoke(null, "Respond")).length() > 0; j++) am += "\n" + run.apply("respond", new String[] {"pass"});
+      System.out.println("  Algiers move: " + am.replace("\n", " / "));
+      logged("a fleet in Algiers declares its move to the Barbary Coast (16.1)", am, "naval units from Algiers to Barbary Coast (16.1).");
+      String go = run.apply("naval", new String[] {"go"});
+      for (int j = 0; j < 8 && (String.valueOf(prop.invoke(null, "Respond")).length() > 0 || String.valueOf(prop.invoke(null, "Naval")).startsWith("intercept")); j++) {
+        go += "\n" + (String.valueOf(prop.invoke(null, "Respond")).length() > 0 ? run.apply("respond", new String[] {"pass"}) : run.apply("naval", new String[] {"none"}));
+      }
+      System.out.println("  Algiers go: " + go.replace("\n", " / "));
+      expect("the fleet has left Algiers (16.1)", String.valueOf(((java.util.List<?>) ofM.invoke(null, "Algiers", "Ottoman")).size()), "0");
+      setP.accept("Naval", "");
+      setP.accept("Occurred", occurred0);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {   // back to the counter mix, for the checks that follow
+        for (VASSAL.counters.GamePiece g : alg) new VASSAL.command.RemovePiece(g).execute();
+      });
     }
     setP.accept("CP", "2");
     expect("once a zone a turn (16.4)", run.apply("spend", new String[] {"Initiate piracy in sea zone", "Ionian Sea>Hapsburg"}), "Piracy was already initiated in Ionian Sea this turn (16.4).");

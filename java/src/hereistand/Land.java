@@ -1642,6 +1642,6 @@ final class Land {
   static Command newImpulse() {
     return Engine.set("Beaten", "").append(Engine.set("NewSieges", "")).append(Engine.set("Assaulted", ""))
            .append(Engine.set("Transported", "")).append(Engine.set("FoulWeather", "")).append(Engine.set("Gout", ""))
-           .append(Engine.set("MovedIds", ""));
+           .append(Engine.set("MovedIds", "")).append(Engine.set("NavalDrag", ""));
   }
 }

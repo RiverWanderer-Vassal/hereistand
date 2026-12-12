@@ -585,6 +585,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Land', '', 'A move or battle waiting on a player: stage|mover|from|to|pieces|tried (13, 14)'),
                         ('Besieged', '', 'Units inside fortifications under siege: space:power;... (15)'),
                         ('NewSieges', '', 'Sieges laid this impulse: space:power;... (15.1)'),
+                        ('NavalDrag', '', 'A dragged naval move waiting for its Naval Move action to start: from>to>n>power (16.1)'),
                         ('Beaten', '', 'Stacks that lost a field battle this impulse: space:power,... (13.1)'),
                         ('Sieges', '', 'Sieges under way: space:besieging power;... (15)'),
                         ('Assaulted', '', 'Spaces assaulted this impulse (15.1)'),
