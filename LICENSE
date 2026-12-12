@@ -5,6 +5,14 @@ Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-lice
 All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.
 An unofficial community project; not an official GMT Games release.
 
+Reusing this module
+-------------------
+Thinking of reusing material from this module? GMT Games' content in it (the art, map, counters and cards, the
+game's names, and any card or rules text) is copyright and TM GMT Games, LLC. You may reuse it only under GMT Games'
+Fan Creation Policy, https://www.gmtgames.com/t-licensing.aspx; for anything that policy does not allow, ask GMT
+Games (licensing@gmtgames.com). This module's code is under the licences set out in LICENSE (the game's own code:
+Fan Module Source Licence 1.0; the shared Vassal code: LGPL 2.1).
+
 This repository holds code only (no GMT art, rule books or card text). Its code is under two licences.
 
 1. Shared Vassal code: GNU Lesser General Public License 2.1 (LICENSE-LGPL-2.1.txt)

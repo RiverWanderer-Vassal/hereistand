@@ -11,7 +11,8 @@ Status on 10 December 2026:
   Fan Module Source Licence 1.0 (`LICENSE-FAN-MODULE.md`): Vassal/CyberBoard only, within GMT's Fan Creation Policy, no
   ports, no commercial use; the shared core and base code stays LGPL 2.1 (`LICENSE-LGPL-2.1.txt`); `LICENSE` explains
   the split; both texts ship in the .vmod. Copies taken before v0.3.129 keep the LGPL. The GMT notice is three lines
-  (`GMT_NOTICE` in src/build.py; About box, module/LICENSE.txt, README, LICENSE).
+  (`GMT_NOTICE` in src/build.py; About box, module/LICENSE.txt, README, LICENSE). v0.3.130 adds "Reusing this module"
+  (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
 ## Original edition (v0.3.126)

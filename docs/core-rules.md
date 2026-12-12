@@ -233,6 +233,18 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
   source bundles and work files never go there; a release copy goes to Dropbox only when Mark asks.
 - Delete work files you made on Mark's machine once they are no longer needed.
 
+## Licences
+- **Core and vassal-base files are LGPL 2.1** (Mark, 2026-12-10): every file in `core-files.txt`, wherever it is copied.
+- **A module's own files** are LGPL 2.1 too (the repo's `LICENSE`), unless the module chooses the **Fan Module Source
+  Licence 1.0** for them, as GMT games do (Mark, 2026-12-12): source-available, only to play that game in Vassal or
+  CyberBoard, within the publisher's fan policy, free of charge, no ports to other platforms, no commercial use.
+  Such a repo has `LICENSE` (which files are under which licence, by `core-files.txt`), `LICENSE-LGPL-2.1.txt` and
+  `LICENSE-FAN-MODULE.md`; its game source files carry `SPDX-License-Identifier: LicenseRef-Fan-Module-1.0`, and
+  its build copies both licence texts into the .vmod. `new-module.sh --publisher GMT` sets all of this up, with
+  GMT's three-line notice (`"notice"` in module.json) in Vassal's About box and in `module/LICENSE.txt`. Here I
+  Stand (from v0.3.129) is the first. A core file never carries the fan licence.
+- Neither licence covers the publisher's art, rules or text (`docs/copyright.md`).
+
 ## Workflow
 - A branch and pull request per change, test results in the description; a release PR carries
   `Release: vX.Y.Z`. Give links to PRs, issues and branches whenever you mention them.
