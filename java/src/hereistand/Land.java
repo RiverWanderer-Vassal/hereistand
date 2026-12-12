@@ -755,6 +755,11 @@ final class Land {
     if (!to.fortified() || !atWar(mover, ctl)) return new NullCommand();
     final int inside = units(army(to, ctl, true));
     final int mine = units(army(to, mover, false));
+    // 15.1: units joining a stack of the same power already besieging the space add to the siege; it did not begin
+    // now, so the assault may still come this impulse, with the newcomers in it (Mark, 2026-12-12)
+    if (mine > inside && besieged(to.name, ctl) && Arrays.asList(Engine.prop("Sieges").split(";")).contains(to.name + ":" + mover)) {
+      return Setup.say(The(mover) + " joins the siege of " + to.name + ": " + mine + " units outside (15.1).");
+    }
     if (mine > inside) {
       Command c = setBesieged(to.name, ctl, true);
       c = c.append(Engine.set("NewSieges", Engine.prop("NewSieges") + ";" + to.name + ":" + mover));

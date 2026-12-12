@@ -501,6 +501,15 @@ public class Check extends VassalTest {
     expect("no assault in the impulse the siege began (15.1)", act(act, "spend", "Assault or foreign war", "Bordeaux") + refusedF.get(null),
            "No assault in the impulse the siege began (15.1).");
     setP.accept("NewSieges", "");
+    { // 15.1: units arriving at the power's own siege join it; the siege did not begin now, so the assault may follow
+      final java.lang.reflect.Method afterEntry = landC.getDeclaredMethod("afterEntry", String.class, spaceC);
+      afterEntry.setAccessible(true);
+      final Object[] said = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { said[0] = afterEntry.invoke(null, "Hapsburg", spaceData.get("Bordeaux")); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("reinforcements join the siege (15.1)", String.valueOf(propM.invoke(null, "NewSieges")), "");
+    }
     final String assault = settle(act, act(act, "spend", "Assault or foreign war", "Bordeaux"));
     logged("an assault (15.1)", assault, "Hapsburg assaults Bordeaux (15.1): ");
     System.out.println("  Assault: " + assault.replace("\n", " / "));
