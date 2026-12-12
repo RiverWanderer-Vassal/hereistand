@@ -99,15 +99,23 @@ final class ForeignWar {
     Command c = Engine.set("ForeignWars", join(active(), n, true));
     final GamePiece card = Engine.findCard(n);
     if (card != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(card, new Point(s.x, s.y - 170)));
-    c = c.append(Diplo.units("Independent regular", Integer.parseInt(f[3]), s));
-    final GamePiece minus = Religion.clone("-1 Card");
-    if (minus != null) c = c.append(Engine.map("Power Cards").placeOrMerge(minus, minusPoint(f[1])));
-    c = c.append(Setup.say(f[0] + ": " + Data.the(f[1]) + " fights a foreign war against " + f[3] + " " + f[6] + " (21.7). It moves " + f[2]
-                           + " land units there (and may add one army leader), has a -1 Card marker until the war ends, and gains"
-                           + " 1 War Winner VP when it does."));
+    final boolean orig = Cards.originalEdition();
+    final int foes = foreign(n);
+    c = c.append(Diplo.units("Independent regular", foes, s));
+    if (orig) {   // the 2010 cards: one foreign unit fewer, no -1 Card marker and no War Winner VP (original 21.7)
+      c = c.append(Setup.say(f[0] + ": " + Data.the(f[1]) + " fights a foreign war against " + foes + " " + f[6] + " (original 21.7). It moves " + f[2]
+                             + " land units there (and may add one army leader)."));
+    }
+    else {
+      final GamePiece minus = Religion.clone("-1 Card");
+      if (minus != null) c = c.append(Engine.map("Power Cards").placeOrMerge(minus, minusPoint(f[1])));
+      c = c.append(Setup.say(f[0] + ": " + Data.the(f[1]) + " fights a foreign war against " + foes + " " + f[6] + " (21.7). It moves " + f[2]
+                             + " land units there (and may add one army leader), has a -1 Card marker until the war ends, and gains"
+                             + " 1 War Winner VP when it does."));
+    }
     if (n == 93 && ("France".equals(player) || "Hapsburg".equals(player)) && !irishGifts(player).isEmpty()) {
       return c.append(Events.set("irish", player, "1", String.valueOf(n)))
-              .append(Setup.say("Revolt in Ireland: " + player + " may remove 1 of its land units from the map to make the Irish 4 (card 93)."));
+              .append(Setup.say("Revolt in Ireland: " + player + " may remove 1 of its land units from the map to make the Irish " + (foes + 1) + " (card 93)."));
     }
     c = c.append(next(n));
     if (strength(n) < need(n) && !unitChoices(n).isEmpty()) {
@@ -116,6 +124,9 @@ final class ForeignWar {
     }
     return c;
   }
+
+  /** The foreign army at the start: the card's number; one fewer on the 2010 cards (Egypt 2, Ireland 2, Persia 3). */
+  static int foreign(int n) { return Integer.parseInt(CARDS.get(n)[3]) - (Cards.originalEdition() ? 1 : 0); }
 
   static Point minusPoint(String pw) {
     final int[] at = Setup.region("Power Cards", pw + " -1 Card");
@@ -346,12 +357,14 @@ final class ForeignWar {
     for (GamePiece g : Engine.pieces(Engine.map("Power Cards"))) {
       if ("-1 Card".equals(Engine.name(g)) && Engine.near(g, pw)) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); break; }
     }
-    final GamePiece ww = Religion.clone("War Winner 1 VP");
+    final boolean orig = Cards.originalEdition();   // no War Winner VP on the 2010 cards
+    final GamePiece ww = orig ? null : Religion.clone("War Winner 1 VP");
     final int[] at = Setup.region("Power Cards", Diplo.adj(pw) + " Bonus VP: " + pw);
     if (ww != null && at != null) c = c.append(Engine.map("Power Cards").placeOrMerge(ww, new Point(at[0], at[1])));
     final GamePiece card = Engine.findCard(n);
     final DrawPile d = DrawPile.findDrawPile("Discard Pile");
     if (card != null && d != null) c = c.append(Cards.toPile(card, d));
+    if (orig) return c.append(Setup.say(f[0] + " is over: " + Data.the(pw) + "'s units there go to " + (home == null ? "its home spaces" : home.name) + " (original 21.7)."));
     return c.append(Setup.say(f[0] + " is over: " + Data.the(pw) + " wins 1 War Winner VP; its -1 Card marker comes off and its units there go to "
                               + (home == null ? "its home spaces" : home.name) + " (21.7)."));
   }

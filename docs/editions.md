@@ -11,24 +11,24 @@ Status key: done = the original edition plays it; todo = still plays the 500th w
 | Card | Original (2010) | 500th | Status |
 |---|---|---|---|
 | 111-116 | not in the deck | Colonial Governor/Native Uprising, Thomas More, Imperial Coronation, La Forêt's Embassy, Thomas Cromwell, Rough Wooing | done (removed from the game at set-up) |
-| 40 Machiavelli: The Prince | 2 CP; a free declaration of war only | 3 CP; the war, then 2 CP of actions | CP done; event todo |
-| 47 Copernicus | enters Turn 4; 2 VP; may be played in Victory Determination to stop a Domination Victory | enters Turn 5; 2 VP or 1 VP and a card | entry done; event todo |
-| 97 Scots Raid | Event from Turn 1; a die roll builds Scottish units at 2 CP each | Mandatory, Turn 3 | type and entry done; event todo |
+| 40 Machiavelli: The Prince | 2 CP; a free declaration of war only | 3 CP; the war, then 2 CP of actions | done |
+| 47 Copernicus | enters Turn 4; 2 VP; may be played in Victory Determination to stop a Domination Victory | enters Turn 5; 2 VP or 1 VP and a card | done, except play in Victory Determination |
+| 97 Scots Raid | Event from Turn 1; a die + Scottish units - English units in the north, 4+: a random English card pays for Scottish regulars in Edinburgh, 2 CP each | Mandatory, Turn 3 | done (regulars only, no squadrons yet) |
 
 Card effects that differ (paraphrased from the two manifests; check the card before coding each):
 - 4 Patron of the Arts: a die, 3-6 = 1 VP, no roll if France controls Milan; no Chateau Table, no cards (21.4). done
-- 12 Master of Italy: no card for a power holding exactly 2 of the keys. todo
-- 30 Tercios: no defensive use against 3+ Hapsburg regulars. todo
-- 42 Roxelana: the free assault needs a besieged fortress. todo
+- 12 Master of Italy: no card for a power holding exactly 2 of the keys. done
+- 30 Tercios: no defensive use against 3+ Hapsburg regulars. done
+- 42 Roxelana: the same in both (checked against both manifests).
 - 51 Michael Servetus: the Protestant discards only in the Action Phase; may be played in Victory Determination. todo
-- 54 Potosi Silver Mines: removes no colony marker. todo
-- 71 City State Rebels: the home power also gets 1 regular. todo
-- 74 Diplomatic Overture: give the card first, then draw 2 (can be played with an empty hand). todo
-- 91 Ransom: the leader may go to a besieged home fortified space. todo
-- 92/93/110 Foreign wars: Egypt 2, Ireland 2 (France or the Hapsburgs may add 1), Persia 3; no War Winner VP or -1 card. todo
-- 95 Sack of Rome: the Papacy keeps one of the 2 cards drawn; the card is removed if the Papacy loses. todo
-- 101 Smallpox: no limit on two conquests a turn. todo
-- 104 Trace Italienne: may go where another power has units. todo
+- 54 Potosi Silver Mines: removes no colony marker. done
+- 71 City State Rebels: the same in both (1 home regular).
+- 74 Diplomatic Overture: give the card first (never a Mandatory Event), then draw 2. done
+- 91 Ransom: the leader may go to any home fortified space his power holds, a besieged one too. done
+- 92/93/110 Foreign wars: Egypt 2, Ireland 2 (France or the Hapsburgs may add 1), Persia 3; no War Winner VP or -1 card. done
+- 95 Sack of Rome: no leader dice (original 21.5 step 2). done. Both editions: St. Peter's loses 5 CP, not all of it (fixed for both).
+- 101 Smallpox: the one-conquest-a-turn limit is a rule in both (20.3); no change.
+- 104 Trace Italienne: may go where another power has units. done
 - 205 Diplomatic Pressure: no look at the opponent's Diplomatic cards. todo
 
 ## Scenario Book
@@ -42,17 +42,17 @@ Card effects that differ (paraphrased from the two manifests; check the card bef
 
 ## Rules (2010 rule book against the 2023 one)
 All todo unless marked:
-- No Phony War (9.6).
-- Piracy: no limit of 4 a turn; hits not divided among the awards.
-- New World: no Uncharted (-1) or Charts Available markers; no Colonial Governor.
+- No Phony War (9.6). done
+- Piracy: no limit of 4 a turn; each hit any award. done
+- New World: no Uncharted (-1) or Charts Available markers; no Colonial Governor. done
 - Displaced units go to the nearest fortified space or capital (9.3 step 3), not 12.5's procedure.
-- Leaders may intercept alone; excess attacking units still roll dice.
+- Excess attacking units still roll dice (14). done. Leaders intercepting alone: not modelled in either edition yet.
 - Foreign wars: no builds on the card's own terms, no -1 card, no War Winner VP.
-- Spaces granted in peace: only a capital and an allied minor's home key may not be granted.
-- No Home card at the Diet of Worms; Copernicus 2 VP only.
+- Spaces granted in deals: only the giver's capital and an allied minor's home key may not be granted (9.1). done
+- Diet of Worms: a Home card may be chosen in both. Copernicus 2 VP: done.
 - Debater bonuses are allocated by the Protestant or Papal player.
 - Sack of Rome: leaders do not add dice.
 - Mandatory/Home discard rules as 2010 6.1; electorates can be placed while under siege.
 - Minor powers are not activated by building a regular in them.
-- Scottish units winter in Edinburgh only.
+- Stirling is unfortified (no Upgrade Kit); Scottish units winter in Edinburgh. done
 - Mary I: Response and Combat cards only for CP in the Action Phase (21.3).

@@ -96,7 +96,8 @@ final class NewWorld {
 
   static List<String> underway() { return list("NWUnderway", ";"); }
 
-  static boolean charted(String pw) { return list("NWCharted", ",").contains(pw); }
+  /** Charts Available (20.2): no -1 Uncharted. The 2010 rules have no Uncharted penalty, so every power is charted there. */
+  static boolean charted(String pw) { return Cards.originalEdition() || list("NWCharted", ",").contains(pw); }
 
   static List<String> out() { return list("NWOut", ","); }
 

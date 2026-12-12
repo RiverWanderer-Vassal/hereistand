@@ -370,6 +370,7 @@ final class Events {
   /** Copernicus (47): 2 VP if half or more of the player's home spaces are Protestant (unrest counts, FAQ); else 1 VP and a choice. */
   static Command copernicus(String pw) {
     int home = 0, prot = 0;
+    if (Cards.originalEdition()) return vp(pw, 2, "Copernicus, card 47, original edition");   // 2010 card: 2 VP
     for (Data.Space s : Data.SPACES.values()) if (pw.equals(s.home)) { home++; if (Religion.protestant(s)) prot++; }
     if (home > 0 && 2 * prot >= home) return vp(pw, 2, "Copernicus: " + prot + " of " + home + " home spaces Protestant, card 47");
     return vp(pw, 1, "Copernicus, card 47").append(set("copernicus", pw, "1", ""))

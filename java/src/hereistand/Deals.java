@@ -101,6 +101,10 @@ final class Deals {
         if (Engine.samePlayer(giver, taker) && !taker.equals(s.home))
           return "One player holds both powers: only a home space may be returned between them (Scenario Book, Controlling 2 Powers).";
         if ("capital".equals(s.type) && giver.equals(s.home)) return "A power may never yield its own capital (9.1).";
+        if (Cards.originalEdition()) {   // 2010 9.1: any space but the giver's capital and an allied minor's home key
+          final boolean minorKey = s.key() && Minor.MINORS.contains(s.home) && !Minor.ally(s.home).isEmpty();
+          return minorKey ? s.name + " is the home key of an allied minor power and may not be granted (original 9.1)." : "";
+        }
         final boolean ok = giver.equals(s.home) || taker.equals(s.home) || "Independent".equals(s.home)
                            || (Minor.MINORS.contains(s.home) && taker.equals(Minor.ally(s.home)));
         return ok ? "" : s.name + " is neither a home space of either power, an independent space, nor a minor power's space allied to " + Data.the(taker) + " (9.1).";

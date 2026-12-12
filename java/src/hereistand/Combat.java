@@ -83,7 +83,8 @@ final class Combat {
       case 27: return "assault".equals(kind) && "D".equals(side) && mercs(Data.SPACES.get(place), enemy) > 0;   // Restless
       case 28: return "assault".equals(kind) && "A".equals(side);                                       // Siege Mining
       case 29: return "field".equals(kind);                                                             // Surprise Attack
-      case 30: return "field".equals(kind) && ("Hapsburg".equals(power) || hapsburgRegulars(Data.SPACES.get(place), enemy) >= 3);
+      // 2010 card: Hapsburgs only; the 500th adds its use against 3 or more Hapsburg regulars
+      case 30: return "field".equals(kind) && ("Hapsburg".equals(power) || !Cards.originalEdition() && hapsburgRegulars(Data.SPACES.get(place), enemy) >= 3);
       case 33: case 36:                                                                                 // Landsknechts, Swiss
         if ("naval".equals(kind)) return false;
         if (n == 33 && "Ottoman".equals(player)) return mercs(Data.SPACES.get(place), enemy) > 0;

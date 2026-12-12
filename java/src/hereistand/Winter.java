@@ -168,7 +168,8 @@ final class Winter {
     if ("Protestant".equals(printed)) return out;
     if (Land.ORDER.contains(printed)) return Spring.capitals(printed);
     for (Data.Space s : Data.SPACES.values()) if (printed.equals(s.home) && s.key()) out.add(s);
-    if ("Scotland".equals(printed)) { final Data.Space st = Data.SPACES.get("Stirling"); if (st != null && !out.contains(st)) out.add(st); }
+    // Stirling only in the 500th (a fortress with its Upgrade Kit); the 2010 Scots winter in Edinburgh
+    if ("Scotland".equals(printed) && !Cards.originalEdition()) { final Data.Space st = Data.SPACES.get("Stirling"); if (st != null && !out.contains(st)) out.add(st); }
     return out;
   }
 
