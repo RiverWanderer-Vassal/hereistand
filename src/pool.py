@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """The Force Pool: every land and naval counter not in play, one fanned row per power and counter kind.
 
 The counts are the counter mix (rule 5: "The pieces provided are an absolute limit"), from Mark's component

@@ -1,3 +1,9 @@
+v0.3.129
+- GMT notice, as GMT's Fan Creation Policy asks, in the About box, licence and README: "Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx)." "All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy." "An unofficial community project; not an official GMT Games release."
+- Licences: the game's own code (rules engine, bots, layout, help) is now under the Fan Module Source Licence 1.0:
+  play Here I Stand in Vassal or CyberBoard only, within GMT's policy; no ports to other platforms, no commercial
+  use. The shared Vassal code stays LGPL 2.1.
+
 v0.3.128
 - GMT Fan Creation Policy: the About box, licence and README say "Unofficial, fan-made Vassal module; not an
   official GMT Games release." and "All original game content for Here I Stand is copyright and TM GMT Games, LLC."

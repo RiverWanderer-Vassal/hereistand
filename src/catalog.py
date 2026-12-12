@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Every playing piece of Here I Stand: name, pictures, owner and where it lives in the palette (game file).
 
 Names follow the rule book and the counters (rule 5: leaders, land and naval units; 2.4 control markers;

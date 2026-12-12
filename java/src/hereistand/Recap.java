@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 /*
- * Here I Stand module. LGPL 2.1 code; see LICENSE.
+ * Here I Stand module. Game code under the Fan Module Source Licence 1.0; see LICENSE.
  */
 package hereistand;
 
