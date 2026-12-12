@@ -32,6 +32,7 @@ final class Guide {
     GameModule.getGameModule().getToolBar().add(undo);
     GameModule.getGameModule().getToolBar().add(button);
     GameModule.getGameModule().getToolBar().add(label);
+    HandBar.install();   // the hand buttons, with counts and the pass mark (Mark, 2026-12-12)
     timer = new Timer(500, e -> refresh());
     timer.start();
   }
@@ -44,6 +45,7 @@ final class Guide {
     Steps.uninstall();
     GameModule.getGameModule().getToolBar().remove(button);
     GameModule.getGameModule().getToolBar().remove(label);
+    HandBar.uninstall();
     label = null;
   }
 
@@ -60,8 +62,11 @@ final class Guide {
     final String bt = h ? "<html><b><font color='#0b7a0b'>Turn \u25BE \u25B6 finish the phase</font></b></html>" : "Turn \u25BE";
     if (!bt.equals(button.getText())) {
       button.setText(bt);
+      HandBar.standardise();   // its width follows the text, at the toolbar's one height
       button.setToolTipText(h ? "Nothing more to do in this phase: open the menu and finish it." : "The sequence of play: next phase, end the impulse, pass (PAC-2)");
     }
+    try { HandBar.refresh(); }
+    catch (RuntimeException e) { /* the hand buttons must never stop the turn guide */ }
     try { Prompt.refresh(); }
     catch (RuntimeException e) { /* the prompt must never stop the turn guide */ }
   }

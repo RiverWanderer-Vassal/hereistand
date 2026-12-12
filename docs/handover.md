@@ -554,6 +554,15 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Hand buttons, toolbar, palette (v0.3.121)
+- Mark, 2026-12-12: HandBar.java draws one button per power (faction colour, cards in hand, Home cards "H", pass mark:
+  green tick = may pass (11: Engine.passBlock for own powers; public facts only for others), ring = passed in this run
+  of passes). Vassal's PlayerHand launch buttons are hidden (they grey out for hands you can't open).
+  HandBar.standardise gives every toolbar button one height (HEIGHT) and FlowLayout gaps (GAP).
+- Palette (build.py): each tab a ListWidget of kinds (KIND_LABEL); minors and independents under "Minors".
+- His other module (~/Vassal Modules/Here_I_Stand_500th_1.1X on ShinyMac) shows hand counts in an Inventory
+  ("Cards in Hand": Event and Home counts per hand).
+
 ## Review of Mark's finished game, 2026-12-11 (v0.3.120)
 - Engine.flip turns the "Side" Embellishment directly (ChangeTracker): the Ctrl+F key fired the piece's report trait,
   which shows "Ottoman flips X" locally before quiet() can strip it.

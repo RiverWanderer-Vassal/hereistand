@@ -743,12 +743,44 @@ groups = []
 for name, (_, _, _, g) in PIECES.items():
     if g not in groups:
         groups.append(g)
-for g in groups:
-    x.open('VASSAL.build.widget.PanelWidget', entryName=g, fixed='false', nColumns=6, vert='false')
-    for name, (txt, w, h, gg) in PIECES.items():
-        if gg == g and name not in IN_POOL:
-            x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=0, height=h, width=w)
+# each tab a list of kinds of piece (Mark, 2026-12-12: a list format below the tabs for palettes with many pieces), and
+# the minor powers and independents together under one "Minors" tab, a list entry each
+KIND_LABEL = {'land': 'Land units', 'naval': 'Naval units', 'leader-army': 'Army leaders', 'leader-naval': 'Naval leaders',
+              'control': 'Control markers', 'marker': 'Markers', 'wife': "Henry's wives", 'debater': 'Debaters',
+              'reformer': 'Reformers', 'explorer': 'Explorers', 'conquistador': 'Conquistadors', 'colony': 'Colonies'}
+KIND_OF = {p['name']: p['kind'] for p in K.pieces()}
+MINOR_TAB = K.MINORS + ['Independent']
+
+
+def palette_panel(entry, names):
+    x.open('VASSAL.build.widget.PanelWidget', entryName=entry, fixed='false', nColumns=6, vert='false')
+    for name in names:
+        txt, w, h, _ = PIECES[name]
+        x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=0, height=h, width=w)
     x.close()
+
+
+def palette_list(tab, parts):
+    """A tab holding a list: each (entry, piece names) part one entry; empty parts left out."""
+    parts = [(e, n) for e, n in parts if n]
+    if not parts:
+        return
+    x.open('VASSAL.build.widget.ListWidget', entryName=tab, divider=160, height=0, scale=1.0, width=0)
+    for e, n in parts:
+        palette_panel(e, n)
+    x.close()
+
+
+for g in groups:
+    if g in MINOR_TAB:
+        continue
+    names = [n for n, (_, _, _, gg) in PIECES.items() if gg == g and n not in IN_POOL]
+    kinds = []
+    for n in names:
+        if KIND_OF.get(n) not in kinds:
+            kinds.append(KIND_OF.get(n))
+    palette_list(g, [(KIND_LABEL.get(k, str(k).title()), [n for n in names if KIND_OF.get(n) == k]) for k in kinds])
+palette_list('Minors', [(m, [n for n, (_, _, _, gg) in PIECES.items() if gg == m and n not in IN_POOL]) for m in MINOR_TAB])
 x.close()
 x.close()
 
