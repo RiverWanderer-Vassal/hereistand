@@ -1,3 +1,7 @@
+v0.3.131
+- Hand buttons: each power's picture is as large as the button allows (its hand-marker motif, as the Protestant's
+  already was), with the power's colour still round it.
+
 v0.3.130
 - "Reusing this module" in the module's LICENSE.txt (and the source's LICENSE and README): GMT's content in the
   module may be reused only under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx); the code is under
