@@ -1,3 +1,7 @@
+v0.3.139
+- Dice in the log: the numbers follow the die faces, small and grey, so the saved text copy of the log (where a picture
+  is only a blank) keeps every roll. The text copy never holds the HTML itself: it is the window's text.
+
 v0.3.138
 - Dice in the log: each roll shows die faces, and what it decided (hits, who wins, fails or succeeds, a space becoming
   Protestant or Catholic) is in bold red. The module now lets the chat log show HTML.
