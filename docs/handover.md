@@ -554,6 +554,17 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Status row, More menu, New game window (v0.3.123)
+- Guide.row(): undo/redo, Turn and the status label in a JPanel at the NORTH of the player window's control panel
+  (toolbar if none). Turn button has a fixed width (client property his.fixedWidth, read by HandBar.size).
+- HandBar: key pictures (HandBar.key: <power>_key.svg, Protestant_hand.svg) via Op.load/Op.scale; "More" button
+  gathers ChartWindow, the palette PieceWindow, Notes, Dice, Victory record, the vbase.room button and the roster's
+  Retire, keeps them hidden (hideMore each refresh) and clicks them from a popup. The ChartWindow ("Reference Card")
+  frame packs to the card's width when shown (fit).
+- Setup.offer: one New game window (scenario, edition, Me/Bot/Another player per power). sideFor maps your powers to a
+  side (one, combined pair, Solitaire, or observer). HisRoster.isFinished skips Vassal's side step on an empty table;
+  HisRoster.claim takes the side through Vassal's own launch() (promptForSide returns the preset). Cancel = Vassal's prompt.
+
 ## Icons, reference card, Victory record, luck (v0.3.122)
 - Toolbar icons drawn by src/art.py (glyphs in layout.ICONS); windows with an icon have no text; HandBar.TIPS sets the
   map buttons' tooltips. HEIGHT 36 so two lines of text fit (the Turn button's "finish the phase" is two lines).

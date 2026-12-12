@@ -256,6 +256,8 @@ final class HandBar {
     if (bar.getLayout() instanceof java.awt.FlowLayout) ((java.awt.FlowLayout) bar.getLayout()).setHgap(GAP);
     for (Component c : bar.getComponents()) size(c);
     bar.revalidate();
+    final javax.swing.JPanel row = Guide.statusRow();
+    if (row != null) { for (Component c : row.getComponents()) size(c); row.revalidate(); }
   }
 
   private static void size(Component c) {
@@ -264,7 +266,9 @@ final class HandBar {
       b.setMargin(new java.awt.Insets(2, 6, 2, 6));
       b.setPreferredSize(null);
       final Dimension d = b.getPreferredSize();
-      final Dimension want = new Dimension(Math.max(d.width, HEIGHT), HEIGHT);
+      // a button whose text changes keeps one width (Mark, 2026-12-12: no buttons jumping about)
+      final Object fixed = b.getClientProperty("his.fixedWidth");
+      final Dimension want = new Dimension(fixed instanceof Integer ? (Integer) fixed : Math.max(d.width, HEIGHT), HEIGHT);
       b.setPreferredSize(want);
       b.setMinimumSize(want);
       b.setMaximumSize(want);

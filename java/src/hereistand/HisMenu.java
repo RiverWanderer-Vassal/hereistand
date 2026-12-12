@@ -63,21 +63,49 @@ public class HisMenu extends MenuDisplayer {
 
   /** "Hapsburg key control marker (Catholic side). Belgrade: an Ottoman home key, now Hapsburg-controlled." */
   static String controlNote(GamePiece p) {
+    // the marker's own picture and the facts, no filler (Mark, 2026-12-12)
     final String n = Engine.name(p);
     final boolean prot = n.endsWith("(Protestant)");
-    final String base = n.replace(" (Protestant)", "");
     final Data.Space s = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
-    final StringBuilder b = new StringBuilder("<html>").append(base).append(" marker (").append(prot ? "Protestant" : "Catholic").append(" side)");
+    final StringBuilder b = new StringBuilder("<html><table cellpadding=0 cellspacing=4><tr>");
+    final String img = picture(p);
+    if (img != null) b.append("<td valign=middle><img src='").append(img).append("'></td>");
+    b.append("<td valign=middle>");
     if (s != null) {
       final String kind = "key".equals(s.type) ? "key" : "capital".equals(s.type) ? "capital" : "electorate".equals(s.type) ? "electorate"
-                        : "fortress".equals(s.type) ? "fortress" : "unfortified space";
-      final String home = "Independent".equals(s.home) ? "an independent " + kind
-                        : ("Ottoman".equals(s.home) || "England".equals(s.home) ? "an " : "a ") + Diplo.adj(s.home) + " home " + kind;
-      b.append("<br>").append(s.name).append(": ").append(home).append(", now ").append(Engine.control(s)).append("-controlled.");
+                        : "fortress".equals(s.type) ? "fortress" : "space";
+      final String home = "Independent".equals(s.home) ? "Independent " + kind : Diplo.adj(s.home) + " home " + kind;
+      b.append("<b>").append(s.name).append("</b><br>").append(home).append("<br>").append(Engine.control(s)).append("-controlled")
+       .append(prot ? ", Protestant" : "");
     }
-    else b.append("<br>On the power card: placed on the map when this power takes control of a key (12.2).");
-    b.append("<br>Control changes only by the rules (12.2).</html>");
-    return b.toString();
+    else b.append(n.replace(" (Protestant)", "")).append(" marker, placed when this power takes a key");
+    return b.append("</td></tr></table></html>").toString();
+  }
+
+  /** A file URL for a piece's picture as drawn on the map (cached per marker face). */
+  private static final java.util.Map<String, String> PICS = new java.util.HashMap<>();
+
+  private static String picture(GamePiece p) {
+    final String key = Engine.name(p);
+    return PICS.computeIfAbsent(key, k -> {
+      try {
+        final java.awt.Rectangle r = p.boundingBox();
+        if (r.width <= 0 || r.height <= 0) return null;
+        final double sc = Math.min(1.0, 44.0 / Math.max(r.width, r.height));
+        final java.awt.image.BufferedImage im = new java.awt.image.BufferedImage((int) Math.ceil(r.width * sc), (int) Math.ceil(r.height * sc),
+                                                                                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        final java.awt.Graphics2D g = im.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        p.draw(g, (int) Math.round(-r.x * sc), (int) Math.round(-r.y * sc), null, sc);
+        g.dispose();
+        final java.io.File f = java.io.File.createTempFile("his-marker-", ".png");
+        f.deleteOnExit();
+        javax.imageio.ImageIO.write(im, "png", f);
+        return f.toURI().toURL().toString();
+      }
+      catch (Exception e) { return null; }
+    });
   }
 
 

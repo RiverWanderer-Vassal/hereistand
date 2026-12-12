@@ -1549,7 +1549,8 @@ public class Check extends VassalTest {
       });
       System.out.println("  control note: " + note[0] + " / " + note[1]);
       expect("hovering over a control marker shows its note (Mark)", String.valueOf(hoverNote[0]), String.valueOf(note[0]));
-      expect("a control marker's hover note names the space's original kind (Mark)", String.valueOf(note[0]).contains(" home ") || String.valueOf(note[0]).contains("independent"), true);
+      expect("a control marker's hover note names the space's original kind (Mark)", String.valueOf(note[0]).contains(" home ") || String.valueOf(note[0]).contains("Independent"), true);
+      expect("a control marker's hover note shows the marker's picture (Mark, 2026-12-12)", String.valueOf(note[0]).contains("<img src='file:"), true);
       expect("control markers sit in the Control layer and are fixed in place (Mark)", String.valueOf(note[1]).startsWith("Control|") && !String.valueOf(note[1]).endsWith("|null"), true);
     }
     logged("an immediate naval battle in the English Channel (9.6)", iv6, "an immediate naval battle (9.6)");

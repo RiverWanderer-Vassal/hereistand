@@ -61,4 +61,42 @@ public class HisRoster extends PlayerRoster {
       newSide = null;
     }
   }
+
+  /** The side the New game window gave this player, taken by Vassal's own side change (launch). */
+  private static String preset;
+
+  /** A new game is set up from the New game window, which asks for the side too: Vassal's own side step is skipped.
+   *  A loaded or joined game (pieces on the table) asks as before. */
+  @Override
+  public boolean isFinished() {
+    try { if (getMySide() == null && Setup.tableEmpty() && !java.awt.GraphicsEnvironment.isHeadless()) return true; }
+    catch (RuntimeException e) { /* no map yet: Vassal decides */ }
+    return super.isFinished();
+  }
+
+  @Override
+  protected String promptForSide() {
+    if (preset != null) { final String s = preset; preset = null; return s; }
+    return super.promptForSide();
+  }
+
+  private static HisRoster instance() {
+    for (HisRoster r : VASSAL.build.GameModule.getGameModule().getAllDescendantComponentsOf(HisRoster.class)) return r;
+    return null;
+  }
+
+  /** Takes a side for this player, logged as Vassal logs a change of side. */
+  static void claim(String side) {
+    final HisRoster r = instance();
+    if (r == null || side.equals(getMySide())) return;
+    preset = side;
+    r.launch();
+    preset = null;
+  }
+
+  /** Vassal's own side prompt (when the New game window is cancelled). */
+  static void prompt() {
+    final HisRoster r = instance();
+    if (r != null && getMySide() == null) r.launch();
+  }
 }

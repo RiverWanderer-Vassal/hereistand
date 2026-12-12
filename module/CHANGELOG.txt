@@ -3,6 +3,14 @@ v0.3.123
   hand, the Home cards and the pass mark.
 - The toolbar fits one row on a 13-inch laptop: the less used buttons (Reference Card, pieces, Victory record, notes,
   dice, turn-based play, retire) are in a "More" menu, and the status text wraps onto two lines.
+- Undo, redo, the Turn menu and the status are on a row of their own under the toolbar (as in the C&C UE modules).
+  Buttons keep their places: the Turn button has one width whether or not it shows "finish the phase", and the
+  status comes last on its row.
+- New game: one window for the scenario, the edition and who plays each power (Me, Bot or Another player); OK sets
+  up the board, gives you your side and starts the bots. Vassal's own side prompt comes only for loaded or joined
+  games, or if the window is cancelled.
+- The hover note on a control marker shows the marker itself beside the space, its home and who controls it (no
+  filler line).
 - The Charts window is now "Reference Card", with tabs "Page 1" and "Page 2", and opens as wide as the card.
 
 v0.3.122

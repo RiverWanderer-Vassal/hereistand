@@ -21,6 +21,22 @@ final class Guide {
   private static JButton button;
   private static javax.swing.JComponent undo;
   private static Timer timer;
+  private static javax.swing.JPanel row;
+  private static final String HOT = "<html><center><b><font color='#0b7a0b'>Turn \u25BE<br>\u25B6 finish the phase</font></b></center></html>";
+
+  /** The status and action row under the toolbar (in the player window's control panel, at its top). */
+  static javax.swing.JPanel statusRow() { return row; }
+
+  private static java.awt.Container row() {
+    final GameModule gm = GameModule.getGameModule();
+    final VASSAL.launch.PlayerWindow w = gm.getPlayerWindow();
+    if (w == null || w.getControlPanel() == null) return gm.getToolBar();
+    row = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, HandBar.GAP, 3));
+    row.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, java.awt.Color.LIGHT_GRAY));
+    w.getControlPanel().add(row, java.awt.BorderLayout.NORTH);
+    w.getControlPanel().revalidate();
+    return row;
+  }
 
   static void install() {
     if (label != null) return;
@@ -28,10 +44,20 @@ final class Guide {
     button = new JButton("Turn ▾");
     button.setToolTipText("The sequence of play: next phase, end the impulse, pass (PAC-2)");
     button.addActionListener(e -> menu().show(button, 0, button.getHeight()));
+    // one width for both faces of the button, so nothing after it moves when it turns hot (Mark, 2026-12-12)
+    button.setText(HOT);
+    button.setMargin(new java.awt.Insets(2, 6, 2, 6));
+    final int w = button.getPreferredSize().width;
+    button.setText("Turn \u25BE");
+    button.putClientProperty("his.fixedWidth", Math.max(w, button.getPreferredSize().width));
     undo = Steps.install();   // Undo and Redo (core-rules "Undo and Redo")
-    GameModule.getGameModule().getToolBar().add(undo);
-    GameModule.getGameModule().getToolBar().add(button);
-    GameModule.getGameModule().getToolBar().add(label);
+    // undo, redo, the Turn menu and the status on a row of their own under the toolbar, as in the C&C UE modules
+    // (Mark, 2026-12-12: the toolbar must fit one row on a 13" laptop); the toolbar itself if there is no player window
+    final java.awt.Container host = row();
+    host.add(undo);
+    host.add(button);
+    host.add(label);
+    label.setFont(label.getFont().deriveFont(java.awt.Font.BOLD, label.getFont().getSize2D() + 2f));
     VictoryRecord.install();   // the Victory Record Sheet, filled in by the rules (Mark, 2026-12-12)
     HandBar.install();   // the hand buttons, with counts and the pass mark (Mark, 2026-12-12)
     timer = new Timer(500, e -> refresh());
@@ -42,10 +68,11 @@ final class Guide {
     if (label == null) return;
     timer.stop();
     Prompt.dispose();
-    GameModule.getGameModule().getToolBar().remove(undo);
+    final java.awt.Container host = undo.getParent();
+    if (host != null) { host.remove(undo); host.remove(button); host.remove(label); }
     Steps.uninstall();
-    GameModule.getGameModule().getToolBar().remove(button);
-    GameModule.getGameModule().getToolBar().remove(label);
+    if (row != null && row.getParent() != null) { final java.awt.Container p = row.getParent(); p.remove(row); p.revalidate(); }
+    row = null;
     HandBar.uninstall();
     VictoryRecord.uninstall();
     label = null;
@@ -59,11 +86,10 @@ final class Guide {
       try { final String w = waitingOn(); if (!w.isEmpty()) s += " · " + w; }
       catch (RuntimeException e) { /* the label must never stop the turn guide */ }
     }
-    // at most about 280 pixels wide, wrapped onto a second line, so the toolbar fits one row of a 13" laptop (Mark, 2026-12-12)
-    final String ls = "<html><div style='width:280px'>" + esc(s) + "</div></html>";
+    final String ls = "<html>" + esc(s) + "</html>";
     if (!ls.equals(label.getText())) { label.setText(ls); label.setToolTipText(s.trim().isEmpty() ? null : s); }
     final boolean h = on && hot && !"Over".equals(Engine.phase());
-    final String bt = h ? "<html><center><b><font color='#0b7a0b'>Turn \u25BE<br>\u25B6 finish the phase</font></b></center></html>" : "Turn \u25BE";
+    final String bt = h ? HOT : "Turn \u25BE";
     if (!bt.equals(button.getText())) {
       button.setText(bt);
       HandBar.standardise();   // its width follows the text, at the toolbar's one height
