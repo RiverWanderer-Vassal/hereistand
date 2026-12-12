@@ -25,6 +25,13 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Place all here (v0.3.132)
+Mark, 2026-12-12: an event placing several units offers "All N ... in X" first. Events.allHere builds it from each
+"1 ... in X" choice of the steps in Events.PLACE_STEPS (janissaries, mercs, auld, ships); Events.placeAll repeats the
+one-unit act in that space until none are left, the step ends or one is refused. Bots score it under the single
+choices (Bot.score "estep"), so their placements spread as before. Shipbuilding for the Papacy/Protestant (card 210,
+DiploEvents "ships", a dstep) is not covered yet.
+
 ## Decisions and rulings
 - Combat cards (Combat.java): a window opens only when the side's player holds a card that fits, so a pause tells the
   other player such a card is held. This trades a little hidden information for fewer prompts.
