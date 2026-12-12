@@ -2180,6 +2180,35 @@ public class Check extends VassalTest {
         }
         catch (Exception e) { throw new RuntimeException(e); }
       });
+    { // the About in the C&C UE format, with How to get the game (Mark, 2026-12-12); pictures in out/ for a look
+      final Class<?> abC = Class.forName("hereistand.HisAbout", true, cl);
+      final java.lang.reflect.Method abShow = abC.getDeclaredMethod("show"), abGet = abC.getDeclaredMethod("getTheGame", java.awt.Window.class);
+      abShow.setAccessible(true); abGet.setAccessible(true);
+      final String[] seen = new String[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          abShow.invoke(null);
+          abGet.invoke(null, (java.awt.Window) null);
+          int k = 0;
+          for (java.awt.Window w : java.awt.Window.getWindows()) {
+            if (!(w instanceof javax.swing.JDialog) || !w.isVisible()) continue;
+            final String t = ((javax.swing.JDialog) w).getTitle();
+            if (!"About Here I Stand".equals(t) && !"How to get the game".equals(t)) continue;
+            final java.awt.Container cp = ((javax.swing.JDialog) w).getContentPane();
+            final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(Math.max(1, cp.getWidth()), Math.max(1, cp.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
+            final java.awt.Graphics2D g2 = img.createGraphics();
+            cp.paint(g2);
+            g2.dispose();
+            javax.imageio.ImageIO.write(img, "png", new java.io.File(t.startsWith("About") ? "out/about.png" : "out/get-the-game.png"));
+            seen[t.startsWith("About") ? 0 : 1] = t;
+            w.dispose();
+          }
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the About opens (C&C UE format)", seen[0], "About Here I Stand");
+      expect("How to get the game opens", seen[1], "How to get the game");
+    }
       expect("the Your choice window opens for England's foreign war step", shown[0], true);
       promptShot = () -> {
         try {

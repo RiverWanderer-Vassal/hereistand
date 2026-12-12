@@ -25,6 +25,14 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## About (v0.3.140)
+Mark, 2026-12-12: an About like CCN UE's, with "how to get the game". HisAbout.java (passed to VassalFix.install in
+Welcome): CCN UE's slim About layout (navy/gold, cover linking to GMT p-1214, version line, GMT notice, Credits /
+How to get the game / Licence, Close, VassalFix.vassalBadge). How to get the game: 500th (GMT p-1214, BGG 242722) and
+the original (out of print: GMT's Here I Stand series page c-131, BGG 17392; no cover in the art, an empty frame),
+shops as CCN UE's Boxes (BoardGamePrices/eBay by country, GeekMarket by BGG id). Test pictures: out/about.png,
+out/get-the-game.png.
+
 ## Dice in the log (v0.3.138)
 Mark, 2026-12-12: "Dice rolls need showing with icons in the log. Results: highlight the outcome in bold red".
 Setup.say -> Setup.dice: on a line with "[a, b, ...]" or "rolls a+b", the dice become <img src='dieN.png'> (drawn by

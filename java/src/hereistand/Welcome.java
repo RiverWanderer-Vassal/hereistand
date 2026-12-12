@@ -30,7 +30,7 @@ public class Welcome extends AbstractConfigurable implements GameComponent {
     GameModule.getGameModule().getGameState().addGameComponent(this);
     // VASSAL FIX, to be removed (core-rules, "Vassal fixes"): About, Mac Dock icon and name. First: on a Mac the
     // Player may restart itself under the module's name, and then nothing else is set up here.
-    if (vbase.vassalfix.VassalFix.install(null)) return;
+    if (vbase.vassalfix.VassalFix.install(HisAbout::show)) return;   // the About in the C&C UE format (HisAbout)
     vbase.badge.PendingBadge.start(() -> "hereistand");   // the pending-moves badge (core-rules, "Pending-moves badge")
     GameReports.install();   // every game logged; Help > Report and the test report (core-rules, "Reporting")
     Guide.install();         // the turn guide in the toolbar (Engine)
