@@ -1,3 +1,9 @@
+v0.3.140
+- About Here I Stand, in the format of the C&C UE modules: the box cover (a click opens GMT's page), the name and
+  version, a line on the module and GMT's notice, then Credits, How to get the game and Licence, and Vassal's version at
+  the bottom right. How to get the game shows both editions, each opening its page at GMT, with BoardGamePrices,
+  GeekMarket and eBay links for finding a copy.
+
 v0.3.139
 - Dice in the log: the numbers follow the die faces, small and grey, so the saved text copy of the log (where a picture
   is only a blank) keeps every roll. The text copy never holds the HTML itself: it is the window's text.
