@@ -1,3 +1,12 @@
+v0.3.121
+- Hand buttons: one per power on the toolbar, always in full faction colour, showing the cards in hand (big number) and
+  the Home cards still in it (H). A green tick means the power may pass now (11: no Home card, no Mandatory Event, no
+  more cards than its ruler's admin rating); a ring means it has passed. Other powers' ticks use public facts only.
+  A hand you can't open says so, with its count.
+- Every toolbar button has the same height, with even gaps between them.
+- Piece palette: each tab is now a list of kinds of piece (leaders, markers, debaters...), and the minor powers and
+  independents are together under a "Minors" tab.
+
 v0.3.120
 - Flips made by the rules (control markers turning Protestant or back, debaters committed or uncommitted) no longer
   log a stray "Ottoman flips X to X" line: the rules' own line says what happened.
