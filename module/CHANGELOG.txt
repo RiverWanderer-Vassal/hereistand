@@ -1,3 +1,7 @@
+v0.3.132
+- Events that place several units (Janissaries, Landsknechts, Swiss Mercenaries, Auld Alliance, Shipbuilding) offer
+  "All N ... in <space>" first, beside the one-at-a-time choices: one click places them all in that space.
+
 v0.3.131
 - Hand buttons: each power's picture is as large as the button allows (its hand-marker motif, as the Protestant's
   already was), with the power's colour still round it.

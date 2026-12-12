@@ -1671,9 +1671,17 @@ public class Check extends VassalTest {
       setP.accept("Played", "");
       setP.accept("CP", "0");
       String ml = run.apply("event", new String[] {mc[1]});
+      String firstOffer = "";
       for (int i = 0; i < 6 && evStep.invoke(null) != null; i++) {
         final String[] ch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
+        if (i == 0) firstOffer = ch[0];
         ml += run.apply("estep", java.util.Arrays.copyOfRange(ch, 2, ch.length));
+      }
+      // the first offer places them all in one space (Mark, 2026-12-12), in one choice
+      if (mc[0].equals("Hapsburg")) {
+        expect("all in one space offered first (card 33)", firstOffer.replaceAll(" in .*", ""), "All 4 Hapsburg mercenaries");
+        final String sp = firstOffer.substring(firstOffer.indexOf(" in ") + 4);
+        expect("all 4 in " + sp + " (card 33)", String.valueOf(ml.split(java.util.regex.Pattern.quote("1 Hapsburg mercenary in " + sp + " "), -1).length - 1), "4");
       }
       expect(mc[0] + " plays " + mc[1] + " as an event (" + mc[1] + ")", String.valueOf(ml.split(java.util.regex.Pattern.quote(mc[2]), -1).length - 1), mc[3]);
       expect("then the step ends (" + mc[1] + ")", String.valueOf(evStep.invoke(null)), "null");

@@ -385,6 +385,7 @@ final class Bot {
       case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
       case "done": return 1;
       case "pass": return keepBack(side) ? 30 : 0.5;
+      case "estep": return "all".equals(a1) ? 4.5 : 5;                         // the bots spread their placements as before
       default: return 5;                                                         // event steps, Diplomatic cards, peace, invasions
     }
   }

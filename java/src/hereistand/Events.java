@@ -556,6 +556,54 @@ final class Events {
     }
   }
 
+  /** Event steps that place one unit per choice, several in all: a first choice may place them all in one space (Mark, 2026-12-12). */
+  static final List<String> PLACE_STEPS = List.of("janissaries", "mercs", "auld", "ships");
+
+  /**
+   * "All N units in X" for each one-unit placement offered, when more than one unit is still to place (Mark, 2026-12-12:
+   * "if there is a choice to place in 1 location or multiple, on the first offer the option to place all at one").
+   * The cards let the units go to any of the spaces offered, so all in one is one of the legal choices.
+   */
+  static List<String[]> allHere(String[] st, List<String[]> single) {
+    final List<String[]> out = new ArrayList<>();
+    if (!PLACE_STEPS.contains(st[0]) || Integer.parseInt(st[2]) < 2) return out;
+    final int n = Integer.parseInt(st[2]);
+    for (String[] o : single) {
+      final int in = o[0].indexOf(" in ");
+      if (!o[0].startsWith("1 ") || in < 0 || o.length < 4) continue;
+      final String unit = o[0].substring(2, in);
+      final String units = unit.endsWith("y") ? unit.substring(0, unit.length() - 1) + "ies" : unit + "s";
+      final String[] all = new String[o.length + 1];
+      all[0] = "All " + n + " " + units + o[0].substring(in);
+      all[1] = o[1];
+      all[2] = "all";
+      System.arraycopy(o, 2, all, 3, o.length - 2);
+      out.add(all);
+    }
+    return out;
+  }
+
+  /** Places the step's units one by one in the same space until none are left, the step ends, or one is refused. */
+  static Command placeAll(String[] st, String[] a, Random rng) {
+    if (!PLACE_STEPS.contains(st[0]) || a.length < 3) return Engine.refuse("Choose one of the places offered.");
+    final String[] one = Arrays.copyOfRange(a, 1, a.length);
+    Command c = new NullCommand();
+    int placed = 0;
+    for (int i = Integer.parseInt(st[2]); i > 0; i--) {
+      final String[] now = step();
+      if (now == null || !now[0].equals(st[0]) || !now[1].equals(st[1])) break;   // the step ended (the counter mix ran out)
+      final Command d = act(one, rng);
+      if (!Engine.refused.isEmpty()) {
+        if (placed == 0) return d;
+        Engine.refused = "";   // the space can take no more: the rest stay to be placed elsewhere
+        break;
+      }
+      c = c.append(d);
+      placed++;
+    }
+    return c;
+  }
+
   /** The Turn menu's entries: {label, "estep", args...}. */
   static List<String[]> choices() {
     final List<String[]> out = new ArrayList<>();
@@ -593,6 +641,7 @@ final class Events {
         break;
       default: Military.choices(st, out); break;
     }
+    out.addAll(0, allHere(st, out));
     // a step whose choices have all gone (the hand emptied meanwhile, say by a Response card) ends, never a dead end
     if (out.isEmpty()) out.add(new String[] {"Nothing can be done now: go on", "estep", "nothing"});
     return out;
@@ -610,6 +659,7 @@ final class Events {
       return done().append(Setup.say(title() + ": nothing can be done now; the event ends."));
     }
     final int n = Integer.parseInt(st[2]);
+    if ("all".equals(what)) return placeAll(st, a, rng);
     switch (st[0]) {
       case "jesuit": {
         final Data.Space s = a.length > 1 ? Data.SPACES.get(a[1]) : null;
