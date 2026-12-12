@@ -694,17 +694,17 @@ final class Engine {
       for (GamePiece p : Cards.pile("Cards Not Yet In Play")) {
         final Data.Card d = Data.CARDS.get(name(p));
         if (d == null) continue;
-        if (d.number == 63 && "Tournament".equals(prop("ScenarioKey")) && Henry.reformationCard(63, t)) {
+        if (d.number == 63 && "Tournament".equals(prop("ScenarioKey")) && !Cards.originalEdition() && Henry.reformationCard(63, t)) {
           tournament63 = p;   // Tournament special rule 4: dealt straight to England as its first card (below)
           continue;
         }
-        if (d.entry.equals(String.valueOf(t)) || Rulers.succession(t).contains(d.number) || Henry.reformationCard(d.number, t)) {
+        if (d.entry().equals(String.valueOf(t)) || Rulers.succession(t).contains(d.number) || Henry.reformationCard(d.number, t)) {
           c = c.append(Cards.toPile(p, "Main Deck"));
           added.add(d.title);
         }
-        else if (!d.entry.matches("\\d+") && !d.entry.isEmpty() && (!d.entry.endsWith("*") || entryTurn(d.entry) <= t)
+        else if (!d.entry().matches("\\d+") && !d.entry().isEmpty() && (!d.entry().endsWith("*") || entryTurn(d.entry()) <= t)
                  && !List.of(19, 21, 23, 62, 63, 64).contains(d.number)) {
-          conditional.add(d.title + " (" + d.entry + ")");
+          conditional.add(d.title + " (" + d.entry() + ")");
         }
       }
     }
@@ -787,11 +787,11 @@ final class Engine {
   /** Why this power may not pass now (11), or "" if it may. */
   static String passBlock(String power) {
     final List<GamePiece> h = new ArrayList<>(hand(power));
-    h.removeIf(p -> "Diplomacy".equals(String.valueOf(p.getProperty("CardType"))));   // a separate hand (Two-Player 6.2)
+    h.removeIf(p -> "Diplomacy".equals(Cards.type(p)));   // a separate hand (Two-Player 6.2)
     for (GamePiece p : h) {
       final int n = cardNumber(p);
       if (Data.HOME.containsKey(n)) return power + " may not pass with a Home card in hand (" + name(p) + ") (11)";
-      if ("Mandatory".equals(String.valueOf(p.getProperty("CardType")))) {
+      if ("Mandatory".equals(Cards.type(p))) {
         return power + " may not pass with a Mandatory Event in hand (" + name(p) + ") (11)";
       }
     }

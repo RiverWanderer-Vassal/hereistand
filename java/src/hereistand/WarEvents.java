@@ -340,7 +340,7 @@ final class WarEvents {
       case "mercpay": for (String p : mercPowers()) out.add(new String[] {"The " + p, "estep", "power", p}); break;
       case "mercdemand":
         for (GamePiece p : DiploEvents.mainHand(st[1])) {
-          if ("Mandatory".equals(String.valueOf(p.getProperty("CardType")))) continue;   // card 87; FAQ: Home cards may be used
+          if ("Mandatory".equals(Cards.type(p))) continue;   // card 87; FAQ: Home cards may be used
           final int k = kept(Worms.cp(p));
           out.add(new String[] {"Discard " + Engine.name(p) + " (keep " + (k == Integer.MAX_VALUE ? "all" : String.valueOf(k)) + ")", "estep", "card", Engine.name(p)});
         }
@@ -384,7 +384,7 @@ final class WarEvents {
         final int have = mercs(st[1]);
         if ("none".equals(what)) return loseMercs(st[1], have).append(Events.done());
         GamePiece card = null;
-        for (GamePiece p : DiploEvents.mainHand(st[1])) if (arg.equals(Engine.name(p)) && !"Mandatory".equals(String.valueOf(p.getProperty("CardType")))) card = p;
+        for (GamePiece p : DiploEvents.mainHand(st[1])) if (arg.equals(Engine.name(p)) && !"Mandatory".equals(Cards.type(p))) card = p;
         if (!"card".equals(what) || card == null) return Engine.refuse("Discard a card from your hand (not a Mandatory Event), or none (card 87; FAQ).");
         final int keep = kept(Worms.cp(card)), lose = Math.max(0, have - keep);
         Command c = Response.discard(card).append(Setup.say("Mercenaries Demand Pay: " + Data.the(st[1]) + " discards " + Engine.name(card) + " (" + Worms.cp(card) + " CP) and keeps "

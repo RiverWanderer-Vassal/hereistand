@@ -78,7 +78,7 @@ final class Actions {
   static List<GamePiece> cpCards(String power) {
     final List<GamePiece> out = new java.util.ArrayList<>();
     for (GamePiece p : Engine.hand(power)) {
-      final String t = String.valueOf(p.getProperty("CardType"));
+      final String t = Cards.type(p);
       if (!"Mandatory".equals(t) && !"Diplomacy".equals(t)) out.add(p);
     }
     return out;
@@ -88,7 +88,7 @@ final class Actions {
   static List<GamePiece> eventCards(String power) {
     final List<GamePiece> out = new java.util.ArrayList<>();
     for (GamePiece p : Engine.hand(power)) {
-      final String t = String.valueOf(p.getProperty("CardType"));
+      final String t = Cards.type(p);
       if (!"Combat".equals(t) && !"Diplomacy".equals(t)) out.add(p);
     }
     return out;
@@ -121,7 +121,7 @@ final class Actions {
     final GamePiece p = inHand(pw, card);
     if (p == null) return Engine.refuse(card + " is not in " + Data.the(pw) + "'s hand.");
     if (!Engine.prop("OnlyCard").isEmpty() && !card.equals(Engine.prop("OnlyCard"))) return Engine.refuse("This impulse " + pw + " plays " + Engine.prop("OnlyCard") + " (card 7).");
-    if ("Mandatory".equals(String.valueOf(p.getProperty("CardType")))) {
+    if ("Mandatory".equals(Cards.type(p))) {
       return Engine.refuse(card + " is a Mandatory Event: it is played as an event, never for CP (11).");
     }
     final int n = Worms.cp(p);
@@ -141,12 +141,12 @@ final class Actions {
     if (!played().isEmpty()) return Engine.refuse(pw + " has already played " + played() + " this impulse (11).");
     final GamePiece p = inHand(pw, card);
     if (p == null) return Engine.refuse(card + " is not in " + Data.the(pw) + "'s hand.");
-    if ("Combat".equals(String.valueOf(p.getProperty("CardType")))) {
+    if ("Combat".equals(Cards.type(p))) {
       return Engine.refuse(card + " is a Combat card: it is never played as an event in an impulse (11).");
     }
     if (!Engine.prop("OnlyCard").isEmpty() && !card.equals(Engine.prop("OnlyCard"))) return Engine.refuse("This impulse " + pw + " plays " + Engine.prop("OnlyCard") + " (card 7).");
     final int num = Engine.cardNumber(p);
-    final String type = String.valueOf(p.getProperty("CardType"));
+    final String type = Cards.type(p);
     final String cond = Events.block(num, pw);
     if (!cond.isEmpty() && Engine.enforced()) return Engine.refuse(cond);
     final boolean mandatory = "Mandatory".equals(type);
@@ -223,7 +223,7 @@ final class Actions {
   static Command goesAhead(String card) {
     final Data.Card d = Data.CARDS.get(card);
     final int num = d == null ? -1 : d.number;
-    final boolean mandatory = d != null && "Mandatory".equals(d.type);
+    final boolean mandatory = d != null && "Mandatory".equals(d.type());
     final boolean happens = !mandatory || Rulers.triggered(num);
     Command c = new NullCommand();
     // a card that says "Remove from deck" leaves the game once its event happens (6.2); Mandatory Events do too,

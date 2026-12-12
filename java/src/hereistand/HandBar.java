@@ -92,7 +92,7 @@ final class HandBar {
   /** {tooltip summary, cards, home, pass mark ("may", "passed", "")}. */
   static String[] state(String pw) {
     final List<GamePiece> h = new ArrayList<>(Cards.hand(pw));
-    h.removeIf(p -> "Diplomacy".equals(String.valueOf(p.getProperty("CardType"))));   // a separate hand (Two-Player 6.2)
+    h.removeIf(p -> "Diplomacy".equals(Cards.type(p)));   // a separate hand (Two-Player 6.2)
     int home = 0;
     for (GamePiece p : h) if (Data.HOME.containsKey(Engine.cardNumber(p))) home++;
     final boolean mine = Engine.myPowers().contains(pw);

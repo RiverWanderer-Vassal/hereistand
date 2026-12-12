@@ -141,7 +141,7 @@ final class Events {
     final List<GamePiece> out = new ArrayList<>();
     final List<String> mine = Arrays.asList(Engine.prop("PlayedThisTurn").split(","));
     for (GamePiece p : Cards.pile("Discard Pile")) {
-      if ("Mandatory".equals(String.valueOf(p.getProperty("CardType")))) continue;
+      if ("Mandatory".equals(Cards.type(p))) continue;
       if (Data.HOME.containsKey(Engine.cardNumber(p))) continue;   // Home cards go back to their power, never retrieved (6.1)
       if (mine.contains(pw + ":" + Engine.cardNumber(p))) continue;
       out.add(p);

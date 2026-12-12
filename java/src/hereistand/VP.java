@@ -86,6 +86,7 @@ final class VP {
    *  player's two powers, the higher counts at most the lower's total plus 5. */
   static int forVictory(String pw) {
     final int v = total(pw);
+    if (Cards.originalEdition()) return v;   // original Scenario Book: only Domination changes (domination(), below)
     for (String o : Engine.players()) {
       if (Engine.samePlayer(pw, o)) {
         final int w = total(o);
@@ -93,6 +94,14 @@ final class VP {
       }
     }
     return v;
+  }
+
+  /** The VP a power counts for a Domination Victory. Original edition (2010 Scenario Book, Controlling 2 Powers,
+   *  Domination Victory): the two powers of one player count the average of their totals. 500th: forVictory. */
+  static double domination(String pw) {
+    if (!Cards.originalEdition()) return forVictory(pw);
+    for (String o : Engine.players()) if (!o.equals(pw) && Engine.samePlayer(pw, o)) return (total(pw) + total(o)) / 2.0;
+    return total(pw);
   }
 
   /** The Victory Determination Phase (23.3; Two-Player 19). Returns the winner, or "" if the game goes on. */
@@ -114,10 +123,11 @@ final class VP {
       return w.isEmpty() ? "tie" : w;
     }
     if (turn >= 4) {
-      final int margin = Engine.twoPlayer() ? 8 : 5;
+      // Tournament scenario, special rule 2: still 5 VP in the 500th Scenario Book, 4 VP in the original one
+      final int margin = Engine.twoPlayer() ? 8 : Cards.originalEdition() && "Tournament".equals(Engine.prop("ScenarioKey")) ? 4 : 5;
       for (String pw : ps) {
         boolean dom = true;
-        for (String o : ps) if (!o.equals(pw) && forVictory(pw) - forVictory(o) < margin) dom = false;
+        for (String o : ps) if (!o.equals(pw) && !Engine.samePlayer(pw, o) && domination(pw) - domination(o) < margin) dom = false;
         if (dom) {
           why.append("Domination Victory: ").append(pw).append(" leads every other power by ").append(margin).append(" VP or more (")
              .append(Engine.twoPlayer() ? "Two-Player 19" : "23.3").append(").");

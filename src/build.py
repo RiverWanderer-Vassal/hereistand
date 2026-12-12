@@ -248,9 +248,39 @@ def pair_region(a, b):
     raise SystemExit(f'no Diplomatic Status box for {a} and {b}')
 
 
-def scenario_lines(key):
+# The original (2010) deck: cards 111-116 are not in it, and three cards differ in CP, type or turn of entry (2010 card
+# manifest, rozzwell.com/his2010manifest). Java's Cards.ORIGINAL holds the same three for play.
+ORIGINAL_CARDS = {40: {'cp': 2}, 47: {'entry': '4'}, 97: {'type': 'Event', 'entry': '1'}}
+
+
+def original_scenario(d):
+    """A scenario with its original (2010) Scenario Book changes (the scenario's 'original' block) applied."""
+    import copy
+    d = copy.deepcopy(d)
+    o = d.pop('original', {})
+    for pw, spaces in o.get('units', {}).items():
+        for sp, items in spaces.items():
+            if items is None:
+                d['units'].get(pw, {}).pop(sp, None)
+            else:
+                d['units'].setdefault(pw, {})[sp] = items
+    for k in ('vp', 'scm_on_card'):
+        d[k].update(o.get(k, {}))
+    if 'notes' in o:
+        d['notes'] = o['notes']
+    if 'cards_removed' in o:
+        d['cards_removed'] = o['cards_removed']
+    if 'new_world' in o:
+        d['new_world'] = o['new_world']
+    return d
+
+
+def scenario_lines(key, original=False):
     sc = SCEN[key]
     base = SCEN[sc['same_as']] if 'same_as' in sc else sc
+    if original:
+        base = original_scenario(base)
+        sc = base if 'same_as' not in sc else dict(sc, **({'notes': sc['original']['notes']} if 'notes' in sc.get('original', {}) else {}))
     units = {pw: {sp: list(v) for sp, v in d.items()} for pw, d in base['units'].items()}
     two = key == 'TwoPlayer'
     if two:   # Scenario Book p. 40, Two-Player Variant set-up
@@ -269,7 +299,7 @@ def scenario_lines(key):
         for s in SPACES:
             if s['home'] == 'Hungary' and s['name'] not in ('Prague', 'Brunn', 'Breslau', 'Buda', 'Belgrade'):
                 units['Ottoman'][s['name']] = ['HCM']
-    lines = [f"L|Setting up the {sc['title']} (Scenario Book), turns {sc['turns'][0]} to {sc['turns'][1]}."]
+    lines = [f"L|Setting up the {sc['title']} ({'original Scenario Book' if original else 'Scenario Book'}), turns {sc['turns'][0]} to {sc['turns'][1]}."]
 
     def put(mapname, point, piece):
         flip = piece.endswith(' |flip')
@@ -378,6 +408,11 @@ def scenario_lines(key):
     first = sc['turns'][0]
     for c in CARDS:
         n = c['number']
+        if original:
+            if 110 < n < 200:   # not in the 2010 deck
+                lines.append(f"C|{card_title(c)}|Removed From Game")
+                continue
+            c = dict(c, **ORIGINAL_CARDS.get(n, {}))
         if n == 8 and first == 1 and not c['two_player']:   # 18.1: the Protestant plays it in the first phase of Turn 1
             lines.append(f"C|{card_title(c)}|Protestant hand")
             continue
@@ -439,6 +474,8 @@ os.makedirs(os.path.join(WORK, 'scenarios'))
 for k, _ in SCENARIOS:
     with open(os.path.join(WORK, 'scenarios', f'{k}.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(scenario_lines(k)) + '\n')
+    with open(os.path.join(WORK, 'scenarios', f'{k}-Original.txt'), 'w', encoding='utf-8') as f:   # original (2010) edition
+        f.write('\n'.join(scenario_lines(k, True)) + '\n')
 
 # ------------------------------------------------------------------ buildFile
 custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
@@ -450,7 +487,9 @@ RULEBOOKS = [('HIS_RULES_2023-Final.pdf', 'Rules Manual (500th Anniversary Editi
              ('HIS_SCENARIO_BOOK-2023.pdf', 'Scenario Book'),
              ('HIS-PAC-1_2017.pdf', 'Player aid 1'),
              ('HIS-PAC-2_SOP-2017.pdf', 'Player aid 2: Sequence of Play'),
-             ('HIS-PAC-3_Debater_Card_2017.pdf', 'Player aid 3: Debaters')]
+             ('HIS-PAC-3_Debater_Card_2017.pdf', 'Player aid 3: Debaters'),
+             ('HIS_RULES_2010.pdf', 'Rules Manual (original edition, 2010)'),
+             ('HIS_SCENARIO_BOOK-2010.pdf', 'Scenario Book (original edition, 2010)')]
 V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {NAME}', pdfs=RULEBOOKS)
 # the roster as V.roster makes it, with this game's class: sides a bot plays aren't offered (HisRoster)
 x.open('hereistand.HisRoster', buttonKeyStroke='', buttonIcon='', buttonText='Retire',
@@ -502,7 +541,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Intervene', '', 'A natural ally deciding whether to intervene: minor|declarer (9.6)'),
                         ('DealDraft', '', 'The deal being put together: partner~item,item (9.1)'),
                         ('Deals', '', 'Deals announced and waiting for confirmation: proposer~partner~items;... (9.1)'),
-                        ('Edition', '500th', 'Which edition the game follows: 500th Anniversary (the original edition needs its rule book first)'),
+                        ('Edition', '500th', 'Which edition the game follows: 500th (500th Anniversary) or Original (2010)'),
                         ('Grudges', '', 'Wrongs the bots remember, victim>offender, one per declaration of war or broken word (bots)'),
                         ('Floated', '', 'Offers the bots floated before the Negotiation Segment, speaker>listener>offer:ITEM or accept:ITEM (9.1; bots)'),
                         ('Promises', '', 'Non-binding promises of peace said this turn, speaker>listener (9.1; bots)'),

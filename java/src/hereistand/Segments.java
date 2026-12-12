@@ -162,7 +162,7 @@ final class Segments {
         final List<GamePiece> h = new ArrayList<>();
         for (GamePiece g : DiploEvents.mainHand(pw)) {
           final Data.Card d = Data.CARDS.get(Engine.name(g));
-          if (d == null || !d.type.startsWith("Mandatory")) h.add(g);
+          if (d == null || !d.type().startsWith("Mandatory")) h.add(g);
         }
         h.sort((x, y) -> Worms.cp(x) - Worms.cp(y));
         for (GamePiece g : h) if (Worms.cp(g) >= owe) out.add(new String[] {"Pay with " + Engine.name(g) + " (" + Worms.cp(g) + " CP)", "dowpay", Engine.name(g)});
@@ -519,7 +519,7 @@ final class Segments {
       for (GamePiece p : DiploEvents.mainHand(pw)) if (n.equals(Engine.name(p)) && !cards.contains(p)) g = p;
       if (g == null) return Engine.refuse(n + " is not in the " + pw + " hand.");
       final Data.Card d = Data.CARDS.get(n);
-      if (d != null && d.type.startsWith("Mandatory")) return Engine.refuse("A Mandatory Event can't pay for a declaration of war (9.6).");
+      if (d != null && d.type().startsWith("Mandatory")) return Engine.refuse("A Mandatory Event can't pay for a declaration of war (9.6).");
       cards.add(g);
       cp += Worms.cp(g);
     }

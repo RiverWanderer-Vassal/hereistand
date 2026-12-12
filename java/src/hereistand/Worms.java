@@ -79,13 +79,13 @@ final class Worms {
   static List<GamePiece> choices(String power) {
     final List<GamePiece> out = new ArrayList<>();
     for (GamePiece p : Engine.hand(power)) {
-      if (!"Mandatory".equals(String.valueOf(p.getProperty("CardType"))) && !"Diplomacy".equals(String.valueOf(p.getProperty("CardType")))) out.add(p);
+      if (!"Mandatory".equals(Cards.type(p)) && !"Diplomacy".equals(Cards.type(p))) out.add(p);
     }
     return out;
   }
 
   static int cp(GamePiece card) {
-    try { return Integer.parseInt(String.valueOf(card.getProperty("CP")).trim()); } catch (NumberFormatException e) { return 0; }
+    return Cards.cp(card);
   }
 
   /** A power commits a card; when the third is in, the Diet is resolved. */
@@ -153,7 +153,7 @@ final class Worms {
     for (java.util.Map.Entry<String, GamePiece> e : cards.entrySet()) {
       int cp = e.getValue() == null ? 0 : cp(e.getValue());
       // Two-Player: a Mandatory Event drawn for the Hapsburg is just a 2 CP card
-      if (e.getValue() != null && "Mandatory".equals(String.valueOf(e.getValue().getProperty("CardType")))) cp = 2;
+      if (e.getValue() != null && "Mandatory".equals(Cards.type(e.getValue()))) cp = 2;
       cps.put(e.getKey(), cp);
       shown.add(e.getKey() + ": " + (e.getValue() == null ? "?" : Engine.name(e.getValue())) + " (" + cp + " CP)");
     }
