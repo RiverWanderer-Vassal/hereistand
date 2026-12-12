@@ -1,3 +1,8 @@
+v0.3.137
+- Spring deployment lit like Winter and movement: when your deployment comes up, your capital and every space its
+  largest formation may reach are lit at once; click a lit space to deploy there (10). Esc or a click elsewhere puts
+  the lights out; clicking the capital still gives the checklist to choose the units.
+
 v0.3.136
 - Naval moves by drag: a fleet dragged to the next sea zone or port now moves even when another power may first answer
   the Naval Move with a Response card (Foul Weather, 6.1). The dragged move waited for no one and was lost, so the ships

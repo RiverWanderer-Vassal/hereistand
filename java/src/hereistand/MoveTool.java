@@ -203,6 +203,38 @@ final class MoveTool {
 
   static void arm(Data.Space s, String which, java.util.Map<String, Integer> to) { arm(s, which, to, "move"); }
 
+  private static String springShown = "";
+
+  /**
+   * Spring deployment lit as Winter and movement are (Mark, 2026-12-12: "spring deployment could be shown by
+   * highlighting"): when the person's own deployment comes up, the capital with the largest formation and every space
+   * that formation may reach are lit at once; a click on a lit space deploys it there (10). Esc or a click elsewhere
+   * puts the lights out; a click on the capital then gives the checklist of units, as before. Once per power a turn.
+   */
+  static void springPreview() {
+    if (!Engine.enforced() || !"Spring Deployment".equals(Engine.prop("Phase")) || armed()) return;
+    final String pw = Spring.next();
+    final String key = Engine.turn() + ":" + pw;
+    if (pw.isEmpty() || key.equals(springShown) || !Engine.mine(pw) || (Bot.plays(pw) && !Engine.mine(pw))) return;
+    final java.util.Map<String, java.util.Map<String, Integer>> byCap = new LinkedHashMap<>();
+    for (String[] o : Spring.choices()) {
+      if (o.length < 5 || !"deploy".equals(o[1]) || !Spring.BEST.equals(o[4])) continue;
+      byCap.computeIfAbsent(o[2], k -> new LinkedHashMap<>()).put(o[3], 1);
+    }
+    springShown = key;
+    Data.Space cap = null;
+    int most = -1;
+    for (String c : byCap.keySet()) {   // two capitals (the Hapsburgs): the one with the larger formation
+      final Data.Space s = Data.SPACES.get(c);
+      final int n = Land.formationUnits(Land.army(s, pw, null));
+      if (n > most) { most = n; cap = s; }
+    }
+    if (cap == null) return;
+    final Data.Space from = cap;
+    final java.util.Map<String, Integer> to = byCap.get(cap.name);
+    javax.swing.SwingUtilities.invokeLater(() -> { if (!armed()) arm(from, Spring.BEST, to, "deploy"); });
+  }
+
   static void arm(Data.Space s, String which, java.util.Map<String, Integer> to, String act) {
     final Map m = Engine.map(Religion.EUROPE);
     if (m == null) return;

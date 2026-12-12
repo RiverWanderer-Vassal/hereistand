@@ -236,6 +236,16 @@ public class Check extends VassalTest {
       System.out.println("  Ottoman spring deployment: " + ott[0]);
       expect("spring deployment offers the largest formation (10; 5.1)", ott[4], "best");
     }
+    { // the person's own deployment is lit at once, as Winter and movement are (Mark, 2026-12-12)
+      final Class<?> mtC = Class.forName("hereistand.MoveTool", true, cl);
+      final java.lang.reflect.Method prev = mtC.getDeclaredMethod("springPreview"), litM = mtC.getDeclaredMethod("lit"), dis = mtC.getDeclaredMethod("disarm");
+      prev.setAccessible(true); litM.setAccessible(true); dis.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { prev.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      final Object[] lit = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { lit[0] = new java.util.ArrayList<>((java.util.Set<?>) litM.invoke(null)); dis.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  Spring lights: " + lit[0]);
+      expect("spring deployment lit at once (10)", ((List<?>) lit[0]).isEmpty(), false);
+    }
     logged("a power may decline (10)", act(act, "deploy", "none"), "The Ottoman makes no spring deployment (10).");
     final String[] valla = ((List<String[]>) springChoices.invoke(null)).get(0);
     expect("the Hapsburg deploys from a capital (10)", valla[0].startsWith("from Valladolid to ") || valla[0].startsWith("from Vienna to "), true);
