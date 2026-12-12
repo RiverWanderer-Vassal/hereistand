@@ -145,7 +145,7 @@ final class Rulers {
         c = c.append(Engine.players().contains(pw) ? Events.vp(pw, vp, "Master of Italy, " + k + " keys, card 12")
                      : Setup.say(pw + " controls " + k + " of the Italian keys: " + vp + " VP (card 12; not scored in this game)."));
       }
-      if (k == 2) c = c.append(Engine.players().contains(pw) ? Diplo.drawMain(pw).append(Setup.say(pw + " controls exactly 2 of the keys and draws a card (card 12)."))
+      if (k == 2 && !Cards.originalEdition()) c = c.append(Engine.players().contains(pw) ? Diplo.drawMain(pw).append(Setup.say(pw + " controls exactly 2 of the keys and draws a card (card 12)."))
                                : Setup.say(pw + " controls exactly 2 of the keys (card 12; no hand in this game)."));
     }
     return c;

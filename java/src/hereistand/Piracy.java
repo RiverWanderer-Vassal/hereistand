@@ -54,7 +54,7 @@ final class Piracy {
     if (!Data.SEAS.containsKey(zone)) return "Name a sea zone (16.4).";
     if (corsairs(zone).isEmpty()) return "The Ottoman has no corsairs in " + zone + " (16.4).";
     if (zones().contains(zone)) return "Piracy was already initiated in " + zone + " this turn (16.4).";
-    if (zones().size() >= 4) return "Four piracy actions a turn at most (16.4).";
+    if (zones().size() >= 4 && !Cards.originalEdition()) return "Four piracy actions a turn at most (16.4).";   // no such limit in 2010
     if (!targets(zone).contains(target)) return target + " controls no port on " + zone + " (16.4).";
     if (Engine.samePlayer(pw, target)) return "One player holds the Ottoman and " + Data.the(target) + ": no piracy against it (Scenario Book, Controlling 2 Powers).";
     return "";
@@ -143,6 +143,7 @@ final class Piracy {
     for (GamePiece g : squadrons(target, zone)) by.computeIfAbsent(0, k -> new ArrayList<>()).add(new String[] {"Eliminate the " + Engine.name(g) + " in " + Naval.where(g), "squadron", g.getId()});
     if (!Events.drawable(target).isEmpty()) by.computeIfAbsent(1, k -> new ArrayList<>()).add(new String[] {"The Ottoman draws a card at random from " + Data.the(target) + "'s hand", "card"});
     if (Engine.intProp("PiracyVP", 0) < 10) by.computeIfAbsent(2, k -> new ArrayList<>()).add(new String[] {"The Ottoman gains 1 Piracy VP", "vp"});
+    if (Cards.originalEdition()) { for (List<String[]> l : by.values()) out.addAll(l); return out; }   // 2010 16.4 step 5: any award for each hit
     int least = Integer.MAX_VALUE;
     for (int k : by.keySet()) least = Math.min(least, given[k]);
     for (Map.Entry<Integer, List<String[]>> e : by.entrySet()) if (given[e.getKey()] == least) out.addAll(e.getValue());

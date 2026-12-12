@@ -54,6 +54,11 @@ final class MoreEvents {
       case 9: return barbary();
       case 18: return dragut();
       case 74: {
+        if (Cards.originalEdition()) {   // 2010 card: give a card first (not Home or Mandatory), then draw 2
+          if (giveable(pw).isEmpty()) return Diplo.drawMain(pw).append(Diplo.drawMain(pw))
+                                             .append(Setup.say("Diplomatic Overture: " + pw + " has no card to give and draws 2 cards (card 74, original edition)."));
+          return Events.set("overture", pw, "1", "").append(Setup.say("Diplomatic Overture: " + pw + " gives a card to another power, then draws 2 cards (card 74, original edition)."));
+        }
         final Command c = Diplo.drawMain(pw).append(Diplo.drawMain(pw));
         if (giveable(pw).isEmpty()) return c.append(Setup.say("Diplomatic Overture: " + pw + " has no card to give (card 74; FAQ)."));
         return c.append(Events.set("overture", pw, "1", "")).append(Setup.say("Diplomatic Overture: " + pw + " draws 2 cards, then gives a card to another power (card 74)."));
@@ -166,7 +171,7 @@ final class MoreEvents {
       if (Data.HOME.containsKey(Engine.cardNumber(p))) continue;
       if ("Mandatory".equals(Cards.type(p))) mand.add(p); else out.add(p);
     }
-    return out.isEmpty() ? mand : out;
+    return out.isEmpty() && !Cards.originalEdition() ? mand : out;   // the 2010 card never gives a Mandatory Event
   }
 
   /** Where Shipbuilding may add a ship: "space|what" (squadron, minor's squadron, or 2 corsairs). */
@@ -247,7 +252,8 @@ final class MoreEvents {
         for (GamePiece p : DiploEvents.mainHand(st[1])) if (st[3].equals(Engine.name(p))) card = p;
         if (card == null) return Events.done();
         // the card given is not shown to the other players (FAQ): the log names only the powers
-        return Events.toHand(to, card).append(Events.done()).append(Setup.say("Diplomatic Overture: " + st[1] + " gives a card to " + to + " (card 74)."));
+        final Command g = Events.toHand(to, card).append(Events.done()).append(Setup.say("Diplomatic Overture: " + st[1] + " gives a card to " + to + " (card 74)."));
+        return Cards.originalEdition() ? g.append(Diplo.drawMain(st[1])).append(Diplo.drawMain(st[1])) : g;
       }
       default: {
         if ("done".equals(what)) return Events.done().append(Setup.say("Shipbuilding: " + st[1] + " builds no more (card 100)."));

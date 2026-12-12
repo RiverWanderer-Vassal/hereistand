@@ -3032,7 +3032,22 @@ public class Check extends VassalTest {
         @SuppressWarnings("unchecked") final java.util.List<String> o32 = (java.util.List<String>) rd.invoke(null, "scenarios/1532-Original.txt");
         expect("original 1532: card 116 is not in the game", o32.stream().anyMatch(l -> l.startsWith("C|") && l.contains("Rough Wooing") && l.endsWith("|Removed From Game")), true);
         expect("original 1532: no Papal Florence", o32.stream().noneMatch(l -> l.contains("Florence") && l.contains("Papa")), true);
+        final Class<?> dataC = Class.forName("hereistand.Data", true, cl);
+        final java.lang.reflect.Field spF = dataC.getDeclaredField("SPACES");
+        spF.setAccessible(true);
+        final Object stirling = ((java.util.Map<?, ?>) spF.get(null)).get("Stirling");
+        final java.lang.reflect.Method fortM = stirling.getClass().getDeclaredMethod("fortified");
+        fortM.setAccessible(true);
+        expect("original: Stirling is unfortified (no Upgrade Kit)", fortM.invoke(stirling), false);
+        final java.lang.reflect.Method fwM = Class.forName("hereistand.ForeignWar", true, cl).getDeclaredMethod("foreign", int.class);
+        fwM.setAccessible(true);
+        expect("original: Revolt in Egypt starts with 2 Egyptians (2010 card)", fwM.invoke(null, 92), 2);
+        final java.lang.reflect.Method chM = Class.forName("hereistand.NewWorld", true, cl).getDeclaredMethod("charted", String.class);
+        chM.setAccessible(true);
+        expect("original: no Uncharted -1 (2010 rules 20.2)", chM.invoke(null, "France"), true);
         gm.getMutableProperty("Edition").setPropertyValue("500th");
+        expect("500th: Stirling is a fortress", fortM.invoke(stirling), true);
+        expect("500th: Revolt in Egypt starts with 3 Egyptians", fwM.invoke(null, 92), 3);
       }
       gm.getMutableProperty("Players").setPropertyValue(before == null ? "" : String.valueOf(before));
     }

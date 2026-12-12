@@ -36,7 +36,8 @@ final class Data {
     }
     boolean key() { return "key".equals(type) || "capital".equals(type); }
     /** Fortified as printed, or by a Fortress marker (Trace Italienne, Knights of St. John, Pirate Haven: Fortresses). */
-    boolean fortified() { return !"unfortified".equals(type) || fortress(name); }
+    // Stirling is a fortress in the 500th (Upgrade Kit, Scenario Book); the original map has it unfortified
+    boolean fortified() { return (!"unfortified".equals(type) && !("Stirling".equals(name) && Cards.originalEdition())) || fortress(name); }
   }
 
   static boolean fortress(String name) {

@@ -15,7 +15,9 @@ project files hereistand/rules-2010 with .txt extracts) and the 2010 card manife
 (WebFetch works; curl is blocked). "2 player mode is the same cards and rules." Property Edition = "Original" picks
 it in Setup.offer; set-ups are scenarios/<key>-Original.txt (build.py original_scenario, scenarios.json "original"
 blocks); Cards.ORIGINAL / Cards.type / Cards.cp / Data.Card.type() and entry() give the edition's card values;
-Cards.originalEdition() switches rules. docs/editions.md lists every difference and what is done.
+Cards.originalEdition() switches rules. docs/editions.md lists every difference and what is done. v0.3.127 added
+the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
+squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
 ## Decisions and rulings
 - Combat cards (Combat.java): a window opens only when the side's player holds a card that fits, so a pause tells the

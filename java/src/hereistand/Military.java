@@ -217,7 +217,8 @@ final class Military {
     switch (n) {
       case 4: return Chateaux.roll(rng);
       case 1: return Engine.twoPlayer() ? null : Events.set("janissaries", "Ottoman", "4", "").append(Setup.say("Janissaries: the Ottoman adds 4 regulars to its controlled home spaces (card 1)."));
-      case 40: return Engine.twoPlayer() ? null : Events.set("prince", pw, "1", "").append(Setup.say("Machiavelli: The Prince: " + pw + " declares war on a major power at no cost, then has 2 CP (card 40)."));
+      case 40: return Engine.twoPlayer() ? null : Events.set("prince", pw, "1", "").append(Setup.say("Machiavelli: The Prince: " + pw + " declares war on a major power at no cost"
+                                                                                            + (Cards.originalEdition() ? " (card 40, original edition)." : ", then has 2 CP (card 40).")));
       case 2: return Engine.twoPlayer() ? null : Events.set("hre", "Hapsburg", "1", "").append(Setup.say("Holy Roman Emperor: Charles V moves to a Hapsburg home space, then the Hapsburgs have 5 CP (card 2)."));
       case 5: return Events.set("bull", "Papacy", "1", "").append(Setup.say("Papal Bull: the Papacy excommunicates a Protestant reformer (card 5; 21.5)."));
       case 6: return Events.set("leipzig", "Papacy", "1", "").append(Setup.say("Leipzig Debate: the Papacy calls a debate (card 6)."));
@@ -338,6 +339,10 @@ final class Military {
   static List<Data.Space> ransomSpaces(String power) {
     final List<Data.Space> out = new ArrayList<>();
     for (Data.Space s : Data.SPACES.values()) {
+      if (Cards.originalEdition()) {   // 2010 card: any home fortified space the power holds, a besieged one too
+        if (power.equals(s.home) && s.fortified() && power.equals(Engine.control(s))) out.add(s);
+        continue;
+      }
       if (!power.equals(s.home) || !s.fortified() || underSiege(s) || Religion.unrest(s)) continue;
       boolean enemy = false;
       for (GamePiece g : Land.army(s, null, null)) if (Land.isUnit(g) && Land.atWar(power, Land.owner(g))) enemy = true;
@@ -353,7 +358,7 @@ final class Military {
       final String c = Engine.control(s);
       boolean other = false;
       for (GamePiece g : Land.army(s, null, null)) if (Land.isUnit(g) && !c.equals(Land.owner(g))) other = true;
-      if (!other) out.add(s);
+      if (!other || Cards.originalEdition()) out.add(s);   // the 2010 card allows another power's units there
     }
     return out;
   }
@@ -540,7 +545,8 @@ final class Military {
     final List<GamePiece> stack = Land.army(from, owner, false);
     final List<GamePiece> papal = new ArrayList<>();
     for (GamePiece g : Land.army(rome, null, null)) if ("regular".equals(Land.kind(g)) && Engine.name(g).startsWith("Papacy ")) papal.add(g);
-    final int au = Land.units(stack), pr = Land.units(papal), lead = Land.bestBattle(stack);
+    // the 2010 rules roll 1 die a unit only; the 500th adds the best leader's Battle Rating (21.5 step 2)
+    final int au = Land.units(stack), pr = Land.units(papal), lead = Cards.originalEdition() ? 0 : Land.bestBattle(stack);
     final int ad = au + lead, dd = pr == 0 ? 1 : pr + 1;
     final int[] ar = Religion.roll(rng, ad, "Sack of Rome, attacker"), dr = Religion.roll(rng, dd, "Sack of Rome, Papal regulars");
     final int ah = Debate.hits(ar), dh = Debate.hits(dr);
@@ -566,8 +572,9 @@ final class Military {
     final boolean papacyWins = dh >= ah;
     if (papacyWins) return c.append(Setup.say("The Papacy holds Rome; the stack stays in " + from.name + " and the card goes to the discard pile (21.5 steps 4, 5)."));
     // Papal defeat (21.5 step 6)
-    c = c.append(Engine.set("StPetersCP", "0")).append(Actions.track("St. Peter's CP", "Papacy St Peter's: 0 SPCP"));
-    c = c.append(Setup.say("Rome is sacked: St. Peter's loses its accumulated CP (5, not below 0) (21.5 step 6)."));
+    final int was = Engine.intProp("StPetersCP", 0), now = Math.max(0, was - 5);
+    c = c.append(Engine.set("StPetersCP", String.valueOf(now))).append(Actions.track("St. Peter's CP", "Papacy St Peter's: " + now + " SPCP"));
+    c = c.append(Setup.say("Rome is sacked: St. Peter's loses 5 of its accumulated CP, " + was + " to " + now + " (21.5 step 6)."));
     final GamePiece sack = Cards.find(95, "Discard Pile");
     if (sack != null) c = c.append(Cards.remove(sack));
     final List<GamePiece> h = Events.drawable("Papacy");
@@ -703,7 +710,7 @@ final class Military {
         for (Data.Space s : janissarySpaces()) out.add(new String[] {"1 regular in " + s.name, "estep", "space", s.name});
         return true;
       case "prince":
-        for (String t : princeTargets(st[1])) out.add(new String[] {"War on " + t + ", then 2 CP", "estep", "power", t});
+        for (String t : princeTargets(st[1])) out.add(new String[] {"War on " + t + (Cards.originalEdition() ? "" : ", then 2 CP"), "estep", "power", t});
         return true;
       case "hre": {
         final Data.Space from = Bonus.where("Charles V");
@@ -814,8 +821,10 @@ final class Military {
       }
       case "prince": {
         if (!"power".equals(what) || !princeTargets(st[1]).contains(arg)) return Engine.refuse("Choose a major power " + st[1] + " may declare war on (card 40; 9.6).");
-        Command c = Events.done().append(Diplo.warMarker(st[1], arg)).append(Engine.set("CP", "2"))
-                      .append(Setup.say("Machiavelli: The Prince: " + st[1] + " declares war on " + arg + " at no cost, then has 2 CP (card 40; 9.6)."));
+        final boolean orig = Cards.originalEdition();   // the 2010 card: the free war only, no CP after it
+        Command c = Events.done().append(Diplo.warMarker(st[1], arg)).append(Engine.set("CP", orig ? "0" : "2"))
+                      .append(Setup.say("Machiavelli: The Prince: " + st[1] + " declares war on " + arg + " at no cost"
+                                        + (orig ? " (card 40, original edition; 9.6)." : ", then has 2 CP (card 40; 9.6).")));
         return c.append(Naval.atWar(st[1], arg));   // squadrons in the same sea zone fight at once (9.6)
       }
       case "hre": {

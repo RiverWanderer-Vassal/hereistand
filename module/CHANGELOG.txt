@@ -1,3 +1,14 @@
+v0.3.127
+- Original edition (2010): card events as printed in 2010: The Prince (the free war only), Copernicus (2 VP), Scots
+  Raid (a die roll; a random English card pays for Scottish regulars in Edinburgh), Master of Italy (no card for 2
+  keys), Tercios (Hapsburgs only), Potosi (no colony lost), Diplomatic Overture (give, then draw 2), Ransom (to any
+  home fortress, besieged too), Trace Italienne, foreign wars (Egypt 2, Ireland 2, Persia 3; no War Winner VP or -1
+  card), Sack of Rome (no leader dice).
+- Original edition rules: no Phony War; piracy has no limit of 4 a turn and each hit may cost anything; no Uncharted
+  -1; every attacking unit rolls in a field battle; any space but a capital or an allied minor's home key may be
+  granted in a deal; Stirling is unfortified.
+- Sack of Rome (both editions): St. Peter's loses 5 CP, not all of them (21.5 step 6).
+
 v0.3.126
 - New game: the Original edition (2010) can now be chosen. It uses the 2010 deck (no cards 111-116; The Prince
   2 CP, Copernicus from Turn 4, Scots Raid an Event from Turn 1), the 2010 Scenario Book set-ups (1532: the Papacy

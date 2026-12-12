@@ -159,6 +159,42 @@ final class WorldEvents {
     return c.append(Events.set("scots", "France", "1", "")).append(Setup.say("Scots Raid: France may first move a French leader to a Scottish home space, and then has 3 CP instead of 6 (card 97)."));
   }
 
+  /** Scots Raid on the 2010 card: why it can't be played now, or "". */
+  static String scotsBlock2010() {
+    if ("England".equals(Minor.ally("Scotland"))) return "Scotland is allied with England (card 97, original edition).";
+    final Data.Space ed = Data.SPACES.get("Edinburgh");
+    final String ctl = Engine.control(ed);
+    if (Data.MAJORS.contains(ctl) && !ctl.equals(Minor.ally("Scotland"))) return "Edinburgh has been captured by " + ctl + " (card 97, original edition).";
+    return "";
+  }
+
+  /** Scots Raid on the 2010 card (2010 card manifest): a die + the Scottish units on the map - the English land units in
+   *  Edinburgh, Berwick, Carlisle and York; 4 or more: a card at random from England's hand pays for Scottish regulars
+   *  in Edinburgh, 2 CP each, and goes to the discard pile. */
+  static Command scotsRaid2010(String pw, Random rng) {
+    int scots = 0, english = 0;
+    for (Data.Space s : Data.SPACES.values()) {
+      for (GamePiece g : Religion.at(s)) {
+        if (Land.isUnit(g) && "Scotland".equals(Minor.unitPower(g))) scots += Land.units(List.of(g));
+        if (Engine.name(g).equals("Scotland squadron")) scots++;
+        if (Land.isUnit(g) && "England".equals(Minor.unitPower(g)) && List.of("Edinburgh", "Berwick", "Carlisle", "York").contains(s.name)) english += Land.units(List.of(g));
+      }
+    }
+    final int die = Religion.die(rng, "Scots Raid");
+    final int r = die + scots - english;
+    Command c = Setup.say("Scots Raid: " + pw + " rolls " + die + " + " + scots + " Scottish units - " + english
+                          + " English land units in Edinburgh, Berwick, Carlisle and York = " + r + (r >= 4 ? ", 4 or more" : ", under 4: no raid") + " (card 97, original edition).");
+    if (r < 4) return c;
+    final List<GamePiece> h = Events.drawable("England");
+    if (h.isEmpty()) return c.append(Setup.say("England has no card that can be drawn: no Scottish units are built (card 97)."));
+    final GamePiece[] p = {h.get(rng.nextInt(h.size()))};
+    c = c.append(Cards.discardShown(p[0], p));
+    final int cp = Worms.cp(p[0]), n = cp / 2;
+    c = c.append(Setup.say(Engine.name(p[0]) + " is drawn from England's hand (" + cp + " CP) and discarded: " + n + " Scottish regular" + (n == 1 ? "" : "s")
+                           + " in Edinburgh, 2 CP each (card 97, original edition)."));
+    return n > 0 ? c.append(Diplo.units("Scotland regular", n, Data.SPACES.get("Edinburgh"))) : c;
+  }
+
   static Command startRaid(int cp) {
     return Engine.set("Raid", "France|" + Actions.cp()).append(Engine.set("CP", String.valueOf(cp)))
            .append(Setup.say("Scots Raid: France has " + cp + " CP to build, move, control or assault in the Scottish home spaces, Berwick, Carlisle and York;"
@@ -242,6 +278,7 @@ final class WorldEvents {
       case 58: return "";
       case 59: return janeGrey() ? "" : "Lady Jane Grey: England has not changed rulers this turn, or has no card but its Home card (card 59).";
       case 77: return voyages(false).isEmpty() ? "No voyage of exploration is under way (card 77)." : "";
+      case 97: return Cards.originalEdition() ? scotsBlock2010() : null;
       case 98: return voyages(true).isEmpty() ? "No voyage of exploration or conquest is under way (card 98)." : "";
       case 99:
         if (!NewWorld.POWERS.contains(pw)) return "Only England, France and the Hapsburgs play Sebastian Cabot (card 99).";
@@ -284,6 +321,7 @@ final class WorldEvents {
       case 111: return Events.set("governor", pw, "1", "").append(Setup.say("Colonial Governor/Native Uprising: " + pw + " places the marker beside a power's colonies (card 111)."));
       case 112: return thomasMore(pw);
       case 97:
+        if (Cards.originalEdition()) return scotsRaid2010(pw, rng);
         return scotsTriggered() ? scotsRaid() : Setup.say("Scots Raid: Scotland is not allied to France, so the event is ignored (card 97).");
       default: return null;
     }
@@ -318,9 +356,13 @@ final class WorldEvents {
         return NewWorld.launch(target, "Explore", "mercator").append(NewWorld.place("Mercator's Map", "Crossing Atlantic", false))
                .append(Setup.say("Mercator's Map: +2 on " + Data.the(target) + "'s voyage of exploration (card 50)."));
       default: {   // potosi
-        final String gone = NewWorld.freeColony(target);
         final List<String> cols = NewWorld.list("NWColonies", ";");
         cols.add(target + ":Potosi");
+        if (Cards.originalEdition()) {   // the 2010 card takes no colony out of the game
+          return NewWorld.setList("NWColonies", cols, ";").append(NewWorld.arrangeColonies())
+                 .append(Setup.say("Potosi Silver Mines go to an open " + target + " colony box (card 54, original edition)."));
+        }
+        final String gone = NewWorld.freeColony(target);
         final List<String> g = NewWorld.list("NWColoniesGone", ",");
         g.add(gone);
         return NewWorld.setList("NWColonies", cols, ";").append(NewWorld.setList("NWColoniesGone", g, ",")).append(NewWorld.arrangeColonies())

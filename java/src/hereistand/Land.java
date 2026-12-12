@@ -858,6 +858,8 @@ final class Land {
     af.addAll(inside);   // 15.2: units inside join a relief force's battle, even beyond the formation limit
     final List<GamePiece> all = new ArrayList<>(a);
     all.addAll(inside);
+    // 14: excess units beyond the moving formation roll no dice (500th); in the 2010 rules every attacking unit fights
+    if (Cards.originalEdition()) { af.clear(); af.addAll(army(at, att, false)); af.addAll(inside); }
     final String def = String.join(" and ", defenders);
     final String def1 = defenders.isEmpty() ? "" : defenders.iterator().next();
     // Tercios (30): the Hapsburgs gain 3 dice hitting on 4-6, or, played against them, roll 3 fewer
@@ -868,6 +870,7 @@ final class Land {
       if ("Hapsburg".equals(pw)) { if ("A".equals(side)) aT = 3; else dT = 3; }
       else if ("A".equals(side)) dCut = 3; else aCut = 3;
     }
+    // 14: excess units beyond the moving formation roll no dice (500th); the 2010 rules let every attacking unit roll
     int an = Math.max(0, units(af) + bestBattle(all) + Combat.extra(mods, "A", att, "field") - aCut);
     int dn = Math.max(0, units(d) + bestBattle(d) + 1 + Combat.extra(mods, "D", def1, "field") - dCut);
     Command c = made[0];

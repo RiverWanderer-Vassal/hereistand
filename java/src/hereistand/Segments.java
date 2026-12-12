@@ -490,6 +490,7 @@ final class Segments {
                       .append(Minor.activate(minor, ally, "intervention, 9.6"))
                       .append(Setup.say(Data.The(ally) + " intervenes for " + minor + (on() ? ", 2 CP: " : " without a card (card 3, 21.3): ") + minor + " becomes its ally and " + Data.the(ally)
                                         + " is at war with " + Data.the(by) + " (9.6)."));
+    if (Cards.originalEdition()) return on() ? c : c.append(Naval.atWar(by, ally));   // the 2010 rules have no Phony War
     // 9.6 step 6: Phony War for the declarer
     final GamePiece m = Religion.clone(minor + " phony war -1 VP");
     final int[] at = Setup.region("Power Cards", (by.equals("England") ? "English" : by.equals("France") ? "French" : by) + " Bonus VP: " + by);
