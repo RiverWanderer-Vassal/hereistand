@@ -1,8 +1,12 @@
 Here I Stand Vassal module
 
+Unofficial, fan-made Vassal module; not an official GMT Games release.
+All original game content for Here I Stand is copyright and TM GMT Games, LLC.
+
 Module code: (c) 2026 Mark (RiverWanderer-Vassal), under the GNU Lesser General Public License 2.1 (the source's
 LICENSE file). Original artwork drawn for the module (card table, toolbar icons): the same.
 
-Game artwork, rules, card text and names belong to GMT Games and are used under GMT's standing permission for Vassal
+Game artwork, card text and names belong to GMT Games and are used under GMT's standing permission for Vassal
 modules (free; non-commercial; at least one player should own the physical game). This module is unofficial and is
-not endorsed by GMT Games or Ed Beach.
+not endorsed by GMT Games or Ed Beach. The rule books are not included: Help, Rules (GMT Games
+website) links to GMT's own published copies.

@@ -480,17 +480,17 @@ for k, _ in SCENARIOS:
 # ------------------------------------------------------------------ buildFile
 custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
 x = V.XML()
-x.open('VASSAL.launch.BasicModule', ModuleOther1='', ModuleOther2='', VassalVersion=CFG['vassalVersion'],
+# GMT Fan Creation Policy notice (Mark, 2026-12-12): shown in Vassal's About box
+x.open('VASSAL.launch.BasicModule', ModuleOther1='Unofficial, fan-made Vassal module; not an official GMT Games release.', ModuleOther2='All original game content for Here I Stand is copyright and TM GMT Games, LLC.', VassalVersion=CFG['vassalVersion'],
        description=CFG['description'], name=NAME, nextPieceSlotId=100000, version=VERSION)
 x.leaf('VASSAL.build.module.BasicCommandEncoder')
-RULEBOOKS = [('HIS_RULES_2023-Final.pdf', 'Rules Manual (500th Anniversary Edition)'),
-             ('HIS_SCENARIO_BOOK-2023.pdf', 'Scenario Book'),
-             ('HIS-PAC-1_2017.pdf', 'Player aid 1'),
-             ('HIS-PAC-2_SOP-2017.pdf', 'Player aid 2: Sequence of Play'),
-             ('HIS-PAC-3_Debater_Card_2017.pdf', 'Player aid 3: Debaters'),
-             ('HIS_RULES_2010.pdf', 'Rules Manual (original edition, 2010)'),
-             ('HIS_SCENARIO_BOOK-2010.pdf', 'Scenario Book (original edition, 2010)')]
-V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {NAME}', pdfs=RULEBOOKS)
+# Rules: no GMT rule books in the module (Mark, 2026-12-12, GMT Fan Creation Policy); Help links to GMT's own
+# published copies instead (help/rules.html).
+V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {NAME}')
+x.open('VASSAL.build.module.Documentation')
+x.leaf('VASSAL.build.module.documentation.BrowserHelpFile', contents='help', startingPage='rules.html',
+       title='Rules (GMT Games website)')
+x.close()
 # the roster as V.roster makes it, with this game's class: sides a bot plays aren't offered (HisRoster)
 x.open('hereistand.HisRoster', buttonKeyStroke='', buttonIcon='', buttonText='Retire',
        buttonToolTip='Switch sides, become observer, or release faction')
@@ -866,13 +866,6 @@ shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)
-for pdf, title in RULEBOOKS:   # the publisher's PDFs from $ART_DIR/rules, byte for byte; else a one-page stand-in
-    src = os.path.join(ART_DIR, 'rules', pdf) if ART_DIR else None
-    if src and os.path.isfile(src):
-        shutil.copy(src, os.path.join(WORK, pdf))
-    else:
-        from PIL import Image as _I
-        _I.new('RGB', (612, 792), (255, 255, 255)).save(os.path.join(WORK, pdf), 'PDF')
 # the map as data, for the rules code: spaces (home, type, language) and connections, passes, ports, sea zones
 os.makedirs(os.path.join(WORK, 'data'))
 for n in ('spaces.json', 'connections.json', 'powers.json'):

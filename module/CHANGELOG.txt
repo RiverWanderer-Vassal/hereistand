@@ -1,3 +1,9 @@
+v0.3.128
+- GMT Fan Creation Policy: the About box, licence and README say "Unofficial, fan-made Vassal module; not an
+  official GMT Games release." and "All original game content for Here I Stand is copyright and TM GMT Games, LLC."
+- The rule books, Scenario Books and player aid PDFs are no longer in the module: Help, Rules (GMT Games website)
+  links to GMT's own published copies. Box and component art stay.
+
 v0.3.127
 - Original edition (2010): card events as printed in 2010: The Prince (the free war only), Copernicus (2 VP), Scots
   Raid (a die roll; a random English card pays for Scottish regulars in Edinburgh), Master of Italy (no card for 2
