@@ -7,6 +7,11 @@ Status on 10 December 2026:
   moves, interception, avoid battle, field battle, retreat, sieges laid and control of unfortified spaces (12 to 14), and the Two-Player Diplomacy Phase (Diplomatic cards, invasions placed by their controller, Papal peace by suing or Papal Bull). v0.2.1 delivered 2026-12-09 (iMac: default python3 3.15 has no Pillow; the build uses python3.13). No release copy.
 - **Source art:** the community module v3.5.0 (copy in the project's files at hereistand/art-original). Covered by a standard GMT Vassal approval (Mark, 2026-12-08).
 - **Public, code only (2026-12-10):** to stop paying for Actions minutes, Mark chose a new public repo with a fresh history (LGPL 2.1, like vassal-base); the old repo, whose history holds the GMT art, rule books and card text, stays private as `hereistand-archive`. GMT's material is in the private art-gmt repo (`here-i-stand/art`: pictures, `rules/` PDFs, `cards-text.json` keyed by card picture, `discord/`), fetched by `./build.sh`; a build with it is identical to v0.3.77's. GitHub builds use stand-ins (`src/art.py`, sizes in `src/data/art-sizes.tsv`); the card-text test runs only with the art.
+- **Licences (v0.3.129, Mark, 2026-12-12):** the game's own code and data (everything not in core-files.txt) is under the
+  Fan Module Source Licence 1.0 (`LICENSE-FAN-MODULE.md`): Vassal/CyberBoard only, within GMT's Fan Creation Policy, no
+  ports, no commercial use; the shared core and base code stays LGPL 2.1 (`LICENSE-LGPL-2.1.txt`); `LICENSE` explains
+  the split; both texts ship in the .vmod. Copies taken before v0.3.129 keep the LGPL. The GMT notice is three lines
+  (`GMT_NOTICE` in src/build.py; About box, module/LICENSE.txt, README, LICENSE).
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
 ## Original edition (v0.3.126)

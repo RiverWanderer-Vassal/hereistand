@@ -1,10 +1,15 @@
 Here I Stand Vassal module
 
-Unofficial, fan-made Vassal module; not an official GMT Games release.
-All original game content for Here I Stand is copyright and TM GMT Games, LLC.
+Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx).
+All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.
+An unofficial community project; not an official GMT Games release.
 
-Module code: (c) 2026 Mark (RiverWanderer-Vassal), under the GNU Lesser General Public License 2.1 (the source's
-LICENSE file). Original artwork drawn for the module (card table, toolbar icons): the same.
+Module code: (c) 2026 Mark (RiverWanderer-Vassal). The game's own code and data (rules engine, bots, layout,
+help) and the original artwork drawn for the module (card table, toolbar icons) are under the Fan Module Source
+Licence 1.0: use only to play Here I Stand in Vassal or CyberBoard, within GMT Games' Fan Creation Policy, free of
+charge; no ports to other platforms, no commercial use. The shared Vassal code (packages vmcore and vbase) is
+under the GNU Lesser General Public License 2.1. Full texts: LICENSE-FAN-MODULE.md and LICENSE-LGPL-2.1.txt, in the module
+and in the source (https://github.com/RiverWanderer-Vassal/hereistand), whose LICENSE says which files each covers.
 
 Game artwork, card text and names belong to GMT Games and are used under GMT's standing permission for Vassal
 modules (free; non-commercial; at least one player should own the physical game). This module is unofficial and is

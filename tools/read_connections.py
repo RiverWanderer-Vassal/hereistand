@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Reads the land connections (solid brown lines) and passes (dotted lines) between spaces from the map picture
 (rule 2.1). One-off analysis: writes src/data/connections.json, which is then checked by eye on crops of the map.
 Usage: read_connections.py [--debug dir]"""

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Read the community Here I Stand module (v3.5.0, Vassal Library) and write this module's source data.
 
 Usage: tools/import_community.py <Here_I_Stand_500th_3.5.0.vmod> [--images] [--cards]

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Generate the Here I Stand module: art, buildFile.xml, moduledata, help, scenario set-ups, custom code, .vmod.
 
 Usage: build.py <out dir>. This file is the module (game file): edit it and rebuild, never hand-edit buildFile.xml.
@@ -480,8 +481,12 @@ for k, _ in SCENARIOS:
 # ------------------------------------------------------------------ buildFile
 custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
 x = V.XML()
-# GMT Fan Creation Policy notice (Mark, 2026-12-12): shown in Vassal's About box
-x.open('VASSAL.launch.BasicModule', ModuleOther1='Unofficial, fan-made Vassal module; not an official GMT Games release.', ModuleOther2='All original game content for Here I Stand is copyright and TM GMT Games, LLC.', VassalVersion=CFG['vassalVersion'],
+# GMT Fan Creation Policy notice (Mark, 2026-12-12, three lines): Vassal's About box (Additional module info 1 and 2;
+# the box takes <br>), module/LICENSE.txt, README.md and LICENSE carry the same words.
+GMT_NOTICE = ("Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx).",
+              'All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.',
+              'An unofficial community project; not an official GMT Games release.')
+x.open('VASSAL.launch.BasicModule', ModuleOther1=GMT_NOTICE[0], ModuleOther2=GMT_NOTICE[1] + '<br>' + GMT_NOTICE[2], VassalVersion=CFG['vassalVersion'],
        description=CFG['description'], name=NAME, nextPieceSlotId=100000, version=VERSION)
 x.leaf('VASSAL.build.module.BasicCommandEncoder')
 # Rules: no GMT rule books in the module (Mark, 2026-12-12, GMT Fan Creation Policy); Help links to GMT's own
@@ -905,6 +910,9 @@ for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
     p = os.path.join(ROOT, 'module', f)
     if os.path.exists(p):
         shutil.copy(p, os.path.join(WORK, f))
+# the full licence texts travel with every copy of the module (LICENSE-FAN-MODULE.md, section 1.4)
+for f in ('LICENSE-FAN-MODULE.md', 'LICENSE-LGPL-2.1.txt'):
+    shutil.copy(os.path.join(ROOT, f), os.path.join(WORK, f))
 if custom:
     V.custom_code(OUT, WORK, PKG)
 

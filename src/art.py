@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """The module's pictures (game file).
 
 The game's art (map, counters, cards, power cards, displays: GMT's, under the standard GMT Vassal approval,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Sizes, places and names shared by art.py and build.py (game file)."""
 
 ABOUT_IMAGE = 'HIS_cover.jpg'
