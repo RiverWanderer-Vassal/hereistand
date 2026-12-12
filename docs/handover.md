@@ -25,6 +25,11 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Space centres (v0.3.134)
+Mark, 2026-12-12: Trieste's x in src/data/spaces.json was 3337, the circle's centre is 3375. Checked every space by
+flood-filling the map picture from its point (a script, not in the repo): only Trieste was off (Oran and Tripoli show
+up only because their circles are two-coloured). Counters already in Trieste in a saved game stay where they are.
+
 ## Comment button (v0.3.133)
 Mark, 2026-12-12: the map buttons end with a comment button, as Waterloo 200 (MapButtons.COMMENT, MapButtons.comment):
 a "#comment (name, Turn N, phase, X impulse): text" line in the log, which the test report carries.
