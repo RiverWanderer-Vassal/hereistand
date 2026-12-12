@@ -1,3 +1,7 @@
+v0.3.134
+- Trieste: units now centre on its space (its point was 38 pixels to the west, towards Venice). Every other space was
+  checked against the map picture and is centred.
+
 v0.3.133
 - A comment button ends the map buttons, as in Waterloo 200: it asks for your comment and writes it in everyone's
   log as a "#comment" line with your name, the turn and the phase, so the test report carries it.
