@@ -25,6 +25,12 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Joining a siege (v0.3.135)
+Mark, 2026-12-12: reinforcements to a siege before the assault. Rule 15.1 (last paragraph of the procedure): units
+joining a stack already besieging may take part in the assault. Land.afterEntry used to treat every entry that
+outnumbered the garrison as a new siege (NewSieges), so the assault was refused that impulse; now a power already
+listed in Sieges for that space just joins it.
+
 ## Space centres (v0.3.134)
 Mark, 2026-12-12: Trieste's x in src/data/spaces.json was 3337, the circle's centre is 3375. Checked every space by
 flood-filling the map picture from its point (a script, not in the repo): only Trieste was off (Oran and Tripoli show

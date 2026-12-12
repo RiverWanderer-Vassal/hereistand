@@ -1,3 +1,8 @@
+v0.3.135
+- Sieges: units moving in to join their own power's siege no longer restart it, so the besiegers may still assault
+  that impulse, newcomers included (15.1). Before, the reinforced siege counted as begun that impulse and the assault
+  was refused.
+
 v0.3.134
 - Trieste: units now centre on its space (its point was 38 pixels to the west, towards Venice). Every other space was
   checked against the map picture and is centred.
