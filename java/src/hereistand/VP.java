@@ -82,6 +82,19 @@ final class VP {
     return power + " " + total(power) + " (base " + Engine.baseVP(power) + ", special " + special(power) + ", bonus " + bonus(power) + ")";
   }
 
+  /** The VP that count for victory (Scenario Book, Games with 3 to 5 players, Victory Point Calculation): of one
+   *  player's two powers, the higher counts at most the lower's total plus 5. */
+  static int forVictory(String pw) {
+    final int v = total(pw);
+    for (String o : Engine.players()) {
+      if (Engine.samePlayer(pw, o)) {
+        final int w = total(o);
+        if (v > w) return Math.min(v, w + 5);
+      }
+    }
+    return v;
+  }
+
   /** The Victory Determination Phase (23.3; Two-Player 19). Returns the winner, or "" if the game goes on. */
   static String decide(StringBuilder why) {
     final List<String> ps = Engine.players();
@@ -90,7 +103,7 @@ final class VP {
     int top = -1;
     boolean tie = false;
     for (String pw : ps) {
-      final int v = total(pw);
+      final int v = forVictory(pw);
       if (v > top) { top = v; best = pw; tie = false; }
       else if (v == top) tie = true;
     }
@@ -104,7 +117,7 @@ final class VP {
       final int margin = Engine.twoPlayer() ? 8 : 5;
       for (String pw : ps) {
         boolean dom = true;
-        for (String o : ps) if (!o.equals(pw) && total(pw) - total(o) < margin) dom = false;
+        for (String o : ps) if (!o.equals(pw) && forVictory(pw) - forVictory(o) < margin) dom = false;
         if (dom) {
           why.append("Domination Victory: ").append(pw).append(" leads every other power by ").append(margin).append(" VP or more (")
              .append(Engine.twoPlayer() ? "Two-Player 19" : "23.3").append(").");

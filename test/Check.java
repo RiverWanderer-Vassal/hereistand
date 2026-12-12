@@ -2998,6 +2998,25 @@ public class Check extends VassalTest {
     pw.setAccessible(true);
     expect("a combined side holds two powers", pw.invoke(null, "England and Protestant"), java.util.List.of("England", "Protestant"));
     co.set(null, null);
+    { // the New game window's player count seats two powers together, bots too (Scenario Book; Mark, 2026-12-12)
+      final Object before = gm.getMutableProperty("Players").getPropertyValue();
+      gm.getMutableProperty("Players").setPropertyValue("4");
+      final java.lang.reflect.Method sp = engine.getDeclaredMethod("samePlayer", String.class, String.class);
+      sp.setAccessible(true);
+      expect("4 players: the Hapsburg and the Papacy share a seat", sp.invoke(null, "Hapsburg", "Papacy"), true);
+      expect("4 players: the Ottoman and France do not", sp.invoke(null, "Ottoman", "France"), false);
+      final java.lang.reflect.Method seats = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("seats", int.class);
+      seats.setAccessible(true);
+      expect("3 players: the book's three seats", seats.invoke(null, 3), java.util.List.of("Ottoman and France", "Hapsburg and Papacy", "England and Protestant"));
+      final java.lang.reflect.Method fv = Class.forName("hereistand.VP", true, cl).getDeclaredMethod("forVictory", String.class);
+      fv.setAccessible(true);
+      final java.lang.reflect.Method tot = Class.forName("hereistand.VP", true, cl).getDeclaredMethod("total", String.class);
+      tot.setAccessible(true);
+      final int h = (Integer) tot.invoke(null, "Hapsburg"), pa = (Integer) tot.invoke(null, "Papacy");
+      expect("the higher of one player's powers counts at most the lower plus 5 (Victory Point Calculation)",
+             fv.invoke(null, h >= pa ? "Hapsburg" : "Papacy"), Math.min(Math.max(h, pa), Math.min(h, pa) + 5));
+      gm.getMutableProperty("Players").setPropertyValue(before == null ? "" : String.valueOf(before));
+    }
     { // issue 109: the bots' loop guard counts bot actions, not the idle looks while a person thinks over an impulse
       javax.swing.SwingUtilities.invokeAndWait(() -> { try {
         gm.sendAndLog((VASSAL.command.Command) act.invoke(null, "bots", new String[] {"Hapsburg,England,France,Papacy,Protestant"}));

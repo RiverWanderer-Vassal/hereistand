@@ -58,33 +58,32 @@ final class Setup {
     return m == null || m.getPieces().length == 0;
   }
 
-  /** The choices for each power in the New game window. */
+  /** The choices for each seat in the New game window. */
   static final String ME = "Me", BOT = "Bot", OTHER = "Another player";
 
-  /** The powers a scenario's players hold (Two-Player: the Papacy and the Protestant). */
-  static List<String> powersOf(String key) {
-    return "TwoPlayer".equals(key) ? List.of("Papacy", "Protestant") : Data.MAJORS;
+  /** The seats for a number of players (Scenario Book, Games with 3 to 5 players; Two-Player Variant): each is a side,
+   *  one power or two. Empty for any other number. */
+  static List<String> seats(int players) {
+    switch (players) {
+      case 2: return List.of("Papacy", "Protestant");
+      case 3: return List.of("Ottoman and France", "Hapsburg and Papacy", "England and Protestant");
+      case 4: return List.of("Ottoman", "Hapsburg and Papacy", "England and Protestant", "France");
+      case 5: return List.of("Ottoman", "Hapsburg", "England and Protestant", "France", "Papacy");
+      case 6: return Data.MAJORS;
+      default: return List.of();
+    }
   }
 
-  /** The side for the powers one person plays: one power, a combined side (Games with 3 to 5 players), every power
-   *  (Solitaire), or none (an observer: ""); null if no side holds just those powers. */
-  static String sideFor(List<String> mine, List<String> all) {
-    if (mine.isEmpty()) return "";
-    if (mine.size() == 1) return mine.get(0);
-    if (mine.size() == all.size() && mine.containsAll(all)) return "Solitaire";
-    for (java.util.Map.Entry<String, List<String>> e : Engine.COMBINED.entrySet())
-      if (all.size() == 6 && e.getValue().size() == mine.size() && e.getValue().containsAll(mine)) return e.getKey();
-    return null;
-  }
-
-  /** The New game window (Mark, 2026-12-12: one window for the game type, the players and bots, and your side):
-   *  the scenario, the edition, and for each of the scenario's powers Me, Bot or Another player. OK sets up the
-   *  board, gives you your side and starts the bots; people who join later are offered only the powers left. */
+  /** The New game window (Mark, 2026-12-12): the number of players (2 to 6), the scenarios for it, the edition, and
+   *  each seat the Scenario Book sets for that number as Me, Bot or Another player. OK sets up the board, records the
+   *  player count, gives you your seat and starts the bots; people who join later are offered only the seats left. */
   static void offer() {
     if (!tableEmpty()) return;
     final List<String[]> sc = scenarios();
-    final String[] titles = sc.stream().map(s -> s[1]).toArray(String[]::new);
-    final javax.swing.JComboBox<String> box = new javax.swing.JComboBox<>(titles);
+    final javax.swing.JComboBox<String> count = new javax.swing.JComboBox<>(new String[] {
+      "6 players", "5 players", "4 players", "3 players", "2 players (Two-Player Variant)"});
+    final javax.swing.JComboBox<String> box = new javax.swing.JComboBox<>();
+    final List<String[]> shown = new ArrayList<>();
     final javax.swing.JRadioButton anniv = new javax.swing.JRadioButton(EDITIONS[0], true);
     final javax.swing.JRadioButton orig = new javax.swing.JRadioButton(EDITIONS[1], false);
     orig.setEnabled(false);   // Mark, 2026-12-09: greyed out until the original rule book is in the module's sources
@@ -93,43 +92,52 @@ final class Setup {
     g.add(anniv);
     g.add(orig);
     final java.util.Map<String, javax.swing.JComboBox<String>> who = new java.util.LinkedHashMap<>();
-    final javax.swing.JPanel powers = new javax.swing.JPanel(new java.awt.GridBagLayout());
+    final javax.swing.JPanel rows = new javax.swing.JPanel(new java.awt.GridBagLayout());
+    final int[] players = {6};
     final Runnable fill = () -> {
-      final String key = sc.get(Math.max(0, box.getSelectedIndex()))[0];
-      final java.util.Map<String, String> was = new java.util.HashMap<>();
-      for (java.util.Map.Entry<String, javax.swing.JComboBox<String>> e : who.entrySet()) was.put(e.getKey(), (String) e.getValue().getSelectedItem());
+      players[0] = 6 - count.getSelectedIndex();
+      // the scenarios for this number: the Two-Player Variant for 2, the others for 3 to 6
+      final Object was = box.getSelectedItem();
+      shown.clear();
+      for (String[] x : sc) if ("TwoPlayer".equals(x[0]) == (players[0] == 2)) shown.add(x);
+      final java.awt.event.ActionListener[] ls = box.getActionListeners();
+      box.removeAllItems();
+      for (String[] x : shown) box.addItem(x[1]);
+      if (was != null) box.setSelectedItem(was);
       who.clear();
-      powers.removeAll();
+      rows.removeAll();
       final java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
       c.anchor = java.awt.GridBagConstraints.WEST;
       c.insets = new java.awt.Insets(2, 0, 2, 10);
       int y = 0;
-      for (String pw : powersOf(key)) {
+      for (String seat : seats(players[0])) {
         c.gridy = y++;
         c.gridx = 0;
-        final java.awt.Image k = HandBar.key(pw, 22);
-        final javax.swing.JLabel l = new javax.swing.JLabel(pw, k == null ? null : new javax.swing.ImageIcon(k), javax.swing.SwingConstants.LEFT);
-        l.setIconTextGap(8);
-        powers.add(l, c);
+        final javax.swing.JPanel keys = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 2, 0));
+        for (String pw : Engine.powersOf(seat)) keys.add(new javax.swing.JLabel(HandBar.keyIcon(pw, 24)));
+        rows.add(keys, c);
         c.gridx = 1;
+        rows.add(new javax.swing.JLabel("Player " + y + ": " + seat), c);
+        c.gridx = 2;
         final javax.swing.JComboBox<String> cb = new javax.swing.JComboBox<>(new String[] {ME, BOT, OTHER});
-        cb.setSelectedItem(was.getOrDefault(pw, y == 1 ? ME : BOT));
-        who.put(pw, cb);
-        powers.add(cb, c);
+        cb.setSelectedItem(y == 1 ? ME : BOT);
+        who.put(seat, cb);
+        rows.add(cb, c);
       }
-      powers.revalidate();
-      final java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(powers);
+      rows.revalidate();
+      final java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(rows);
       if (w != null) w.pack();
     };
-    box.addActionListener(e -> fill.run());
+    count.addActionListener(e -> fill.run());
     fill.run();
     final javax.swing.JPanel panel = new javax.swing.JPanel();
     panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
     for (javax.swing.JComponent jc : new javax.swing.JComponent[] {
-           new javax.swing.JLabel("<html><b>Scenario</b> (Scenario Book)</html>"), box,
+           new javax.swing.JLabel("<html><b>Players</b> (Scenario Book: Games with 3 to 5 players; Two-Player Variant)</html>"), count,
+           new javax.swing.JLabel("<html><br><b>Scenario</b> (Scenario Book)</html>"), box,
            new javax.swing.JLabel("<html><br><b>Edition</b></html>"), anniv, orig,
-           new javax.swing.JLabel("<html><br><b>Who plays each power?</b><br>Me: you, on this computer. Bot: the computer."
-                                  + "<br>Another player: someone who joins this game and picks it.</html>"), powers}) {
+           new javax.swing.JLabel("<html><br><b>Who sits in each seat?</b><br>Me: you, on this computer. Bot: the computer."
+                                  + "<br>Another player: someone who joins this game and takes that seat.</html>"), rows}) {
       jc.setAlignmentX(0f);
       panel.add(jc);
     }
@@ -140,24 +148,27 @@ final class Setup {
         HisRoster.prompt();   // no set-up: Vassal's own side prompt, as before
         return;
       }
-      final String key = sc.get(Math.max(0, box.getSelectedIndex()))[0];
-      final List<String> all = powersOf(key), mine = new ArrayList<>(), bots = new ArrayList<>();
-      for (String pw : all) {
-        final Object v = who.get(pw).getSelectedItem();
-        if (ME.equals(v)) mine.add(pw);
-        else if (BOT.equals(v)) bots.add(pw);
+      final int at = box.getSelectedIndex();
+      if (at < 0 || at >= shown.size()) continue;
+      final String key = shown.get(at)[0];
+      final List<String> mine = new ArrayList<>(), bots = new ArrayList<>();
+      for (java.util.Map.Entry<String, javax.swing.JComboBox<String>> e : who.entrySet()) {
+        final Object v = e.getValue().getSelectedItem();
+        if (ME.equals(v)) mine.add(e.getKey());
+        else if (BOT.equals(v)) bots.addAll(Engine.powersOf(e.getKey()));
       }
-      final String side = sideFor(mine, all);
-      if (side == null) {
+      if (mine.size() > 1) {
         JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(),
-          "One person plays one power, every power, or one of the pairs of Games with 3 to 5 players (Scenario Book): "
-          + String.join("; ", Engine.COMBINED.keySet()) + ".", "Here I Stand", JOptionPane.INFORMATION_MESSAGE);
+          "Take one seat (or none, to watch the bots). Each seat is one player (Scenario Book).", "Here I Stand", JOptionPane.INFORMATION_MESSAGE);
         continue;
       }
       final Command c = run(key).append(Engine.set("Edition", "500th"))
-        .append(say("Edition: " + EDITIONS[0] + " (its counter mix and rules)."));
+        .append(say("Edition: " + EDITIONS[0] + " (its counter mix and rules)."))
+        .append(Engine.set("Players", String.valueOf(players[0])))
+        .append(say(players[0] + " players: " + String.join("; ", seats(players[0])) + " (Scenario Book"
+                    + (players[0] == 2 ? ", Two-Player Variant" : players[0] < 6 ? ", Games with 3 to 5 players" : "") + ")."));
       GameModule.getGameModule().sendAndLog(c);
-      if (!side.isEmpty()) HisRoster.claim(side);
+      if (!mine.isEmpty()) HisRoster.claim(mine.get(0));
       if (!bots.isEmpty()) {
         final Command b = Engine.act("bots", String.join(",", bots));
         if (Engine.refused.isEmpty()) GameModule.getGameModule().sendAndLog(b);
