@@ -59,7 +59,9 @@ final class Guide {
       try { final String w = waitingOn(); if (!w.isEmpty()) s += " · " + w; }
       catch (RuntimeException e) { /* the label must never stop the turn guide */ }
     }
-    if (!s.equals(label.getText())) label.setText(s);
+    // at most about 280 pixels wide, wrapped onto a second line, so the toolbar fits one row of a 13" laptop (Mark, 2026-12-12)
+    final String ls = "<html><div style='width:280px'>" + esc(s) + "</div></html>";
+    if (!ls.equals(label.getText())) { label.setText(ls); label.setToolTipText(s.trim().isEmpty() ? null : s); }
     final boolean h = on && hot && !"Over".equals(Engine.phase());
     final String bt = h ? "<html><center><b><font color='#0b7a0b'>Turn \u25BE<br>\u25B6 finish the phase</font></b></center></html>" : "Turn \u25BE";
     if (!bt.equals(button.getText())) {

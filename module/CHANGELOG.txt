@@ -1,3 +1,10 @@
+v0.3.123
+- Hand buttons show each power's key (the Luther rose for the Protestant) in place of its name, with the cards in
+  hand, the Home cards and the pass mark.
+- The toolbar fits one row on a 13-inch laptop: the less used buttons (Reference Card, pieces, Victory record, notes,
+  dice, turn-based play, retire) are in a "More" menu, and the status text wraps onto two lines.
+- The Charts window is now "Reference Card", with tabs "Page 1" and "Page 2", and opens as wide as the card.
+
 v0.3.122
 - Toolbar: the windows' buttons show a meaningful icon and no text (the tooltip says what each is): power cards,
   Religious Struggle, force pool, card table, pieces, reference card, Victory record. Buttons are 36 pixels high, and

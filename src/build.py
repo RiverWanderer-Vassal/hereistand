@@ -799,12 +799,12 @@ x.close()
 x.close()
 
 # ---- player aids
-x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='icon_charts.png', name='Charts', text='',
+x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='icon_charts.png', name='Reference Card', text='',
        tooltip='The reference card: actions and combat (PAC-1)')
 x.open('VASSAL.build.widget.TabWidget', entryName='Charts')
 # the reference card (PAC-1, 2017) a page a tab at full size (Mark, 2026-12-12); the Victory record is its own window,
 # filled in by the rules (VictoryRecord.java)
-for f, t in (('reference-p1.jpg', 'Reference card, page 1'), ('reference-p2.jpg', 'Reference card, page 2')):
+for f, t in (('reference-p1.jpg', 'Page 1'), ('reference-p2.jpg', 'Page 2')):
     x.leaf('VASSAL.build.widget.Chart', chartName=t, description='', fileName=f, zoomLevels='0.5,0.75,1.0', zoomStart=3)
 x.close()
 x.close()

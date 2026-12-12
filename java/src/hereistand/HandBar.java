@@ -73,6 +73,10 @@ final class HandBar {
     final Container bar = GameModule.getGameModule().getToolBar();
     for (JButton b : BUTTONS.values()) bar.remove(b);
     BUTTONS.clear();
+    if (more != null) bar.remove(more);
+    for (AbstractButton b : MORE.keySet()) b.setVisible(true);
+    MORE.clear();
+    more = null;
     SHOWN.clear();
   }
 
@@ -119,6 +123,7 @@ final class HandBar {
   /** Called by the turn guide twice a second: repaints a button only when its numbers change. */
   static void refresh() {
     if (BUTTONS.isEmpty()) return;
+    hideMore();
     final boolean on = GameModule.getGameModule().getGameState().isGameStarted();
     for (java.util.Map.Entry<String, JButton> e : BUTTONS.entrySet()) {
       final String pw = e.getKey();
@@ -134,7 +139,7 @@ final class HandBar {
       if (key.equals(SHOWN.get(pw))) continue;
       SHOWN.put(pw, key);
       b.setIcon(new HandIcon(pw, st[1], st[2], st[3]));
-      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Big number: cards in hand. H: Home cards still in hand."
+      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand. H: Home cards still in hand."
                        + "<br>Green tick: may pass now. Ring: has passed.</html>");
     }
   }
@@ -146,9 +151,104 @@ final class HandBar {
       "Force Pool", "The force pool: the units and leaders not on the map (5)",
       "Cards", "The card table: the deck, the discard pile and cards out of play");
 
+  /** The less used buttons, moved into the "More" menu so the toolbar fits one row of a 13" laptop (Mark, 2026-12-12):
+   *  the charts, the piece palette, notes, dice, retire, the Victory record and turn-based play. */
+  private static JButton more;
+  private static final java.util.Map<AbstractButton, String> MORE = new LinkedHashMap<>();
+
+  /** The launch button of a Vassal toolbar component, if it has one. */
+  private static AbstractButton launch(Object o) {
+    for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+      for (String f : new String[] {"launch", "retireButton", "launchButton"}) {
+        try {
+          final java.lang.reflect.Field fd = c.getDeclaredField(f);
+          fd.setAccessible(true);
+          if (fd.get(o) instanceof AbstractButton) return (AbstractButton) fd.get(o);
+        }
+        catch (ReflectiveOperationException | RuntimeException e) { /* not this one */ }
+      }
+    }
+    return null;
+  }
+
+  private static void gatherMore(Container bar) {
+    final GameModule gm = GameModule.getGameModule();
+    final java.util.Map<AbstractButton, String> found = new LinkedHashMap<>();
+    for (VASSAL.build.module.ChartWindow w : gm.getAllDescendantComponentsOf(VASSAL.build.module.ChartWindow.class)) { final AbstractButton b = launch(w); if (b != null) found.put(b, "Reference Card"); fit(w); }
+    for (VASSAL.build.module.PieceWindow w : gm.getAllDescendantComponentsOf(VASSAL.build.module.PieceWindow.class)) { final AbstractButton b = launch(w); if (b != null && b.getParent() == bar) found.put(b, "Pieces: the counter palette"); }
+    if (VictoryRecord.button() != null) found.put(VictoryRecord.button(), "Victory record and luck");
+    for (VASSAL.build.module.NotesWindow w : gm.getAllDescendantComponentsOf(VASSAL.build.module.NotesWindow.class)) { final AbstractButton b = launch(w); if (b != null) found.put(b, "Notes"); }
+    for (VASSAL.build.module.DiceButton w : gm.getAllDescendantComponentsOf(VASSAL.build.module.DiceButton.class)) { final AbstractButton b = launch(w); if (b != null) found.put(b, "Roll dice (outside the rules)"); }
+    for (Component c : bar.getComponents()) {
+      if (!(c instanceof AbstractButton)) continue;
+      for (java.awt.event.ActionListener l : ((AbstractButton) c).getActionListeners())
+        if (l.getClass().getName().startsWith("vbase.room.")) found.put((AbstractButton) c, null);   // its own text: "Turn-based…"
+    }
+    for (VASSAL.build.module.PlayerRoster w : gm.getAllDescendantComponentsOf(VASSAL.build.module.PlayerRoster.class)) { final AbstractButton b = launch(w); if (b != null) found.put(b, null); }
+    MORE.clear();
+    MORE.putAll(found);
+  }
+
+  /** The Reference Card window opens as wide as the card, as tall as the screen allows (Mark, 2026-12-12). */
+  private static final java.util.Set<Object> FITTED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+  private static void fit(VASSAL.build.module.ChartWindow w) {
+    if (!FITTED.add(w)) return;
+    try {
+      final java.lang.reflect.Field f = VASSAL.build.module.ChartWindow.class.getDeclaredField("frame");
+      f.setAccessible(true);
+      final java.awt.Window frame = (java.awt.Window) f.get(w);
+      if (frame == null) return;
+      frame.addComponentListener(new java.awt.event.ComponentAdapter() {
+        @Override public void componentShown(java.awt.event.ComponentEvent e) {
+          javax.swing.SwingUtilities.invokeLater(() -> {
+            frame.pack();
+            final java.awt.Rectangle screen = frame.getGraphicsConfiguration() != null
+              ? frame.getGraphicsConfiguration().getBounds() : new java.awt.Rectangle(java.awt.Toolkit.getDefaultToolkit().getScreenSize());
+            final Dimension d = frame.getSize();
+            final int bar = javax.swing.UIManager.getInt("ScrollBar.width") > 0 ? javax.swing.UIManager.getInt("ScrollBar.width") : 16;
+            final boolean tall = d.height > screen.height - 60;
+            frame.setSize(Math.min(d.width + (tall ? bar + 2 : 0), screen.width), Math.min(d.height, screen.height - 60));
+            if (frame.getY() + frame.getHeight() > screen.y + screen.height) frame.setLocation(frame.getX(), screen.y + 30);
+          });
+        }
+      });
+    }
+    catch (ReflectiveOperationException | RuntimeException e) { /* Vassal's own size then */ }
+  }
+
+  private static void showMore() {
+    final javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+    for (java.util.Map.Entry<AbstractButton, String> e : MORE.entrySet()) {
+      final AbstractButton b = e.getKey();
+      String text = e.getValue() != null ? e.getValue() : b.getText();
+      if (text == null || text.isEmpty()) text = b.getToolTipText();
+      if (text == null || text.isEmpty()) continue;
+      final javax.swing.JMenuItem it = new javax.swing.JMenuItem(text.replaceAll("<[^>]*>", " ").trim(), b.getIcon());
+      it.setToolTipText(b.getToolTipText());
+      it.setEnabled(b.isEnabled());
+      it.addActionListener(a -> b.doClick());
+      m.add(it);
+    }
+    m.show(more, 0, more.getHeight());
+  }
+
+  /** Keeps the less used buttons off the bar (Vassal shows them again now and then). */
+  static void hideMore() {
+    for (AbstractButton b : MORE.keySet()) if (b.isVisible()) b.setVisible(false);
+  }
+
   /** One height and even gaps for every button on the toolbar (Mark, 2026-12-12). */
   static void standardise() {
     final Container bar = GameModule.getGameModule().getToolBar();
+    if (more == null && !BUTTONS.isEmpty()) {
+      more = new JButton("More \u25BE");
+      more.setFocusable(false);
+      more.setToolTipText("The less used windows and tools: charts, pieces, notes, dice, the Victory record, turn-based play, retire");
+      more.addActionListener(e -> showMore());
+      bar.add(more);
+    }
+    if (more != null) { gatherMore(bar); hideMore(); }
     for (java.util.Map.Entry<String, String> t : TIPS.entrySet()) {
       final Map m = Map.getMapById(t.getKey()) != null ? Map.getMapById(t.getKey()) : Engine.map(t.getKey());
       if (m != null && m.getLaunchButton() != null) m.getLaunchButton().setToolTipText(t.getValue());
@@ -172,13 +272,29 @@ final class HandBar {
     else if (c instanceof javax.swing.JPanel) for (Component k : ((Container) c).getComponents()) size(k);
   }
 
+  /** The key pictures of the powers (the Protestant has no key: the Luther rose of its hand marker), at a height. */
+  private static final java.util.Map<String, java.awt.Image> KEYS = new java.util.HashMap<>();
+
+  static java.awt.Image key(String pw, int height) {
+    return KEYS.computeIfAbsent(pw + "@" + height, k -> {
+      try {
+        final String name = "Protestant".equals(pw) ? "Protestant_hand.svg" : pw + "_key.svg";
+        final VASSAL.tools.imageop.ImageOp src = VASSAL.tools.imageop.Op.load(name);
+        final int h0 = src.getHeight();
+        if (h0 <= 0) return null;
+        return VASSAL.tools.imageop.Op.scale(src, height / (double) h0).getImage();
+      }
+      catch (Exception e) { return null; }
+    });
+  }
+
   /** The button face: the faction's colour, its name, the cards in hand, the Home cards, the pass mark. */
   static final class HandIcon implements Icon {
     private final String pw, cards, home, mark;
 
     HandIcon(String pw, String cards, String home, String mark) { this.pw = pw; this.cards = cards; this.home = home; this.mark = mark; }
 
-    @Override public int getIconWidth() { return 74; }
+    @Override public int getIconWidth() { return 66; }
     @Override public int getIconHeight() { return HEIGHT - 10; }
 
     @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
@@ -192,15 +308,22 @@ final class HandBar {
       g.fillRoundRect(x, y, w, h, 6, 6);
       g.setColor(bg.darker());
       g.drawRoundRect(x, y, w - 1, h - 1, 6, 6);
+      final java.awt.Image key = key(pw, h - 4);   // the power's key (Mark, 2026-12-12: its picture, not its name)
+      if (key != null) g.drawImage(key, x + 2, y + 2, null);
+      else {
+        g.setColor(fg);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
+        g.drawString(pw.length() > 4 ? pw.substring(0, 4) : pw, x + 2, y + h / 2 + 4);
+      }
       g.setColor(fg);
-      g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
-      g.drawString(pw.length() > 4 ? pw.substring(0, 4) : pw, x + 4, y + h / 2 + 4);
       g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
       final FontMetrics fm = g.getFontMetrics();
-      g.drawString(cards, x + 34 - fm.stringWidth(cards) / 2, y + h / 2 + 5);
+      final int mid = x + h + 9;
+      g.drawString(cards, mid - fm.stringWidth(cards) / 2, y + h / 2 + 3);
       if (!"0".equals(home)) {
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
-        g.drawString("H" + home, x + 44, y + h - 4);
+        final String hs = "H" + home;
+        g.drawString(hs, mid - g.getFontMetrics().stringWidth(hs) / 2, y + h - 2);
       }
       final int r = 12, cx = x + w - r - 3, cy = y + (h - r) / 2;
       if ("may".equals(mark)) {
