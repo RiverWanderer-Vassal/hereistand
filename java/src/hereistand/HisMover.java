@@ -182,12 +182,9 @@ public class HisMover extends PieceMover {
     final String why;
     if ("refuse".equals(r[0])) why = r[1];
     else if ("navalstart".equals(r[0])) {   // a Naval Move action, then this move declared in it (16.1)
-      Command c = Engine.act("spend", "Naval move");
-      if (Engine.refused.isEmpty() && Naval.pending() != null) {
-        final Command d = Engine.act("naval", "add", r[1], r[2], r[3], r[4]);
-        if (!Engine.refused.isEmpty()) GameModule.getGameModule().warn("Not declared: " + Engine.refused);
-        else c = c.append(d);
-      }
+      // the move waits in NavalDrag until the action starts (Naval.start), after any Response card window (6.1)
+      Command c = Engine.set("NavalDrag", String.join(">", r[1], r[2], r[3], r[4])).append(Engine.act("spend", "Naval move"));
+      if (!Engine.refused.isEmpty()) c = c.append(Engine.set("NavalDrag", ""));
       if (Engine.refused.isEmpty() || Naval.pending() != null) {
         Steps.record(c, false);
         javax.swing.SwingUtilities.invokeLater(() -> { Guide.deselect(); Guide.refresh(); });

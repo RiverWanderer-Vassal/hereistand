@@ -25,6 +25,14 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Dragged naval moves and Response cards (v0.3.136)
+Mark, 2026-12-12 ("STILL can't move a fleet ... in Algiers"): HisMover's "navalstart" spent the Naval move and then
+declared the drag at once, but when a Response window (Foul Weather) opened first no Naval Move was pending yet, so the
+declaration was skipped and the ships stayed. Now the drag is kept in property NavalDrag (from>to>n>power) and
+Naval.start declares it when the action starts; Land.newImpulse clears it. Test: a corsair/squadron fleet in Algiers
+dragged to the Barbary Coast, with England's Response window passed, is declared and moves (the v0.3.118 test only
+checked the route, not the move).
+
 ## Joining a siege (v0.3.135)
 Mark, 2026-12-12: reinforcements to a siege before the assault. Rule 15.1 (last paragraph of the procedure): units
 joining a stack already besieging may take part in the assault. Land.afterEntry used to treat every entry that

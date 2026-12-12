@@ -170,7 +170,19 @@ final class Naval {
   }
 
   static Command start(String active) {
-    return setState("declare", active, "").append(Setup.say(active + " takes a Naval Move action: declare each move, then make them together (16.1)."));
+    Command c = setState("declare", active, "").append(Setup.say(active + " takes a Naval Move action: declare each move, then make them together (16.1)."));
+    // the drag that took the action (HisMover): its move is declared now, also when a Response card window came first
+    // (Mark, 2026-12-12: a fleet dragged out of Algiers stayed put while another power could answer the action)
+    final String[] f = Engine.prop("NavalDrag").split(">");
+    if (f.length == 4) {
+      c = c.append(Engine.set("NavalDrag", ""));
+      final int n = Integer.parseInt(f[2]);
+      if (moveBlock(active, f[0], f[1], n, f[3]).isEmpty()) {
+        c = c.append(setState("declare", active, String.join(">", f)))
+             .append(Setup.say(active + " declares " + n + " " + Diplo.adj(f[3]) + " naval unit" + (n == 1 ? "" : "s") + " from " + f[0] + " to " + f[1] + " (16.1)."));
+      }
+    }
+    return c;
   }
 
   static List<String> declared() {

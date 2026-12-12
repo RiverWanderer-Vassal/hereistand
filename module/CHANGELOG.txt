@@ -1,3 +1,9 @@
+v0.3.136
+- Naval moves by drag: a fleet dragged to the next sea zone or port now moves even when another power may first answer
+  the Naval Move with a Response card (Foul Weather, 6.1). The dragged move waited for no one and was lost, so the ships
+  stayed put (Mark: a fleet in Algiers could not be moved to the Barbary Coast). It is now declared as soon as the
+  Naval Move goes ahead; then "Make the moves" in the Turn menu, or more drags, as before.
+
 v0.3.135
 - Sieges: units moving in to join their own power's siege no longer restart it, so the besiegers may still assault
   that impulse, newcomers included (15.1). Before, the reinforced siege counted as begun that impulse and the assault
