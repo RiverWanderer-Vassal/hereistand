@@ -30,7 +30,8 @@ Mark, 2026-12-12: "Dice rolls need showing with icons in the log. Results: highl
 Setup.say -> Setup.dice: on a line with "[a, b, ...]" or "rolls a+b", the dice become <img src='dieN.png'> (drawn by
 build.py die_faces(), 18 px) and the outcome (Setup.OUTCOME: N hits, X wins ..., fails/succeeds, becomes
 Protestant/Catholic) is wrapped in bold red. GlobalOptions chatterHTMLSupport='Always' (core default Never). Plain-text
-log copies (vmcore ChatLog) carry the HTML tags: ask Core if they should be stripped there.
+log copies: vmcore.ChatLog saves the chat window's rendered text, so no tags reach them, but a picture is a blank there;
+v0.3.139 keeps the numbers beside the faces in small grey "[a, b]" so the copies (and test reports) keep each roll.
 
 ## Spring deployment lights (v0.3.137)
 Mark, 2026-12-12: "spring deployment could be shown by highlighting like winter and movement". MoveTool.springPreview

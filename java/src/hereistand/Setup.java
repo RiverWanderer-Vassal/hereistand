@@ -317,7 +317,10 @@ final class Setup {
     text = b.toString();
     m = DICE_LIST.matcher(text);
     final StringBuffer l = new StringBuffer();
-    while (m.find()) m.appendReplacement(l, java.util.regex.Matcher.quoteReplacement(faces(m.group(1).split(", "))));
+    // the numbers stay too, small and grey: the saved text copy of the log (vmcore.ChatLog reads the window's text,
+    // where a picture is only a blank) keeps the dice (coordinator, 2026-12-12: the saved logs stay clean and whole)
+    while (m.find()) m.appendReplacement(l, java.util.regex.Matcher.quoteReplacement(faces(m.group(1).split(", "))
+                                                     + " <font color='#777777'>[" + m.group(1) + "]</font>"));
     m.appendTail(l);
     m = DICE_SUM.matcher(l.toString());
     final StringBuffer s = new StringBuffer();
