@@ -25,6 +25,13 @@ Cards.originalEdition() switches rules. docs/editions.md lists every difference 
 the 2010 card events and rules (see editions.md); open: Copernicus/Servetus in Victory Determination, Scots Raid
 squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor activation by building.
 
+## Dice in the log (v0.3.138)
+Mark, 2026-12-12: "Dice rolls need showing with icons in the log. Results: highlight the outcome in bold red".
+Setup.say -> Setup.dice: on a line with "[a, b, ...]" or "rolls a+b", the dice become <img src='dieN.png'> (drawn by
+build.py die_faces(), 18 px) and the outcome (Setup.OUTCOME: N hits, X wins ..., fails/succeeds, becomes
+Protestant/Catholic) is wrapped in bold red. GlobalOptions chatterHTMLSupport='Always' (core default Never). Plain-text
+log copies (vmcore ChatLog) carry the HTML tags: ask Core if they should be stripped there.
+
 ## Spring deployment lights (v0.3.137)
 Mark, 2026-12-12: "spring deployment could be shown by highlighting like winter and movement". MoveTool.springPreview
 (from the Guide tick) arms the person's own deployment once per power a turn: the capital with the larger formation

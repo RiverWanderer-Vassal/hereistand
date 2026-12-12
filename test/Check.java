@@ -761,7 +761,7 @@ public class Check extends VassalTest {
     expect("Henry done", String.valueOf(propM.invoke(null, "DiploStep")), "");
     papalDiplo.accept("203");
     seeded.set(null, new java.util.Random(3));
-    logged("Corsair Raid (203)", act(act, "diplo", "203 Corsair Raid"), "Corsair Raid: [");
+    logged("Corsair Raid (203)", act(act, "diplo", "203 Corsair Raid"), "Corsair Raid: <img src='die");   // the dice as faces (Setup.dice)
     seeded.set(null, null);
     for (int i = 0; i < 4 && String.valueOf(propM.invoke(null, "DiploStep")).startsWith("corsair"); i++) {
       final java.lang.reflect.Method mh = dev.getDeclaredMethod("mainHand", String.class);
@@ -2118,7 +2118,8 @@ public class Check extends VassalTest {
     // a Combat card in the dealt Ottoman hand opens the window first: declare none (21.7, 14)
     for (int i = 0; i < 2 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) fwf0 += "\n" + run.apply("combat", new String[] {"done"});
     final String fwf = fwf0;
-    logged("Fight Foreign War (21.7)", fwf, "Revolt in Egypt (21.7): the Ottoman rolls 3 dice [6, 6, 6], 3 hits; the Egyptians roll 3 dice [1, 1, 1], 0 hits.");
+    logged("Fight Foreign War (21.7)", fwf, "Revolt in Egypt (21.7): the Ottoman rolls 3 dice <img src='die6.png'><img src='die6.png'><img src='die6.png'>, <b><font color='#c00000'>3 hits</font></b>; "
+           + "the Egyptians roll 3 dice <img src='die1.png'><img src='die1.png'><img src='die1.png'>, <b><font color='#c00000'>0 hits</font></b>.");   // die faces, results in bold red (Mark, 2026-12-12)
     logged("the war is won (21.7)", fwf, "Revolt in Egypt is over: the Ottoman wins 1 War Winner VP");
     expect("no foreign war left (21.7)", String.valueOf(prop.invoke(null, "ForeignWars")), "");
     final java.lang.reflect.Method okM = Class.forName("hereistand.Combat", true, cl).getDeclaredMethod("ok", int.class, String.class, String.class, String.class, String.class, String.class, String.class);

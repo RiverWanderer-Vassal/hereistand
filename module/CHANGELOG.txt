@@ -1,3 +1,7 @@
+v0.3.138
+- Dice in the log: each roll shows die faces, and what it decided (hits, who wins, fails or succeeds, a space becoming
+  Protestant or Catholic) is in bold red. The module now lets the chat log show HTML.
+
 v0.3.137
 - Spring deployment lit like Winter and movement: when your deployment comes up, your capital and every space its
   largest formation may reach are lit at once; click a lit space to deploy there (10). Esc or a click elsewhere puts
