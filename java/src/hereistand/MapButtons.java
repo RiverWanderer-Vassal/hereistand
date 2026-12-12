@@ -25,12 +25,13 @@ import java.util.List;
 /**
  * The map's own buttons down its right edge, as in Waterloo 200 and the C&C UE modules (Mark, 2026-12-12: "the map
  * coding and buttons used in Waterloo 200/CCUE are preferable"): zoom in, zoom out, the whole map, and a picture of the
- * map (Vassal's Save Image). Painted on the map in window coordinates, well spaced; a pointer resting on one names it.
+ * map (Vassal's Save Image), and a comment on the game for the test report (Mark, 2026-12-12). Painted on the map in window coordinates, well spaced; a pointer resting on one names it.
  * The maps' toolbar zoom and Save Image buttons are taken away.
  */
 final class MapButtons extends MouseAdapter implements Drawable {
-  static final int ZOOM_IN = 0, ZOOM_OUT = 1, FIT = 2, PHOTO = 3;
-  static final String[] TIPS = {"Zoom in", "Zoom out", "The whole map", "Save a picture of the map"};
+  static final int ZOOM_IN = 0, ZOOM_OUT = 1, FIT = 2, PHOTO = 3, COMMENT = 4;
+  static final String[] TIPS = {"Zoom in", "Zoom out", "The whole map", "Save a picture of the map",
+                                "Comment on the game (goes in the log, for the test report)"};
   static final Color FACE = new Color(255, 250, 235, 215), EDGE = new Color(0x8c7a52), INK = new Color(0x2a1d0a);
   static final int SIZE = 30, STEP = 38, MARGIN = 10;
 
@@ -39,14 +40,14 @@ final class MapButtons extends MouseAdapter implements Drawable {
   private final Map map;
   private final Zoomer zoomer;
   private final ImageSaver saver;
-  private final int count;
+  private final int[] ids;   // the buttons shown, top to bottom
   private int hover = -1;
 
   private MapButtons(Map map, Zoomer zoomer, ImageSaver saver) {
     this.map = map;
     this.zoomer = zoomer;
     this.saver = saver;
-    this.count = saver != null ? 4 : 3;
+    this.ids = saver != null ? new int[] {ZOOM_IN, ZOOM_OUT, FIT, PHOTO, COMMENT} : new int[] {ZOOM_IN, ZOOM_OUT, FIT, COMMENT};
   }
 
   /** On every map with a Zoomer: the painted buttons in place of the toolbar ones. */
@@ -108,7 +109,7 @@ final class MapButtons extends MouseAdapter implements Drawable {
   }
 
   private int hit(Point p) {
-    for (int i = 0; i < count; i++) if (at(i).contains(p)) return i;
+    for (int i = 0; i < ids.length; i++) if (at(i).contains(p)) return i;
     return -1;
   }
 
@@ -127,17 +128,36 @@ final class MapButtons extends MouseAdapter implements Drawable {
     if (i < 0) return;
     pressed = true;
     e.consume();
-    switch (i) {
+    switch (ids[i]) {
       case ZOOM_IN: zoomer.zoomIn(); break;
       case ZOOM_OUT: zoomer.zoomOut(); break;
       case FIT: fit(); break;
       case PHOTO: if (saver != null) saver.writeMapAsImage(); break;
+      case COMMENT: setHover(-1); comment(); break;
       default: break;
     }
   }
 
   @Override public void mouseReleased(MouseEvent e) { if (pressed) { e.consume(); pressed = false; } }
   @Override public void mouseClicked(MouseEvent e) { if (hit(e.getPoint()) >= 0) e.consume(); }
+
+  /**
+   * A comment on the game for the test report, as Waterloo 200's map button: a "#comment" line in everyone's log with
+   * the player's name, the turn and the phase or impulse.
+   */
+  static void comment() {
+    final GameModule gm = GameModule.getGameModule();
+    final String text = javax.swing.JOptionPane.showInputDialog(gm.getPlayerWindow(),
+        "Your comment on the game so far (a bug, the rules, the display, an idea).\nIt goes in the log for everyone, marked #comment.",
+        "Comment on the game", javax.swing.JOptionPane.PLAIN_MESSAGE);
+    if (text == null || text.trim().isEmpty()) return;
+    final String imp = Engine.prop("Impulse");
+    final String when = "Turn " + Engine.turn() + ", " + Engine.phase() + (imp.isEmpty() ? "" : ", " + imp + " impulse");
+    final VASSAL.command.Command c = new VASSAL.build.module.Chatter.DisplayText(gm.getChatter(),
+        "#comment (" + gm.getPrefs().getValue(GameModule.REAL_NAME) + ", " + when + "): " + text.trim());
+    c.execute();
+    gm.sendAndLog(c);
+  }
 
   /** The whole map in the window. */
   private void fit() {
@@ -160,22 +180,33 @@ final class MapButtons extends MouseAdapter implements Drawable {
       final AffineTransform t = g.getTransform();   // drawn in window pixels, as Waterloo 200's map buttons
       t.scale(os, os);
       g.setTransform(t);
-      for (int i = 0; i < count; i++) {
+      for (int i = 0; i < ids.length; i++) {
         final Rectangle r = at(i);
         g.setColor(FACE);
         g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
         g.setColor(i == hover ? new Color(0xb0402a) : EDGE);
         g.setStroke(new BasicStroke(i == hover ? 2.2f : 1.5f));
         g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
-        icon(g, i, r);
+        icon(g, ids[i], r);
       }
-      if (hover >= 0 && hover < count) tip(g, at(hover), TIPS[hover]);
+      if (hover >= 0 && hover < ids.length) tip(g, at(hover), TIPS[ids[hover]]);
     }
     finally { g.dispose(); }
   }
 
   private static void icon(Graphics2D g, int i, Rectangle r) {
     g.setColor(INK);
+    if (i == COMMENT) {   // a speech bubble with lines of writing, as Waterloo 200's
+      g.setStroke(new BasicStroke(1.6f));
+      final int x = r.x + 6, y = r.y + 7, w = 18, h = 12;
+      g.drawRoundRect(x, y, w, h, 5, 5);
+      g.drawLine(x + 4, y + h, x + 3, y + h + 5);
+      g.drawLine(x + 3, y + h + 5, x + 9, y + h);
+      g.setStroke(new BasicStroke(1.2f));
+      g.drawLine(x + 4, y + 4, x + w - 4, y + 4);
+      g.drawLine(x + 4, y + 8, x + w - 7, y + 8);
+      return;
+    }
     if (i == PHOTO) {   // a camera
       g.setStroke(new BasicStroke(1.6f));
       g.drawRoundRect(r.x + 6, r.y + 10, 18, 12, 3, 3);

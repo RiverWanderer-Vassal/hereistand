@@ -56,6 +56,7 @@ final class HandBar {
     for (String pw : Data.MAJORS) {
       final JButton b = new JButton();
       b.setFocusable(false);
+      b.setVisible(false);   // shown by refresh once a game is on, with its face: never an empty button
       b.setToolTipText("The " + pw + " hand of cards");
       b.addActionListener(e -> open(pw));
       BUTTONS.put(pw, b);
@@ -101,6 +102,7 @@ final class HandBar {
     String mark = "";
     String why;
     if (passed(pw)) { mark = "passed"; why = Data.The(pw) + " has passed (11)"; }
+    else if (!"Action".equals(Engine.phase())) why = "passing comes in the Action Phase (11)";   // no "may pass" at set-up or the deal (Mark: "initial hand buttons look dodgy")
     else {
       final String block = mine ? Engine.passBlock(pw) : home > 0 ? pw + " may not pass with a Home card in hand (11)"
                          : h.size() > r.admin ? pw + " may not pass holding more cards than " + r.name + "'s admin rating of " + r.admin + " (11)" : "";
@@ -130,18 +132,20 @@ final class HandBar {
       final String pw = e.getKey();
       final JButton b = e.getValue();
       final boolean show = on && Engine.players().contains(pw);
-      if (b.isVisible() != show) b.setVisible(show);
+      if (!show && b.isVisible()) b.setVisible(false);
+      if (show && !b.isVisible() && b.getIcon() != null) b.setVisible(true);
       final Map m = handMap(pw);
       if (m != null && m.getLaunchButton() != null && m.getLaunchButton().isVisible()) m.getLaunchButton().setVisible(false);
       if (!show) continue;
       final String[] st;
       try { st = state(pw); } catch (RuntimeException x) { continue; }
       String adm = "";
-      try { adm = String.valueOf(Engine.ruler(pw).admin); } catch (RuntimeException x) { /* no ruler yet */ }
+      if (!Engine.prop("Ruler " + pw).isEmpty()) adm = String.valueOf(Engine.ruler(pw).admin);   // blank until set-up names the ruler
       final String key = String.join("|", st) + "|" + adm;
       if (key.equals(SHOWN.get(pw))) continue;
       SHOWN.put(pw, key);
       b.setIcon(new HandIcon(pw, st[1], st[2], st[3]));
+      if (!b.isVisible()) b.setVisible(true);
       b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand. House: Home cards still in hand. A: the ruler's admin rating (11: cards kept to pass)."
                        + "<br>\u201cmay pass\u201d once the power may pass (11).</html>");
     }
@@ -321,9 +325,7 @@ final class HandBar {
 
     HandIcon(String pw, String cards, String home, String mark) {
       this.pw = pw; this.cards = cards; this.home = home; this.mark = mark;
-      String a = "";
-      try { a = String.valueOf(Engine.ruler(pw).admin); } catch (RuntimeException e) { /* no ruler yet */ }
-      this.admin = a;
+      this.admin = Engine.prop("Ruler " + pw).isEmpty() ? "" : String.valueOf(Engine.ruler(pw).admin);   // blank before set-up
     }
 
     @Override public int getIconWidth() { return 98; }
@@ -375,7 +377,7 @@ final class HandBar {
         g.drawPolyline(new int[] {hx, hx + 4, hx + 8}, new int[] {hy + 4, hy, hy + 4}, 3);
         g.drawRect(hx + 1, hy + 4, 6, 5);
         g.drawString(home, hx + 11, top);
-        g.drawString("A:" + admin, tx, bottom);
+        if (!admin.isEmpty()) g.drawString("A:" + admin, tx, bottom);
       }
       g.dispose();
     }
