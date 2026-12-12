@@ -554,6 +554,17 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Map buttons, rings, Hungary check (v0.3.124)
+- MapButtons.java: painted buttons (zoom in/out, fit, Save image) on every map with a Zoomer, as Waterloo 200's Buttons;
+  toolbar zoom/ImageSaver buttons hidden; its MouseListener goes first on the view and consumes presses on a button.
+  Installed by Guide (not in tests). Also adds Recap.Rings to Europe.
+- Recap: "Control changed elsewhere" line; RINGS per power = spaces whose control changed since its last own step,
+  drawn as orange dashed rings during that step.
+- Minor.hungaryCheck also at the end of Land.afterLosses (every field battle end) and after an assault with chosen
+  losses (Mark's game 26121202: Hungary down to 1 regular after Buda, defeat came only at a later assault).
+- Spring.nearestEnemyFirst sorts destinations by land steps from spaces an enemy at war controls or occupies;
+  Guide.bySpaceInOrder keeps that order.
+
 ## Status row, More menu, New game window (v0.3.123)
 - Guide.row(): undo/redo, Turn and the status label in a JPanel at the NORTH of the player window's control panel
   (toolbar if none). Turn button has a fixed width (client property his.fixedWidth, read by HandBar.size).

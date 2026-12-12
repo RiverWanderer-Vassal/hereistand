@@ -38,9 +38,52 @@ final class Recap {
       final String p = e.getKey();
       final boolean was = OWN.getOrDefault(p, false), is = e.getValue();
       if (!SNAP.containsKey(p)) { SNAP.put(p, snapshot(p)); OWN.put(p, is); continue; }   // first look: no summary
-      if (was && !is) { SNAP.put(p, snapshot(p)); TEXT.remove(p); }
-      if (!was && is) TEXT.put(p, diff(p, SNAP.get(p), snapshot(p)));
+      if (was && !is) { SNAP.put(p, snapshot(p)); TEXT.remove(p); if (RINGS.remove(p) != null) repaint(); }
+      if (!was && is) { TEXT.put(p, diff(p, SNAP.get(p), snapshot(p))); repaint(); }
       OWN.put(p, is);
+    }
+  }
+
+  /** The spaces whose control changed since the power's last own step: ringed on the map during its step. */
+  private static final Map<String, java.util.Set<String>> RINGS = new HashMap<>();
+
+  static java.util.Set<String> ringed() {
+    final java.util.Set<String> out = new java.util.TreeSet<>();
+    for (Map.Entry<String, Boolean> e : OWN.entrySet()) if (Boolean.TRUE.equals(e.getValue()) && RINGS.containsKey(e.getKey())) out.addAll(RINGS.get(e.getKey()));
+    return out;
+  }
+
+  private static void repaint() {
+    final VASSAL.build.module.Map eu = Engine.map(Religion.EUROPE);
+    if (eu != null && eu.getView() != null) eu.getView().repaint();
+  }
+
+  /** The rings on the Europe map. */
+  static final class Rings implements VASSAL.build.module.map.Drawable {
+    @Override public boolean drawAboveCounters() { return true; }
+    @Override public void draw(java.awt.Graphics g0, VASSAL.build.module.Map m) {
+      final java.util.Set<String> r = ringed();
+      if (r.isEmpty()) return;
+      final java.awt.Graphics2D g = (java.awt.Graphics2D) g0.create();
+      try {
+        final double os = g.getDeviceConfiguration().getDefaultTransform().getScaleX();
+        final double z = m.getZoom() * os;
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        final int rad = (int) Math.round(62 * z);
+        for (String n : r) {
+          final Data.Space s = Data.SPACES.get(n);
+          if (s == null) continue;
+          final java.awt.Point p = m.mapToDrawing(new java.awt.Point(s.x, s.y), os);
+          g.setColor(new java.awt.Color(0, 0, 0, 150));
+          g.setStroke(new java.awt.BasicStroke((float) Math.max(3, 9 * z)));
+          g.drawOval(p.x - rad, p.y - rad, 2 * rad, 2 * rad);
+          g.setColor(new java.awt.Color(0xff, 0x8c, 0x00));
+          g.setStroke(new java.awt.BasicStroke((float) Math.max(2, 6 * z), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND, 1f,
+                                               new float[] {(float) (18 * z), (float) (10 * z)}, 0f));
+          g.drawOval(p.x - rad, p.y - rad, 2 * rad, 2 * rad);
+        }
+      }
+      finally { g.dispose(); }
     }
   }
 
@@ -110,12 +153,15 @@ final class Recap {
       return out;
     }
     final List<String> lost = new ArrayList<>(), taken = new ArrayList<>(), unrest = new ArrayList<>(), calm = new ArrayList<>();
-    final List<String> besieged = new ArrayList<>(), lifted = new ArrayList<>();
+    final List<String> besieged = new ArrayList<>(), lifted = new ArrayList<>(), elsewhere = new ArrayList<>();
+    final java.util.Set<String> ringed = new java.util.TreeSet<>();
     for (Data.Space s : Data.SPACES.values()) {
       final String was = a.get("ctl:" + s.name), is = b.get("ctl:" + s.name);
       if (was == null || was.equals(is)) { /* same */ }
       else if (me.equals(was)) lost.add(s.name + " (to " + Land.the(is) + ")");
       else if (me.equals(is)) taken.add(s.name);
+      else elsewhere.add(s.name + " (" + (was.isEmpty() ? "none" : was) + " to " + (is.isEmpty() ? "none" : is) + ")");
+      if (was != null && !was.equals(is)) ringed.add(s.name);   // ringed on the map (Mark, 2026-12-12: changes at peace are easy to miss)
       final boolean u0 = a.containsKey("unrest:" + s.name), u1 = b.containsKey("unrest:" + s.name);
       if (!u0 && u1) unrest.add(s.name);
       if (u0 && !u1 && me.equals(is)) calm.add(s.name);
@@ -138,6 +184,9 @@ final class Recap {
     if (!played.isEmpty()) out.add("Cards played: " + String.join("; ", played) + ".");
     if (!lost.isEmpty()) out.add("Lost control of " + list(lost) + ".");
     if (!taken.isEmpty()) out.add("Now control " + list(taken) + ".");
+    if (!elsewhere.isEmpty()) out.add("Control changed elsewhere: " + list(elsewhere) + ".");
+    if (!ringed.isEmpty()) out.add("Every space whose control changed is ringed in orange on the map until your step ends.");
+    RINGS.put(me, ringed);
     if (!unrest.isEmpty()) out.add("Unrest in " + list(unrest) + ".");
     if (!calm.isEmpty()) out.add("Unrest gone from " + list(calm) + ".");
     if (!besieged.isEmpty()) out.add("Under siege: " + list(besieged) + ".");
