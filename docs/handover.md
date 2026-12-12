@@ -554,6 +554,16 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Icons, reference card, Victory record, luck (v0.3.122)
+- Toolbar icons drawn by src/art.py (glyphs in layout.ICONS); windows with an icon have no text; HandBar.TIPS sets the
+  map buttons' tooltips. HEIGHT 36 so two lines of text fit (the Turn button's "finish the phase" is two lines).
+- Reference card: PAC-1 (2017) pages rendered at 150 dpi into art-gmt (reference-p1/p2.jpg, art-gmt PR 11); Charts
+  has a tab per page at zoom 1.0. The old 2006 referencechart.jpg and vp-chart tab are no longer used as charts.
+- VictoryRecord.java: vp-chart.jpg at 1.6x with VPHistory (VP.record each Victory phase) drawn in; luck ranking below.
+- Luck.java: property Luck (power:kind:actual:expected x1000). Hits: Land field/assault, Naval, Piracy, Debate, Worms
+  (each die 1/3). Religion: attemptChance (exact, ties rule, 6 wins at once). Reported (only when changed) at each
+  impulse's end (Engine done) and at the game's end; LuckReported holds the last one logged.
+
 ## Hand buttons, toolbar, palette (v0.3.121)
 - Mark, 2026-12-12: HandBar.java draws one button per power (faction colour, cards in hand, Home cards "H", pass mark:
   green tick = may pass (11: Engine.passBlock for own powers; public facts only for others), ring = passed in this run

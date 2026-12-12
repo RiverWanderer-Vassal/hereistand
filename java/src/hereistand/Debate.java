@@ -154,7 +154,7 @@ final class Debate {
       c = c.append(Setup.say("Round " + round + ": " + ad.name + " (" + ad.value + ") attacks with " + an + " dice"
         + (extra.isEmpty() ? "" : " (" + String.join(", ", extra) + ")") + " " + Arrays.toString(ar) + ": " + ah + " hits; "
         + dd.name + " (" + dd.value + ", " + (defWasCommitted ? "committed" : "uncommitted") + ") defends with " + dn
-        + " dice " + Arrays.toString(dr) + ": " + dh + " hits (18.5)."));
+        + " dice " + Arrays.toString(dr) + ": " + dh + " hits (18.5).")).append(Luck.hits(power, ar)).append(Luck.hits(papal ? "Protestant" : "Papacy", dr));
       c = c.append(commit(att)).append(commit(def));
       if (ah == dh) {
         if (round == 2) return c.append(Setup.say("Equal hits again: the debate is inconclusive (18.5 step 7)."));

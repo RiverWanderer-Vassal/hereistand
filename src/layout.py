@@ -24,7 +24,9 @@ PILES = [
 # the zone covers the numbered row too (the community module's starts below it)
 TURN_TRACK = '3794,2965;4997,2965;4997,3207;3794,3207'
 TURN_BOXES = [(f'Turn {i + 1}', x, 3005) for i, x in enumerate((3865, 3997, 4130, 4264, 4397, 4530, 4663, 4796, 4932))]
-ICONS = {'icon_d6.png': 'die', 'icon_notes.png': 'notes', 'icon_turn.png': 'turn'}
+ICONS = {'icon_d6.png': 'die', 'icon_notes.png': 'notes', 'icon_turn.png': 'turn', 'icon_powercards.png': 'powercards',
+         'icon_religion.png': 'religion', 'icon_pool.png': 'pool', 'icon_deck.png': 'deck', 'icon_pieces.png': 'pieces',
+         'icon_charts.png': 'charts', 'icon_vp.png': 'vp'}
 # a point in open water for each of the 14 sea zones (rule 2.5), near its label: the whole-map grid snaps a piece
 # dropped in a sea to the nearest named place, so the log names the sea zone
 SEA_POINTS = {

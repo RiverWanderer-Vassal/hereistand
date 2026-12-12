@@ -72,6 +72,44 @@ def icon(path, glyph):
     elif glyph == 'turn':
         d.arc([12, 12, 84, 84], 30, 330, fill=ink, width=10)
         d.polygon([(76, 20), (92, 44), (64, 44)], fill=ink)
+    elif glyph == 'powercards':   # the six power cards: fanned cards in the faction colours
+        for k, col in enumerate(((1, 157, 76), (252, 231, 90), (229, 70, 64), (0, 144, 207), (123, 77, 150), (162, 88, 61))):
+            x0 = 8 + k * 11
+            d.rounded_rectangle([x0, 18 + (k % 2) * 6, x0 + 34, 82 + (k % 2) * 6], radius=5, fill=col + (255,), outline=ink, width=3)
+    elif glyph == 'religion':     # the Religious Struggle: an open book, Protestant brown and Papal purple pages
+        d.polygon([(48, 26), (10, 16), (10, 78), (48, 88)], fill=(162, 88, 61, 255), outline=ink)
+        d.polygon([(48, 26), (86, 16), (86, 78), (48, 88)], fill=(123, 77, 150, 255), outline=ink)
+        d.line([48, 26, 48, 88], fill=ink, width=5)
+        d.rectangle([44, 2, 52, 30], fill=ink)
+        d.rectangle([36, 9, 60, 16], fill=ink)
+    elif glyph == 'pool':         # the Force Pool: a stack of unit counters
+        for k in range(4):
+            y0 = 62 - k * 14
+            d.rounded_rectangle([18 + k * 3, y0, 78 + k * 3, y0 + 26], radius=4, fill=(250, 250, 245, 255), outline=ink, width=5)
+        d.text((40, 24), '2', fill=ink)
+    elif glyph == 'deck':         # the card table: a deck and a card beside it
+        for k in range(3):
+            d.rounded_rectangle([12 + k * 4, 14 + k * 4, 52 + k * 4, 74 + k * 4], radius=6, fill=(170, 40, 40, 255), outline=ink, width=4)
+        d.rounded_rectangle([54, 24, 90, 84], radius=6, fill=(250, 250, 245, 255), outline=ink, width=4)
+    elif glyph == 'pieces':       # the piece palette: a grid of counters
+        for gx in range(3):
+            for gy in range(3):
+                d.rectangle([10 + gx * 27, 10 + gy * 27, 32 + gx * 27, 32 + gy * 27], fill=(250, 250, 245, 255), outline=ink, width=4)
+    elif glyph == 'charts':       # the player aids: a table
+        d.rectangle([8, 14, 88, 82], fill=(250, 250, 245, 255), outline=ink, width=6)
+        for y in (36, 58):
+            d.line([8, y, 88, y], fill=ink, width=4)
+        for xx in (36, 62):
+            d.line([xx, 14, xx, 82], fill=ink, width=4)
+    elif glyph == 'vp':           # the Victory record: a laurel wreath around VP
+        d.arc([10, 10, 86, 86], 110, 250, fill=(46, 125, 50, 255), width=10)
+        d.arc([10, 10, 86, 86], 290, 70, fill=(46, 125, 50, 255), width=10)
+        d.rectangle([28, 34, 68, 62], fill=(250, 250, 245, 255), outline=ink, width=4)
+        d.line([34, 48, 62, 48], fill=ink, width=4)
+    elif glyph == 'luck':         # luck: a die with a four-leaf clover dot pattern
+        d.rounded_rectangle([10, 10, 86, 86], radius=14, fill=(46, 125, 50, 255), outline=ink, width=6)
+        for px, py in ((34, 34), (62, 34), (34, 62), (62, 62)):
+            d.ellipse([px - 10, py - 10, px + 10, py + 10], fill=(250, 250, 245, 255))
     im.resize((24, 24), Image.LANCZOS).save(path)
 
 

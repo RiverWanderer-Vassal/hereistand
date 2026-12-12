@@ -94,7 +94,7 @@ final class Piracy {
       final int[] r = Religion.roll(rng, dd, "piracy defence");
       final int h = Math.min(Debate.hits(r), cors.size());
       c = c.append(Setup.say(Data.The(target) + " rolls " + dd + " dice against the pirates (" + String.join(", ", why) + "): " + Arrays.toString(r)
-                             + ", " + Debate.hits(r) + " hit" + (Debate.hits(r) == 1 ? "" : "s") + " (16.4 steps 2 and 3)."));
+                             + ", " + Debate.hits(r) + " hit" + (Debate.hits(r) == 1 ? "" : "s") + " (16.4 steps 2 and 3).")).append(Luck.hits(target, r));
       if (h > 0) c = c.append(Naval.lose(new ArrayList<>(cors.subList(0, h)), "Ottoman", Naval.at(zone)));
     }
     else c = c.append(Setup.say(Data.The(target) + " has no dice against the pirates (16.4 step 2)."));
@@ -110,7 +110,7 @@ final class Piracy {
     final int[] r = Religion.roll(rng, od, "piracy");
     final int h = Debate.hits(r);
     c = c.append(Setup.say("The Ottoman rolls " + od + " piracy dice (" + base + " base" + lead
-                           + "): " + Arrays.toString(r) + ", " + h + " hit" + (h == 1 ? "" : "s") + " (16.4 steps 4 and 5)."));
+                           + "): " + Arrays.toString(r) + ", " + h + " hit" + (h == 1 ? "" : "s") + " (16.4 steps 4 and 5).")).append(Luck.hits("Ottoman", r));
     if (h == 0) return c;
     if ("true".equals(Engine.prop("Julia")) && "Tyrrhenian Sea".equals(zone)) {   // Julia Gonzaga (card 84)
       c = c.append(Engine.set("Julia", "")).append(Events.vp("Ottoman", 1, "Julia Gonzaga, card 84"));

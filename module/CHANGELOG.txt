@@ -1,3 +1,14 @@
+v0.3.122
+- Toolbar: the windows' buttons show a meaningful icon and no text (the tooltip says what each is): power cards,
+  Religious Struggle, force pool, card table, pieces, reference card, Victory record. Buttons are 36 pixels high, and
+  a button that needs text may run to two lines.
+- The reference card (PAC-1, 2017 printing) is in the Charts window a page a tab, at full size.
+- Victory Record Sheet: its own window (laurel button), 1.6 times larger, filled in by the rules with each power's VP
+  at the end of every turn (23).
+- Luck: each power's dice against the average (hits on 5 or 6 in battles, assaults, naval combat, piracy, debates and
+  the Diet of Worms; Reformation and Counter Reformation attempts by their chance of success). The powers are ranked
+  in the log at the end of each impulse and of the game, and under the Victory Record Sheet.
+
 v0.3.121
 - Hand buttons: one per power on the toolbar, always in full faction colour, showing the cards in hand (big number) and
   the Home cards still in it (H). A green tick means the power may pass now (11: no Home card, no Mandatory Event, no
