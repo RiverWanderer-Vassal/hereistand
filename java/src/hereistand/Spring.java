@@ -1,6 +1,7 @@
 package hereistand;
 
 import VASSAL.command.Command;
+import VASSAL.command.NullCommand;
 import VASSAL.counters.GamePiece;
 
 import java.util.ArrayDeque;
@@ -115,7 +116,10 @@ final class Spring {
     return "";
   }
 
-  /** act("deploy", from, to, ids) or act("deploy", "none"). */
+  /** The ids argument for the largest formation in the capital. */
+  static final String BEST = "best";
+
+  /** act("deploy", from, to, ids or BEST) or act("deploy", "none"). */
   static Command deploy(String[] args) {
     if (!"Spring Deployment".equals(Engine.phase())) return Engine.refuse("Spring deployment is made in the Spring Deployment Phase (10).");
     final String pw = next();
@@ -126,7 +130,15 @@ final class Spring {
     final Data.Space from = Data.SPACES.get(args[0]), to = Data.SPACES.get(args[1]);
     if (from == null || to == null) return Engine.refuse("Name both spaces (10).");
     if (!capitals(pw).contains(from)) return Engine.refuse("Spring deployment starts in " + Data.the(pw) + "'s capital (10).");
-    final List<GamePiece> f = Land.byIds(args[2]);
+    // BEST: the largest formation in the capital, counters broken down to make it (5.1, 5.2)
+    final Command[] made = {new NullCommand()};
+    if (BEST.equals(args[2])) {   // the checks first: breaking counters down is done at once
+      if (Engine.twoPlayer() && !Set.of("German", "Italian").contains(to.language))
+        return Engine.refuse("The Papacy deploys only into the German or Italian language zones (Two-Player 10).");
+      if (!reach(pw, from, Land.formationUnits(Land.army(from, pw, null))).containsKey(to.name))
+        return Engine.refuse(to.name + " can't be reached from " + from.name + " (10).");
+    }
+    final List<GamePiece> f = BEST.equals(args[2]) ? Land.formationMade(from, Land.army(from, pw, null), made) : Land.byIds(args[2]);
     if (f.isEmpty()) return Engine.refuse("Name the units to deploy (10).");
     for (GamePiece g : f) {
       if (!(Land.isUnit(g) || Land.isLeader(g)) || !pw.equals(Land.owner(g)) || !Land.army(from, pw, null).contains(g)) {
@@ -143,7 +155,7 @@ final class Spring {
       return Engine.refuse(to.name + " can't be reached: the path must run through friendly-controlled spaces not in unrest, with no pass, "
                            + "across at most one sea zone free of other powers' ships, with at most 5 units by sea (10).");
     }
-    Command c = mark(pw);   // only now: Engine.set changes the property at once
+    Command c = made[0].append(mark(pw));   // only now: Engine.set changes the property at once
     for (GamePiece g : f) c = c.append(Land.place(g, to));
     final String sea = r.get(to.name);
     return c.append(Setup.say(Data.The(pw) + " spring deploys " + Land.names(f) + " from " + from.name + " to " + to.name
@@ -164,10 +176,17 @@ final class Spring {
     final String pw = next();
     if (pw.isEmpty() || !Engine.mayAct(pw)) return out;
     for (Data.Space cap : capitals(pw)) {
-      final List<GamePiece> f = Land.formation(Land.army(cap, pw, null));
+      // the largest formation, counters broken down when it deploys (Mark, 2026-12-12: whole counters gave 3 of 4)
+      final List<GamePiece> army = Land.army(cap, pw, null);
+      final List<GamePiece> f = Land.formation(army);
       if (f.isEmpty()) continue;
-      for (String to : reach(pw, cap, Land.units(f)).keySet()) {
-        out.add(new String[] {"from " + cap.name + " to " + to + ": " + Land.names(f), "deploy", cap.name, to, Land.ids(f)});
+      final int n = Land.formationUnits(army);
+      final List<String> who = new ArrayList<>();
+      for (GamePiece g : f) if (Land.isLeader(g)) who.add(Engine.name(g));
+      if (n > 0) who.add(n + " unit" + (n > 1 ? "s" : ""));
+      final String label = String.join(", ", who);
+      for (String to : reach(pw, cap, n).keySet()) {
+        out.add(new String[] {"from " + cap.name + " to " + to + ": " + label, "deploy", cap.name, to, BEST});
       }
     }
     // Spring Preparations and Venetian Informant are played in this phase, before the power deploys (6.1, card 102)

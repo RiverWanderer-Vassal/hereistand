@@ -227,10 +227,15 @@ public class Check extends VassalTest {
     logged("Spring Deployment Phase", act(act, "next"), "Spring Deployment Phase (10)");
     // spring deployment (10): in impulse order, one formation from the capital, through friendly spaces
     expect("in impulse order (10)", act(act, "deploy", "Paris", "Lyon", "x") + refusedF.get(null), "Spring deployment starts in the Ottoman's capital (10).");
-    logged("a power may decline (10)", act(act, "deploy", "none"), "The Ottoman makes no spring deployment (10).");
     final Class<?> springC = Class.forName("hereistand.Spring", true, cl);
     final java.lang.reflect.Method springChoices = springC.getDeclaredMethod("choices");
     springChoices.setAccessible(true);
+    { // the largest formation, counters broken down (Mark, 2026-12-12: "3 units" offered where 4 may deploy)
+      final String[] ott = ((List<String[]>) springChoices.invoke(null)).get(0);
+      System.out.println("  Ottoman spring deployment: " + ott[0]);
+      expect("spring deployment offers the largest formation (10; 5.1)", ott[4], "best");
+    }
+    logged("a power may decline (10)", act(act, "deploy", "none"), "The Ottoman makes no spring deployment (10).");
     final String[] valla = ((List<String[]>) springChoices.invoke(null)).get(0);
     expect("the Hapsburg deploys from a capital (10)", valla[0].startsWith("from Valladolid to ") || valla[0].startsWith("from Vienna to "), true);
     expect("not into an enemy's space (10)", (act(act, "deploy", valla[2], "Paris", valla[4]) + refusedF.get(null)).contains("Paris can't be reached"), true);
@@ -241,7 +246,9 @@ public class Check extends VassalTest {
     System.out.println("  England's spring choices: " + lonL.size() + "; next: " + springNext.invoke(null));
     if (!lonL.isEmpty()) {
       final String[] lon = lonL.get(0);
-      logged("England spring deploys (10)", act(act, "deploy", lon[2], lon[3], lon[4]), "England spring deploys ");
+      final String engLog = act(act, "deploy", lon[2], lon[3], lon[4]);
+      System.out.println("  England spring deploys: " + engLog);
+      logged("England spring deploys (10)", engLog, "England spring deploys ");
       expect("one deployment a power (10)", String.valueOf(propM.invoke(null, "Deployed")), "Ottoman,Hapsburg,England");
     }
     else act(act, "deploy", "none");

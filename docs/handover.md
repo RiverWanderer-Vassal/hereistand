@@ -564,6 +564,8 @@ Status on 10 December 2026:
 - Setup.offer: one New game window (scenario, edition, Me/Bot/Another player per power). sideFor maps your powers to a
   side (one, combined pair, Solitaire, or observer). HisRoster.isFinished skips Vassal's side step on an empty table;
   HisRoster.claim takes the side through Vassal's own launch() (promptForSide returns the preset). Cancel = Vassal's prompt.
+- Spring.choices offers ids "best" (Spring.BEST): deploy() checks reach first, then Land.formationMade breaks counters
+  down. HisMenu.controlNote: marker picture (rendered to a temp PNG, cached per face) + space, home, controller.
 
 ## Icons, reference card, Victory record, luck (v0.3.122)
 - Toolbar icons drawn by src/art.py (glyphs in layout.ICONS); windows with an icon have no text; HandBar.TIPS sets the

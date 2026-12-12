@@ -11,6 +11,8 @@ v0.3.123
   games, or if the window is cancelled.
 - The hover note on a control marker shows the marker itself beside the space, its home and who controls it (no
   filler line).
+- Spring deployment offers the largest formation the leaders allow, breaking counters down to make it (it offered
+  only whole counters: 3 units where 4 may go).
 - The Charts window is now "Reference Card", with tabs "Page 1" and "Page 2", and opens as wide as the card.
 
 v0.3.122
