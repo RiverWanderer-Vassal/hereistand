@@ -28,9 +28,8 @@ squadrons, Mary I's Response/Combat restriction, debater bonus allocation, minor
 ## About (v0.3.140)
 Mark, 2026-12-12: an About like CCN UE's, with "how to get the game". HisAbout.java (passed to VassalFix.install in
 Welcome): CCN UE's slim About layout (navy/gold, cover linking to GMT p-1214, version line, GMT notice, Credits /
-How to get the game / Licence, Close, VassalFix.vassalBadge). How to get the game: 500th (GMT p-1214, BGG 242722) and
-the original (out of print: GMT's Here I Stand series page c-131, BGG 17392; no cover in the art, an empty frame),
-shops as CCN UE's Boxes (BoardGamePrices/eBay by country, GeekMarket by BGG id). Test pictures: out/about.png,
+How to get the game / Licence, Close, VassalFix.vassalBadge). How to get the game: the 500th Anniversary Edition only (GMT p-1214, BGG 242722;
+Mark, v0.3.141: "just 'about' the anniversary edition"), shops as CCN UE's Boxes (BoardGamePrices/eBay by country, GeekMarket by BGG id). Test pictures: out/about.png,
 out/get-the-game.png.
 
 ## Dice in the log (v0.3.138)

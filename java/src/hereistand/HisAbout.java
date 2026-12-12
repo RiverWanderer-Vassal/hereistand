@@ -43,11 +43,10 @@ final class HisAbout {
   static final Color NAVY = new Color(16, 28, 64), CREAM = new Color(0xf2ead8), GOLD = new Color(0xe8c870), GREY = new Color(0x9aa4c0);
   static final String NAME = "Here I Stand";
 
-  /** The editions: title, cover (images/), page at GMT, BoardGameGeek id, words to search the shops for. The 2010
-   *  edition is out of print: its link is GMT's Here I Stand series page (where the 500th and its upgrade kit are). */
+  /** The edition the About is about: title, cover (images/), page at GMT, BoardGameGeek id, words to search the shops
+   *  for. The 500th Anniversary Edition only (Mark, 2026-12-12: "just 'about' the anniversary edition"). */
   static final String[][] EDITIONS = {
     { "500th Anniversary Edition", "HIS_cover.jpg", "https://www.gmtgames.com/p-1214-here-i-stand-500th-anniversary-reprint-edition-3rd-printing.aspx", "242722", "Here I Stand 500th Anniversary" },
-    { "Original edition (2006, rules 2010)", "", "https://www.gmtgames.com/c-131-here-i-stand-series.aspx", "17392", "Here I Stand Wars of the Reformation GMT" },
   };
 
   private static JDialog open;
@@ -74,8 +73,8 @@ final class HisAbout {
     v.setForeground(CREAM);
     v.setFont(v.getFont().deriveFont(Font.PLAIN, 14f));
     p.add(row(v));
-    final StringBuilder line = new StringBuilder("A Vassal module for Here I Stand, the GMT Games board game by Ed Beach: the rules enforced, "
-        + "with bots for every power; the 500th Anniversary and original editions.<br><br>");
+    final StringBuilder line = new StringBuilder("A Vassal module for Here I Stand, 500th Anniversary Edition, the GMT Games board game by Ed Beach: "
+        + "the rules enforced, with bots for every power.<br><br>");
     for (String s : GMT_NOTICE) line.append(s).append("<br>");
     final JLabel t = new JLabel("<html><body style='width:420px;text-align:center'>" + line + "</body></html>", SwingConstants.CENTER);
     t.setForeground(GREY);
@@ -122,8 +121,8 @@ final class HisAbout {
     final JPanel p = new JPanel(new BorderLayout());
     p.setBackground(NAVY);
     p.setBorder(BorderFactory.createEmptyBorder(16, 20, 10, 20));
-    final JLabel head = new JLabel("<html><body style='width:460px'>" + NAME + " is published by GMT Games. Click a box to open its page at GMT; "
-        + "under each box, where to find a copy. GMT's permission for Vassal modules asks that at least one player owns the game.</body></html>");
+    final JLabel head = new JLabel("<html><body style='width:300px'>" + NAME + ", 500th Anniversary Edition, is published by GMT Games. Click the box "
+        + "to open its page at GMT; under it, where to find a copy. GMT's permission for Vassal modules asks that at least one player owns the game.</body></html>");
     head.setForeground(CREAM);
     p.add(head, BorderLayout.NORTH);
     final JPanel boxes = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 12));
