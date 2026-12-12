@@ -301,7 +301,9 @@ final class HandBar {
   static java.awt.Image key(String pw, int height) {
     return KEYS.computeIfAbsent(pw + "@" + height, k -> {
       try {
-        final String name = "Protestant".equals(pw) ? "Protestant_hand.svg" : pw + "_key.svg";
+        // the hand marker's picture: the key's motif, larger, with the power's colour round it (Mark, 2026-12-12:
+        // "as large as possible whilst retaining a visible border"); Protestant always used it
+        final String name = pw + "_hand.svg";
         final VASSAL.tools.imageop.ImageOp src = VASSAL.tools.imageop.Op.load(name);
         final int h0 = src.getHeight();
         if (h0 <= 0) return null;
@@ -324,8 +326,8 @@ final class HandBar {
       this.admin = a;
     }
 
-    @Override public int getIconWidth() { return 90; }
-    @Override public int getIconHeight() { return HEIGHT - 10; }
+    @Override public int getIconWidth() { return 98; }
+    @Override public int getIconHeight() { return HEIGHT - 8; }
 
     @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
       final Graphics2D g = (Graphics2D) g0.create();
@@ -338,10 +340,13 @@ final class HandBar {
       g.fillRoundRect(x, y, w, h, 6, 6);
       g.setColor(bg.darker());
       g.drawRoundRect(x, y, w - 1, h - 1, 6, 6);
-      final java.awt.Image key = key(pw, 2 * (h - 4));   // the power's key (Mark, 2026-12-12: its picture, not its name), sharp
+      // the power's picture (Mark, 2026-12-12: its picture, not its name; as large as the button allows), sharp
+      final java.awt.Image key = key(pw, 2 * h);
+      int kw = h;
       if (key != null) {
+        kw = key.getWidth(null) / 2;
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.drawImage(key, x + 2, y + 2, key.getWidth(null) / 2, h - 4, null);
+        g.drawImage(key, x, y, kw, h, null);
       }
       else {
         g.setColor(fg);
@@ -352,7 +357,7 @@ final class HandBar {
       // lines) once the power may pass, "passed" once it has (Mark, 2026-12-12)
       g.setColor(fg);
       final int base = y + h - 4;
-      int tx = x + h + 2;
+      int tx = x + kw + 4;
       g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
       g.drawString(cards, tx, base);
       tx += g.getFontMetrics().stringWidth(cards) + 5;
