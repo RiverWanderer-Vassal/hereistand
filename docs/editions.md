@@ -1,8 +1,8 @@
 # Editions: 500th Anniversary and original (2010)
 
 The New game window offers both editions (property `Edition`: `500th` or `Original`). The original is the 2010
-second printing: rule book, Scenario Book and reference card (kept in art-gmt `here-i-stand/art/rules/`, shown in
-Help), and its deck from the 2010 card manifest (rozzwell.com/his2010manifest). Mark, 2026-12-12: the Two-Player
+second printing: rule book, Scenario Book and reference card (kept in art-gmt `here-i-stand/art/rules/` for the code's
+reference; not in the module since v0.3.128), and its deck from the 2010 card manifest (rozzwell.com/his2010manifest). Mark, 2026-12-12: the Two-Player
 Variant is the same in both.
 
 Status key: done = the original edition plays it; todo = still plays the 500th way.
