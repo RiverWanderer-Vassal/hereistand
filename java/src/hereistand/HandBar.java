@@ -139,7 +139,7 @@ final class HandBar {
       if (key.equals(SHOWN.get(pw))) continue;
       SHOWN.put(pw, key);
       b.setIcon(new HandIcon(pw, st[1], st[2], st[3]));
-      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand. H: Home cards still in hand."
+      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand; (h): Home cards still in hand."
                        + "<br>Green tick: may pass now. Ring: has passed.</html>");
     }
   }
@@ -298,7 +298,7 @@ final class HandBar {
 
     HandIcon(String pw, String cards, String home, String mark) { this.pw = pw; this.cards = cards; this.home = home; this.mark = mark; }
 
-    @Override public int getIconWidth() { return 66; }
+    @Override public int getIconWidth() { return 78; }
     @Override public int getIconHeight() { return HEIGHT - 10; }
 
     @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
@@ -319,17 +319,18 @@ final class HandBar {
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
         g.drawString(pw.length() > 4 ? pw.substring(0, 4) : pw, x + 2, y + h / 2 + 4);
       }
+      // on one line, bottom justified (Mark, 2026-12-12): key | cards (h Home cards) | blank | pass tick
       g.setColor(fg);
+      final int base = y + h - 4;
+      int tx = x + h + 2;
       g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
-      final FontMetrics fm = g.getFontMetrics();
-      final int mid = x + h + 9;
-      g.drawString(cards, mid - fm.stringWidth(cards) / 2, y + h / 2 + 3);
+      g.drawString(cards, tx, base);
+      tx += g.getFontMetrics().stringWidth(cards) + 2;
       if (!"0".equals(home)) {
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
-        final String hs = "H" + home;
-        g.drawString(hs, mid - g.getFontMetrics().stringWidth(hs) / 2, y + h - 2);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
+        g.drawString("(h" + home + ")", tx, base);
       }
-      final int r = 12, cx = x + w - r - 3, cy = y + (h - r) / 2;
+      final int r = 12, cx = x + w - r - 3, cy = base - r + 1;
       if ("may".equals(mark)) {
         g.setColor(Color.WHITE);
         g.fillOval(cx - 1, cy - 1, r + 2, r + 2);

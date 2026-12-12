@@ -60,6 +60,7 @@ final class Guide {
     label.setFont(label.getFont().deriveFont(java.awt.Font.BOLD, label.getFont().getSize2D() + 2f));
     VictoryRecord.install();   // the Victory Record Sheet, filled in by the rules (Mark, 2026-12-12)
     HandBar.install();   // the hand buttons, with counts and the pass mark (Mark, 2026-12-12)
+    if (!Boolean.getBoolean("vbase.test") && !Boolean.getBoolean("vmcore.test")) javax.swing.SwingUtilities.invokeLater(MapButtons::install);   // the map's own buttons, as Waterloo 200
     timer = new Timer(500, e -> refresh());
     timer.start();
   }
@@ -74,6 +75,7 @@ final class Guide {
     if (row != null && row.getParent() != null) { final java.awt.Container p = row.getParent(); p.remove(row); p.revalidate(); }
     row = null;
     HandBar.uninstall();
+    MapButtons.uninstall();
     VictoryRecord.uninstall();
     label = null;
   }
@@ -375,7 +377,8 @@ final class Guide {
         final java.util.Map<Data.Space, String[]> to = new java.util.LinkedHashMap<>();
         for (String[] f : e.getValue()) if (Data.SPACES.containsKey(f[3])) to.put(Data.SPACES.get(f[3]), f);
         final String units = e.getValue().get(0)[0].replaceFirst("^from .*? to .*?: ", "");
-        sd.add(bySpace("From " + e.getKey() + " (" + units + ")", new java.util.ArrayList<>(to.keySet()),
+        // nearest the enemy first (Mark, 2026-12-12; Spring.nearestEnemyFirst)
+        sd.add(bySpaceInOrder("From " + e.getKey() + " (" + units + ")", new java.util.ArrayList<>(to.keySet()),
                        x -> { final String[] f = to.get(x); return item("to " + x.name, f[1], java.util.Arrays.copyOfRange(f, 2, f.length)); }));
       }
       m.add(sd);
@@ -651,6 +654,23 @@ final class Guide {
   /** A menu of spaces, split by language zone when it is long (Mark, 2026-12-10: long flat lists are poor UI). */
   static javax.swing.JMenu bySpace(String label, java.util.List<Data.Space> spaces, java.util.function.Function<Data.Space, JMenuItem> make) {
     return fill(new javax.swing.JMenu(label), spaces, make);
+  }
+
+  /** As bySpace, keeping the given order (zones in the order of their first space, spaces as given). */
+  static javax.swing.JMenu bySpaceInOrder(String label, java.util.List<Data.Space> spaces, java.util.function.Function<Data.Space, JMenuItem> make) {
+    final javax.swing.JMenu m = new javax.swing.JMenu(label);
+    if (spaces.size() <= LONG) {
+      for (Data.Space s : spaces) m.add(make.apply(s));
+      return m;
+    }
+    final java.util.Map<String, java.util.List<Data.Space>> by = new java.util.LinkedHashMap<>();
+    for (Data.Space s : spaces) by.computeIfAbsent(zoneOf(s), k -> new java.util.ArrayList<>()).add(s);
+    for (java.util.Map.Entry<String, java.util.List<Data.Space>> e : by.entrySet()) {
+      final javax.swing.JMenu z = new javax.swing.JMenu(e.getKey() + " (" + e.getValue().size() + ")");
+      for (Data.Space s : e.getValue()) z.add(make.apply(s));
+      m.add(z);
+    }
+    return m;
   }
 
   static javax.swing.JMenu fill(javax.swing.JMenu m, java.util.List<Data.Space> spaces, java.util.function.Function<Data.Space, JMenuItem> make) {

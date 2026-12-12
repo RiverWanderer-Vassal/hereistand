@@ -1,3 +1,13 @@
+v0.3.124
+- The maps' zoom and Save image buttons are now painted on the map down its right edge, well spaced, as in Waterloo
+  200 and the C&C UE modules: zoom in, zoom out, the whole map, a picture of the map.
+- Hand buttons: the key, then the cards and "(h n)" Home cards on one bottom line, a gap, then the pass tick.
+- Spring deployment lists the destinations nearest an enemy first.
+- Hungary's defeat (22.5) is checked at the end of every field battle and assault, also when losses were chosen or
+  Janissaries were offered (it came only at a later assault: Buda stayed under siege with its Hungarian regular).
+- The summary at the start of your step also lists control changes between other powers, and every space whose
+  control changed since your last step is ringed in orange on the map until your step ends (peace terms and the like).
+
 v0.3.123
 - Hand buttons show each power's key (the Luther rose for the Protestant) in place of its name, with the cards in
   hand, the Home cards and the pass mark.

@@ -116,6 +116,33 @@ final class Spring {
     return "";
   }
 
+  /** The destinations, nearest an enemy first (Mark, 2026-12-12): land steps to the nearest space an enemy at war
+   *  controls or holds units in; ties by name. */
+  static List<String> nearestEnemyFirst(String pw, java.util.Collection<String> spaces) {
+    final java.util.Set<String> enemy = new java.util.HashSet<>();
+    for (Data.Space s : Data.SPACES.values()) {
+      final String ctl = Engine.control(s);
+      boolean hostile = !ctl.isEmpty() && !ctl.equals(pw) && Land.atWar(pw, ctl);
+      if (!hostile) for (GamePiece g : Land.army(s, null, null)) { final String o = Land.owner(g); if (o != null && !o.equals(pw) && Land.atWar(pw, o)) { hostile = true; break; } }
+      if (hostile) enemy.add(s.name);
+    }
+    // multi-source search outward from the enemy spaces
+    final Map<String, Integer> d = new java.util.HashMap<>();
+    final ArrayDeque<String> q = new ArrayDeque<>();
+    for (String e : enemy) { d.put(e, 0); q.add(e); }
+    while (!q.isEmpty()) {
+      final String at = q.poll();
+      final Data.Space s = Data.SPACES.get(at);
+      if (s == null) continue;
+      final List<String> next = new ArrayList<>(s.adjacent);
+      next.addAll(s.passes);
+      for (String nb : next) if (!d.containsKey(nb)) { d.put(nb, d.get(at) + 1); q.add(nb); }
+    }
+    final List<String> out = new ArrayList<>(spaces);
+    out.sort(java.util.Comparator.<String>comparingInt(x -> d.getOrDefault(x, Integer.MAX_VALUE)).thenComparing(x -> x));
+    return out;
+  }
+
   /** The ids argument for the largest formation in the capital. */
   static final String BEST = "best";
 
@@ -185,7 +212,7 @@ final class Spring {
       for (GamePiece g : f) if (Land.isLeader(g)) who.add(Engine.name(g));
       if (n > 0) who.add(n + " unit" + (n > 1 ? "s" : ""));
       final String label = String.join(", ", who);
-      for (String to : reach(pw, cap, n).keySet()) {
+      for (String to : nearestEnemyFirst(pw, reach(pw, cap, n).keySet())) {
         out.add(new String[] {"from " + cap.name + " to " + to + ": " + label, "deploy", cap.name, to, BEST});
       }
     }

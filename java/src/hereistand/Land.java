@@ -970,7 +970,9 @@ final class Land {
       c = c.append(lose(left, units(left), att)).append(capture(at, Set.of(att), defenders.iterator().next()));
     }
     else c = c.append(retreatOrStay(Set.of(att), at, entered == null ? null : Data.SPACES.get(entered), true));
-    return c;
+    // 22.5 at the end of the field battle, also when losses were chosen or Janissaries waited (Mark's game, 2026-12-12:
+    // Hungary was left with 1 regular in Buda and the defeat came only at a later assault)
+    return c.append(Minor.hungaryCheck());
   }
 
   /** The power that picks a defending side's losses: its first major power, else its first power. */
@@ -1084,7 +1086,7 @@ final class Land {
         if (choosing(d, dl, ctl, false)) return c.append(askLosses(ctl, at, dl, "SD", 0, d, rest));
         c = c.append(lose(d, dl, ctl));
       }
-      return c.append(assaultTail(pw, at, ah));
+      return c.append(assaultTail(pw, at, ah)).append(Minor.hungaryCheck());   // 22.5, at the end of the assault
     }
     if ("A".equals(p[4])) {
       // the attacker is done: now the defenders' losses (14 step 9)
