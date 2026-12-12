@@ -346,6 +346,8 @@ final class Engine {
 
   private static boolean held(String side) {
     if (combinedOverride != null) return combinedOverride.contains(side);
+    // a seat of the game's player count holds both powers, whoever sits there: a person or the bots (Scenario Book)
+    if (Setup.seats(intProp("Players", 0)).contains(side)) return true;
     final GameModule gm = GameModule.getGameModule();
     final PlayerRoster r = gm == null ? null : gm.getPlayerRoster();
     if (r == null) return false;

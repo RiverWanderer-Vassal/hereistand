@@ -554,6 +554,13 @@ Status on 10 December 2026:
   MoveTool offers it by the space right after a move (HisMenu.spaceMenu/controlStep), a left click on a control marker
   or empty space opens the space's steps, and a control marker dropped on a space that step allows runs it (HisMover).
 
+## Player counts, hand buttons (v0.3.125)
+- Setup.seats(n): the Scenario Book's seats for 2-6 players; global property Players records it. Engine.held treats a
+  seat of that count as one player (so Controlling 2 Powers binds bot seats too); HisRoster offers only those seats.
+- VP.forVictory: Scenario Book Victory Point Calculation (higher of one player's powers capped at lower + 5), used
+  by VP.decide.
+- HandIcon: key (drawn from a 2x picture), cards, column house+Home count / "A:" admin; "may pass" / "has passed".
+
 ## Map buttons, rings, Hungary check (v0.3.124)
 - MapButtons.java: painted buttons (zoom in/out, fit, Save image) on every map with a Zoomer, as Waterloo 200's Buttons;
   toolbar zoom/ImageSaver buttons hidden; its MouseListener goes first on the view and consumes presses on a button.

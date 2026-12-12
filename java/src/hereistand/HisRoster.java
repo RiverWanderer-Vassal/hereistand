@@ -25,6 +25,11 @@ public class HisRoster extends PlayerRoster {
     try { two = Engine.twoPlayer(); }
     catch (RuntimeException e) { /* no game open yet */ }
     final boolean twoP = two;
+    // the seats of the game's player count only, when the New game window set it (Scenario Book)
+    final List<String> seats = new ArrayList<>();
+    try { seats.addAll(Setup.seats(Engine.intProp("Players", 0))); }
+    catch (RuntimeException e) { /* no game open yet */ }
+    if (!seats.isEmpty()) out.removeIf(side -> !seats.contains(side));
     out.removeIf(side -> (twoP && Engine.COMBINED.containsKey(side))
                          || Engine.powersOf(side).stream().anyMatch(held::contains) && !"Solitaire".equals(side));
     return out;

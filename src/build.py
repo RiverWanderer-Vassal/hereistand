@@ -594,6 +594,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                        ('LuckReported', '', 'Luck as last reported in the log (Luck.java)'),
                        ('ViennaFrozen', '', 'Units that may not move this turn: piece ids (Siege of Vienna, card 218)'),
                        ('Bots', '', 'The powers the bots play: power,power (Bot.java)'),
+                       ('Players', '', 'The number of players: 2 to 6, seated as the Scenario Book sets (Setup.seats)'),
                        ('BotHost', '', 'A random id of the computer that runs the bots (never the Vassal password)'),
                        ('HH', '', 'Hidden hands: the Fair Play game holding the Main Deck (HisHands.java)'),
                        ('HHDeal', '0', 'Hidden hands: the last deal number'),

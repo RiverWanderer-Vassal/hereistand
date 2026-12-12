@@ -135,12 +135,14 @@ final class HandBar {
       if (!show) continue;
       final String[] st;
       try { st = state(pw); } catch (RuntimeException x) { continue; }
-      final String key = String.join("|", st);
+      String adm = "";
+      try { adm = String.valueOf(Engine.ruler(pw).admin); } catch (RuntimeException x) { /* no ruler yet */ }
+      final String key = String.join("|", st) + "|" + adm;
       if (key.equals(SHOWN.get(pw))) continue;
       SHOWN.put(pw, key);
       b.setIcon(new HandIcon(pw, st[1], st[2], st[3]));
-      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand; (h): Home cards still in hand."
-                       + "<br>Green tick: may pass now. Ring: has passed.</html>");
+      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand. House: Home cards still in hand. A: the ruler's admin rating (11: cards kept to pass)."
+                       + "<br>\u201cmay pass\u201d once the power may pass (11).</html>");
     }
   }
 
@@ -276,6 +278,22 @@ final class HandBar {
     else if (c instanceof javax.swing.JPanel) for (Component k : ((Container) c).getComponents()) size(k);
   }
 
+  /** A power's key at a height, drawn sharp on high-density screens (the picture is made at twice the size). */
+  static Icon keyIcon(String pw, int height) {
+    final java.awt.Image im = key(pw, height * 2);
+    return new Icon() {
+      @Override public int getIconWidth() { return im == null ? height : Math.max(1, im.getWidth(null) / 2); }
+      @Override public int getIconHeight() { return height; }
+      @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
+        if (im == null) return;
+        final Graphics2D g = (Graphics2D) g0.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(im, x, y, getIconWidth(), height, null);
+        g.dispose();
+      }
+    };
+  }
+
   /** The key pictures of the powers (the Protestant has no key: the Luther rose of its hand marker), at a height. */
   private static final java.util.Map<String, java.awt.Image> KEYS = new java.util.HashMap<>();
 
@@ -296,9 +314,16 @@ final class HandBar {
   static final class HandIcon implements Icon {
     private final String pw, cards, home, mark;
 
-    HandIcon(String pw, String cards, String home, String mark) { this.pw = pw; this.cards = cards; this.home = home; this.mark = mark; }
+    private final String admin;
 
-    @Override public int getIconWidth() { return 78; }
+    HandIcon(String pw, String cards, String home, String mark) {
+      this.pw = pw; this.cards = cards; this.home = home; this.mark = mark;
+      String a = "";
+      try { a = String.valueOf(Engine.ruler(pw).admin); } catch (RuntimeException e) { /* no ruler yet */ }
+      this.admin = a;
+    }
+
+    @Override public int getIconWidth() { return 90; }
     @Override public int getIconHeight() { return HEIGHT - 10; }
 
     @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
@@ -312,38 +337,39 @@ final class HandBar {
       g.fillRoundRect(x, y, w, h, 6, 6);
       g.setColor(bg.darker());
       g.drawRoundRect(x, y, w - 1, h - 1, 6, 6);
-      final java.awt.Image key = key(pw, h - 4);   // the power's key (Mark, 2026-12-12: its picture, not its name)
-      if (key != null) g.drawImage(key, x + 2, y + 2, null);
+      final java.awt.Image key = key(pw, 2 * (h - 4));   // the power's key (Mark, 2026-12-12: its picture, not its name), sharp
+      if (key != null) {
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(key, x + 2, y + 2, key.getWidth(null) / 2, h - 4, null);
+      }
       else {
         g.setColor(fg);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
         g.drawString(pw.length() > 4 ? pw.substring(0, 4) : pw, x + 2, y + h / 2 + 4);
       }
-      // on one line, bottom justified (Mark, 2026-12-12): key | cards (h Home cards) | blank | pass tick
+      // key | cards | a column: a house and the Home cards over "A:" and the ruler's admin rating; "may pass" (two
+      // lines) once the power may pass, "passed" once it has (Mark, 2026-12-12)
       g.setColor(fg);
       final int base = y + h - 4;
       int tx = x + h + 2;
       g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
       g.drawString(cards, tx, base);
-      tx += g.getFontMetrics().stringWidth(cards) + 2;
-      if (!"0".equals(home)) {
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
-        g.drawString("(h" + home + ")", tx, base);
+      tx += g.getFontMetrics().stringWidth(cards) + 5;
+      final Font small = new Font(Font.SANS_SERIF, Font.BOLD, 10);
+      g.setFont(small);
+      final int top = y + 11, bottom = y + h - 2;
+      if ("may".equals(mark) || "passed".equals(mark)) {
+        g.drawString("may".equals(mark) ? "may" : "has", tx, top);
+        g.drawString("may".equals(mark) ? "pass" : "passed", tx, bottom);
       }
-      final int r = 12, cx = x + w - r - 3, cy = base - r + 1;
-      if ("may".equals(mark)) {
-        g.setColor(Color.WHITE);
-        g.fillOval(cx - 1, cy - 1, r + 2, r + 2);
-        g.setColor(new Color(0x1b, 0x8a, 0x2e));
-        g.fillOval(cx, cy, r, r);
-        g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(2f));
-        g.drawPolyline(new int[] {cx + 3, cx + 5, cx + 9}, new int[] {cy + 6, cy + 9, cy + 3}, 3);
-      }
-      else if ("passed".equals(mark)) {
-        g.setColor(fg);
-        g.setStroke(new BasicStroke(2f));
-        g.drawOval(cx, cy, r, r);
+      else {
+        // a house (Home cards)
+        final int hx = tx, hy = top - 8;
+        g.setStroke(new BasicStroke(1.3f));
+        g.drawPolyline(new int[] {hx, hx + 4, hx + 8}, new int[] {hy + 4, hy, hy + 4}, 3);
+        g.drawRect(hx + 1, hy + 4, 6, 5);
+        g.drawString(home, hx + 11, top);
+        g.drawString("A:" + admin, tx, bottom);
       }
       g.dispose();
     }
