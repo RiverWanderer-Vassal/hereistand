@@ -1,3 +1,6 @@
+v0.3.141
+- About and How to get the game are about the 500th Anniversary Edition only.
+
 v0.3.140
 - About Here I Stand, in the format of the C&C UE modules: the box cover (a click opens GMT's page), the name and
   version, a line on the module and GMT's notice, then Credits, How to get the game and Licence, and Vassal's version at
