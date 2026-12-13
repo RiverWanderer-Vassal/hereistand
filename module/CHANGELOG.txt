@@ -1,3 +1,7 @@
+v0.3.160
+- A seat holding two powers (e.g. Ottoman and France) opens both hands from the hand buttons (Scenario Book, Games with 3 to 5 players).
+- Checked: a Trace Italienne fortress and its marker stay when the space changes hands (card 104 removes nothing); now tested.
+
 v0.3.159
 - Training, "Strategy: each power's opening": per scenario and power, the wars and VP at the start, where its VP come from (23.2), an opening plan, and its key spaces, which "Show on the map" rings in green.
 
