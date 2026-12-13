@@ -309,6 +309,13 @@ final class Guide {
       for (String[] f : Minor.minorWarChoices()) wm.add(item(f[0], f[1], java.util.Arrays.copyOfRange(f, 2, f.length)));
       m.add(wm);
     }
+    final String[] gp = Combat.garrisonPending();
+    if (gp != null && Engine.mayAct(gp[1])) {
+      final javax.swing.JMenu gm = new javax.swing.JMenu(gp[1] + ": the garrison of " + gp[2] + " joins the relief battle? (15.2)");
+      gm.add(item("The garrison joins the battle", "garrison", "join"));
+      gm.add(item("The garrison stays inside", "garrison", "keep"));
+      m.add(gm);
+    }
     if (Combat.janissaryPending() != null && Engine.mayAct("Ottoman")) {
       final javax.swing.JMenu jm = new javax.swing.JMenu("Ottoman: play Janissaries after the rolls? (card 1)");
       jm.add(item("Play Janissaries: " + ("field".equals(Combat.janissaryPending()[0]) ? "5" : "4") + " more dice", "janissaries", "play"));
@@ -425,7 +432,7 @@ final class Guide {
     // the impulse's own steps wait while a move, battle, naval move, Combat card or Response window is under way: the
     // rules code refuses them then (Engine.endImpulse, Actions.spend), so they are not offered
     final boolean busy = !Land.state().isEmpty() || Naval.pending() != null || Combat.window() != null || Response.window() != null
-                         || Events.step() != null || DiploEvents.step() != null || Combat.janissaryPending() != null
+                         || Events.step() != null || DiploEvents.step() != null || Combat.janissaryPending() != null || Combat.garrisonPending() != null
                          || Combat.rowersPending() != null || Naval.rollPending() != null || !Engine.prop("Artillery").isEmpty();
     if ("Action".equals(ph) && Engine.mayAct(Actions.active()) && !busy) {
       final String pw = Actions.active();
