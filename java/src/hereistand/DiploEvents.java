@@ -374,6 +374,19 @@ final class DiploEvents {
       }
       case "ships": {
         if ("done".equals(what)) return nextBuilder(st[1]);
+        if ("buildall".equals(what) && n >= 2 && a.length >= 3 && buildChoices(st[1]).contains(a[1] + "|" + a[2])) {
+          Command c = new NullCommand();
+          int built = 0;
+          for (int i = 0; i < n; i++) {
+            final GamePiece g = Religion.clone(a[1] + " squadron");
+            if (g == null) break;
+            c = c.append(Land.place(g, Data.SPACES.get(a[2])));
+            built++;
+          }
+          c = c.append(Setup.say(st[1] + " builds " + built + " " + Diplo.adj(a[1]) + " squadron" + (built == 1 ? "" : "s") + " in " + a[2]
+                                 + (built < n ? " (no more in the counter mix)" : "") + " (Shipbuilding)."));
+          return c.append(nextBuilder(st[1]));
+        }
         if (!"build".equals(what) || a.length < 3 || !buildChoices(st[1]).contains(a[1] + "|" + a[2])) {
           return Engine.refuse("Build in one of the ports offered (Shipbuilding).");
         }
@@ -516,6 +529,11 @@ final class DiploEvents {
         for (String q : viennaChoices()) { final String[] f = q.split("\\|"); into.add(item.apply(new String[] {f[1] + " in " + f[0], "dstep", "unit", f[0], f[1]})); }
         break;
       case "ships":
+        // Both in one port first (Mark, 2026-12-12: on the first offer, the option to place all at one); card 210 lets each
+        // squadron go to any port offered, so both in one is a legal choice.
+        if (Integer.parseInt(st[2]) >= 2) {
+          for (String q : buildChoices(st[1])) { final String[] f = q.split("\\|"); into.add(item.apply(new String[] {"Both squadrons in " + f[1] + " (" + Diplo.adj(f[0]) + ")", "dstep", "buildall", f[0], f[1]})); }
+        }
         for (String q : buildChoices(st[1])) { final String[] f = q.split("\\|"); into.add(item.apply(new String[] {Diplo.adj(f[0]) + " squadron in " + f[1], "dstep", "build", f[0], f[1]})); }
         into.add(item.apply(new String[] {"Build no more", "dstep", "done"}));
         break;
