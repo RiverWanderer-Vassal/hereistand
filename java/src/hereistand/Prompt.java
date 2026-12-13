@@ -117,7 +117,11 @@ final class Prompt {
       hint = "Your land units go home (19.3): click a stack on the map to send units and leaders to a capital or the nearest fortified space with room. Then Done: the rest go home by the rules.";
     }
     else if ("Spring Deployment".equals(Engine.phase()) && me.equals(Spring.next())) {
-      hint = "To choose which units and leaders deploy, click the stack in your capital on the map; or pick a whole formation here (10).";
+      final java.util.List<String> caps = new java.util.ArrayList<>();
+      for (Data.Space c : Spring.capitals(me)) caps.add(c.name);
+      hint = "Spring deployment goes from your capital, " + String.join(" or ", caps) + " (ringed in cyan on the map; 10). The spaces it may reach are"
+             + " lit: click one to send the formation shown here (1 unit stays to hold the capital), or click the capital's stack to choose the"
+             + " units yourself.";
     }
     if (hint.isEmpty() && opts.stream().filter(Prompt::namesSpace).count() > 12) {
       hint = "A long list: you can also right-click the space on the map to choose it there.";

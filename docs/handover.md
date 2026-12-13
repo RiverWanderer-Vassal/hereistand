@@ -800,3 +800,7 @@ Mark: "click method for designating a naval move does not work on Istanbul". A c
 handled land units and leaders; a ship-topped stack, as Istanbul's, gave no menu). HisMenu.navalMenu: left or right click on
 a naval unit or leader lists ofLoc(Naval.where(p)): the naval steps naming its port/sea, or "Naval move from X (1 CP)" first.
 Check.java puts a ship in every port and sea zone and checks Naval.where finds it there (no geometry clash; none found).
+## Spring deployment default (v0.3.149)
+Mark, 2026-12-13: make starting from the capital obvious; default to leave 1 unit back. Rule 10 sets no such limit (the
+whole formation may go), so it is only the default: Spring.defaultUnits/defaultMade (BEST), the choices' label says how many
+stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. Bots deploy the same default.
