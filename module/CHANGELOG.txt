@@ -1,3 +1,11 @@
+v0.3.163
+- Bots: a move straight back where the army came from is worth little, and leaving its own siege too (15.1: the assault needs a siege from an earlier impulse); new units are raised behind walls.
+- Bots hold a capital: no passing while their capital is besieged or short of its guard with an enemy two steps away; they raise there and bring the army home.
+- Bots declare war on the VP leader only when they can strike it or it can't strike them.
+- Leipzig Debate (card 6): the Papacy names its best debater (Eck) or bars the strongest Protestant, never leaves it to chance.
+- Bot promises only to powers a person plays, one a turn.
+- Coach: never advises a move straight back (same scoring as the bots).
+
 v0.3.162
 - Relief forces (15.2): the formation that arrives is the relief force; only the units that began inside count as inside. If the relief force loses, the units inside stay, the relief force retreats (14.1), on equal hits up to 4 units in all may go inside, and a relief force with no units left loses its army leaders to capture. Log: "Relief force: the 2 units inside Bordeaux join (15.2)."
 - Lessons: the siege lesson states both blockade conditions (15.1); the Reformation lesson gives the Counter Reformation tie rule (18.4).
