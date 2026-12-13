@@ -814,7 +814,7 @@ Kept: reports (vmcore), Discord status (local Discord app only), sealed Diet of 
 Naval.names counts and uses adjectives; Winter's naval return line drops "France's"; NewWorld doesn't repeat the power for
 Cabot (French); Diplomatic Overture's gift line gives the receiver's hand size. Cabot's play and loss (3+1 = 4, lost at sea,
 card 99 removed) were correct.
-## Own powers' deal note (v0.3.151)
+## Own powers' deal note (v0.3.154)
 Mark's game 26121301 (Ottoman and France, one seat): "what happened to the cards the Ottomans were supposed to give France". The
 Scenario Book (Controlling 2 Powers) bars card draws, mercenaries and spaces between one player's powers (Diplomatic Overture's
 card excepted), so Deals.items left them out silently. Deals.choices now adds a note item ("ownpowers"; refuses with the reason).

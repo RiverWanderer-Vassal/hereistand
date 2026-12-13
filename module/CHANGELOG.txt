@@ -1,4 +1,4 @@
-v0.3.151
+v0.3.154
 - Deals between one player's own two powers say why there are no card draws, mercenaries or spaces to give (Scenario Book, Controlling 2 Powers).
 
 v0.3.152
