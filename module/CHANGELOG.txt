@@ -1,3 +1,6 @@
+v0.3.168
+- The hand buttons stay hidden until a scenario is set up (they showed 0 cards for every power before; Mark).
+
 v0.3.167
 - Log reads as English: "French squadron", "English regulars", "Papal units", "France" rather than "the France" (counter names stay as they are).
 
