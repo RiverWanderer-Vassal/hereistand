@@ -1,0 +1,20 @@
+Privacy
+
+These modules are made and run by Mark Benson. They send information only for the features below, and anything you choose to send to improve the software. Where something is kept on our server, the section says what and for how long.
+
+Reporting a problem or sending feedback
+This opens a public issue on GitHub with what you write, your computer's details and the game files and picture the module adds. An email you give stays private and is used only to reply to you.
+
+Game files sent for support (test reports and help)
+The module can send a game's files privately for support: a test report when you choose to send one (the game's logs and your comments), and a game's files when you agree to send them to help with a problem. They are used only to find and fix faults in the modules. Any issue opened is public, but these files (which hold the players' Vassal names and chat) are kept privately and seen only by those fixing the modules.
+
+How it is used
+Nothing is ever sold. What the modules send or keep is used only to run the features on this page, to improve the modules and to help you. What we learn may be shared with players, with no names.
+
+Server records
+Our server, on Cloudflare, sees your internet address when the module sends a report. It uses it only to stop floods of requests and forgets it within 3 days.
+
+Your data
+Questions about information held about you? Ask through Help > Report an issue (choose "Request"). This is a contact point only, with no promise to remove data: requesters can't be verified, and game records are shared between players.
+
+Last updated: 13 December 2026.

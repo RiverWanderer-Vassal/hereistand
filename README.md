@@ -19,6 +19,14 @@ tested headlessly against real VASSAL.
 ## Reusing this module
 Thinking of reusing material from this module? GMT Games' content in it (the art, map, counters and cards, the game's names, and any card or rules text) is copyright and TM GMT Games, LLC. You may reuse it only under GMT Games' Fan Creation Policy, [https://www.gmtgames.com/t-licensing.aspx](https://www.gmtgames.com/t-licensing.aspx); for anything that policy does not allow, ask GMT Games (licensing@gmtgames.com). This module's code is under the licences set out in [LICENSE](LICENSE) (the game's own code: Fan Module Source Licence 1.0; the shared Vassal code: LGPL 2.1).
 
+
+## Credits
+
+Game design Ed Beach; published by GMT Games. Map, counters and cards come from the community module Here I Stand
+(500th Anniversary Edition) v3.5.0 by JoelCFC25 on the [Vassal Module Library](https://vassalengine.org/library/projects/Here_I_Stand),
+the foundation of this module; its original-edition module was first made by alfonso. Not recommended for normal play:
+please use that standard module. Full credits: `module/CREDITS.txt`.
+
 ## Build
     ./build.sh               # compile custom code against Vassal 3.8.0, write dist/<Name>_v<version>.vmod,
                              # run the checks and the tests on 3.8.0 and 3.8.4

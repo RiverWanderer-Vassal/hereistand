@@ -1,3 +1,9 @@
+v0.3.145
+- Mark's 500th Anniversary box cover on the start screen and the About, at full quality (sharp on Retina screens).
+- Leaner About: cover, name, version, one heading line, GMT's notice in three short lines; new Privacy page.
+- About and New game: "Not recommended for normal play: please use the standard module" (Vassal Module Library link).
+- Credits name the community module this one is built on (JoelCFC25's 500th v3.5.0; alfonso's original).
+
 v0.3.144
 - Core b8e0ae8 (vassal-base v0.14.0): Fair Play needs Discord sign-in. Hidden hands offer sign-in when the service asks for it, and say so plainly when an account is banned; either way the hands stay on every computer.
 

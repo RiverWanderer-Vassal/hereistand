@@ -135,7 +135,8 @@ final class Setup {
     final javax.swing.JPanel panel = new javax.swing.JPanel();
     panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
     for (javax.swing.JComponent jc : new javax.swing.JComponent[] {
-           new javax.swing.JLabel("<html><b>Players</b> (Scenario Book: Games with 3 to 5 players; Two-Player Variant)</html>"), count,
+           HisAbout.standardNote(new java.awt.Color(0x9a2a00)),
+           new javax.swing.JLabel("<html><br><b>Players</b> (Scenario Book: Games with 3 to 5 players; Two-Player Variant)</html>"), count,
            new javax.swing.JLabel("<html><br><b>Scenario</b> (Scenario Book)</html>"), box,
            new javax.swing.JLabel("<html><br><b>Edition</b></html>"), anniv, orig,
            new javax.swing.JLabel("<html><br><b>Who sits in each seat?</b><br>Me: you, on this computer. Bot: the computer."
