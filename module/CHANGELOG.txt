@@ -1,3 +1,6 @@
+v0.3.156
+- Assault blockade (15.1): loaned squadrons count for the power they are loaned to, not their owner (9.2); a minor's for its ally. The defender's squadrons next to the port block an assault even when it also has some inside. The refusal names the sea zones and both counts.
+
 v0.3.155
 - Interception odds: the interceptor fights as the defender, with the die for defending (14 step 3).
 - Loaned squadrons take their Loaned markers with them on every naval move and retreat; a lost loaned squadron's marker comes off (9.2).
