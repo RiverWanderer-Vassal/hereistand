@@ -1,3 +1,6 @@
+v0.3.171
+- Displaced units (12.5, 9.3) go to the nearest fortified space their own power controls, or its capital, never an ally's; sea zones count in the distance. An Ottoman regular displaced from Ravenna had gone to French Milan.
+
 v0.3.170
 - Naval Move: a fixed button on the status row while you declare moves ("Make the naval moves (2 declared)"), greyed until one is declared.
 - Declaring the last naval unit that can move makes the moves at once, no button needed (16.1).

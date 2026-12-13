@@ -9,6 +9,7 @@ import VASSAL.counters.GamePiece;
 import java.awt.Point;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -236,13 +237,45 @@ final class Minor {
   static Command displace(GamePiece g, Data.Space from, String pw) {
     final String owner = Land.isUnit(g) ? Land.owner(g) : pw;
     final boolean naval = Engine.name(g).endsWith(" squadron");
-    final Data.Space to = nearest(from, o -> o != from && Land.allied(owner, Engine.control(o)) && (naval ? !o.seas.isEmpty() : o.fortified()));
+    // 12.5: the nearest fortified space (port, for ships) controlled by their own power, not an ally's, counting sea
+    // zones as spaces (Mark, 2026-12-13: an Ottoman regular went from Ravenna to French Milan)
+    final Data.Space to = nearestBySea(from, o -> o != from && owner.equals(Engine.control(o))
+                                                   && (naval ? !o.seas.isEmpty() : o.fortified()));
     if (to == null) {
       final Command r = new RemovePiece(g);
       r.execute();
       return r.append(Setup.say(Engine.name(g) + " in " + from.name + " has nowhere to go and is eliminated (12.5)."));
     }
     return Land.place(g, to).append(Setup.say(Engine.name(g) + " is displaced from " + from.name + " to " + to.name + " (12.5)."));
+  }
+
+  /** The nearest space meeting the test, counting sea zones as spaces on the way (12.5); ties: the first found. */
+  static Data.Space nearestBySea(Data.Space from, Predicate<Data.Space> ok) {
+    final Map<String, List<Data.Space>> ports = new java.util.HashMap<>();
+    for (Data.Space p : Data.SPACES.values()) for (String z : p.seas) ports.computeIfAbsent(z, k -> new ArrayList<>()).add(p);
+    final Set<String> seen = new LinkedHashSet<>();
+    final ArrayDeque<String> q = new ArrayDeque<>();   // "L:space" or "S:sea zone"
+    q.add("L:" + from.name);
+    seen.add("L:" + from.name);
+    while (!q.isEmpty()) {
+      final String k = q.poll();
+      final List<String> next = new ArrayList<>();
+      if (k.startsWith("L:")) {
+        final Data.Space s = Data.SPACES.get(k.substring(2));
+        if (s == null) continue;
+        if (ok.test(s)) return s;
+        for (String n : s.adjacent) next.add("L:" + n);
+        for (String n : s.passes) next.add("L:" + n);
+        for (String z : s.seas) next.add("S:" + z);
+      }
+      else {
+        final String z = k.substring(2);
+        for (String n : Data.SEA_ADJ.getOrDefault(z, Set.of())) next.add("S:" + n);
+        for (Data.Space p : ports.getOrDefault(z, List.of())) next.add("L:" + p.name);
+      }
+      for (String n : next) if (seen.add(n)) q.add(n);
+    }
+    return null;
   }
 
   /** The nearest space, by connections, meeting the test (ties: the first found). */
