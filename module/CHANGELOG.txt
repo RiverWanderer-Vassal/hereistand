@@ -1,3 +1,6 @@
+v0.3.143
+- About: "How to get the game" is now "Find a copy".
+
 v0.3.142
 - Shipbuilding (Two-Player diplomacy card 210): "Both squadrons in X" is offered first.
 
