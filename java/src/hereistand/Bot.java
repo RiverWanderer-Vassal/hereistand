@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -239,6 +240,7 @@ final class Bot {
         if (Engine.refused.isEmpty() && "draft".equals(o[2]) && o.length > 3 && "clear".equals(o[3]) && !drafting.isEmpty()) Policy.offeredTo(side, drafting);
         if (Engine.refused.isEmpty()) {
           if ("propose".equals(o[2])) Policy.offeredTo(side, Deals.lastPartner);
+          if ("move".equals(o[2]) && o.length > 4) LAST_MOVE.put(side, o[3] + ">" + o[4]);
           recent.add(side + ": " + o[1]);
           if (recent.size() > 8) recent.remove(0);
           return c;
@@ -254,9 +256,12 @@ final class Bot {
    *  so that breaking it adds to the grudge of the power it lied to. */
   private static Command promise(String side) {
     Command c = new NullCommand();
+    // one word a turn, and only to a power a person plays: the bots' words to each other were noise (Fable review B5, L6)
     for (String[] p : Policy.promises(side, random)) {
+      if (plays(p[0])) continue;
       c = c.append(Segments.add("Promises", side + ">" + p[0]))
            .append(Setup.say(side + " to " + p[0] + ": \u201c" + p[1].substring(0, 1).toUpperCase() + p[1].substring(1) + "\u201d (a promise, not binding, 9.1)."));
+      break;
     }
     return c;
   }
@@ -384,8 +389,18 @@ final class Bot {
       case "confirm": return Policy.dealFor(side, a1) >= 0 ? 12 : 4;
       case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
       case "done": return 1;
-      case "pass": return keepBack(side) ? 30 : 0.5;
-      case "estep": return "all".equals(a1) ? 4.5 : 5;                         // the bots spread their placements as before
+      // never pass while an own capital is besieged or short of its guard with an enemy near (Fable review B2: the
+      // Hapsburgs passed six impulses while Vienna fell); a card spent for CP can raise, move or relieve
+      case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;
+      case "estep": {
+        // Leipzig Debate (card 6, 18.5): name the best uncommitted Papal debater, or bar the strongest Protestant when
+        // that is worth more; never leave it to chance (Fable review B4: Tetzel drawn at random against Luther)
+        final Data.Debater d = Data.DEBATERS.get(a2);
+        if ("papal".equals(a1)) return 10 + (d == null ? 0 : 3 * d.value + (d.bonus.isEmpty() ? 0 : 1));
+        if ("ban".equals(a1)) return 8 + (d == null ? 0 : 2 * d.value);
+        if ("go".equals(a1) && "Neither: debaters at random".equals(label)) return 2;
+        return "all".equals(a1) ? 4.5 : 5;                                     // the bots spread their placements as before
+      }
       default: return 5;                                                         // event steps, Diplomatic cards, peace, invasions
     }
   }
@@ -458,16 +473,25 @@ final class Bot {
   }
 
   /** A move (13.1): toward a fight the formation should win, or onto an enemy's space; otherwise little. */
+  /** Each bot side's last move, "from>to": a move that only undoes it is worth little (Fable review B1: England went
+   *  Stirling, Glasgow, Stirling three impulses running, each return a new siege, so no assault was ever legal, 15.1). */
+  static final Map<String, String> LAST_MOVE = new java.util.HashMap<>();
+
   private static double move(String side, String fromName, String toName, String ids) {
-    final Data.Space to = Data.SPACES.get(toName);
+    final Data.Space to = Data.SPACES.get(toName), from = Data.SPACES.get(fromName);
     if (to == null) return 8;
     final List<VASSAL.counters.GamePiece> f = Land.byIds(ids);
     final String mover = f.isEmpty() ? side : Land.owner(f.get(0));
     int enemy = 0;
     for (String o : Land.powersIn(to, null)) if (Land.atWar(mover, o)) enemy += Land.units(Land.army(to, o, null));
     final int ours = Land.units(f);
-    final double aim = Policy.towardTarget(mover, fromName, toName)  // the power's campaign targets (Policy.TARGETS)
-      - (Data.SPACES.get(fromName) != null && Policy.guardShort(mover, Data.SPACES.get(fromName), Policy.unitsAt(mover, Data.SPACES.get(fromName)) - ours) ? 14 : 0);   // a capital left short
+    double aim = Policy.towardTarget(mover, fromName, toName)          // the power's campaign targets (Policy.TARGETS)
+      - (from != null && Policy.guardShort(mover, from, Policy.unitsAt(mover, from) - ours) ? 14 : 0);   // a capital left short
+    if ((toName + ">" + fromName).equals(LAST_MOVE.get(side))) aim -= 30;   // straight back where it came from
+    // leaving its own siege undoes it (15.1: the assault needs the siege from an earlier impulse); stay and assault
+    if (from != null && Arrays.asList(Engine.prop("Sieges").split(";")).contains(fromName + ":" + mover) && enemy == 0) aim -= 20;
+    // a capital of its own besieged or short with an enemy near: bring the army home or relieve it (13.2, 15.2)
+    if (Policy.capitalInDanger(mover, to)) aim += 24;
     if (enemy > 0) return ours >= enemy + 2 ? 40 + aim : 2;           // battle only with the odds (14)
     if (Land.atWar(mover, Engine.control(to))) return (to.fortified() ? 30 : 34) + aim;   // siege or take control (12, 15)
     return 8 + aim;

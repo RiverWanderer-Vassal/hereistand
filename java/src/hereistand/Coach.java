@@ -98,6 +98,8 @@ final class Coach {
 
   /** A choice made in the window: what was taken and what the coach picked. */
   static void chose(String side, String[] mine, String[] pick) {
+    // the person's own last move, so the coach never advises straight back (Bot.move; Fable review T1)
+    if (mine != null && mine.length > 4 && "move".equals(mine[2])) Bot.LAST_MOVE.put(side, mine[3] + ">" + mine[4]);
     if (pick == null || mine == null) return;
     taken.add(new String[] {Engine.prop("Turn"), side, mine[1], pick[1], String.valueOf(mine[2].equals(pick[2]) && mine[1].equals(pick[1]))});
   }
