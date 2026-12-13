@@ -61,7 +61,7 @@ final class Chateaux {
       final int n = Engine.intProp("ChateauxVP", 0) + 1;
       c = c.append(Engine.set("ChateauxVP", String.valueOf(n))).append(track(n));
     }
-    for (int i = 0; i < draws; i++) c = c.append(Diplo.drawMain("France"));
+    if (draws > 0) c = c.append(Diplo.drawMain("France", draws));
     if (!discard) return c;
     if (discardable().isEmpty()) return c.append(Setup.say("France holds only Home cards and Mandatory Events: no discard (6.1)."));
     return c.append(Events.set("chateau", "France", "1", ""));

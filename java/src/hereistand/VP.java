@@ -120,7 +120,13 @@ final class VP {
     final int standard = "Tournament".equals(Engine.prop("ScenarioKey")) ? 23 : 25;   // Tournament scenario, special rule 3
     if (top >= standard) {
       final String w = tie ? tieBreak(ps, top) : best;
-      why.append("Standard Victory: ").append(w.isEmpty() ? "a tie that earlier turns do not break" : w + " wins with " + top + " VP").append(" (23.3).");
+      // a two-power player's total as counted (Fable review L11): "Ottoman, 30 VP, counted as 25 (France 20 + 5; Scenario Book)"
+      String counted = w + " wins with " + top + " VP";
+      if (!w.isEmpty() && total(w) != top) {
+        for (String o : Engine.players()) if (!o.equals(w) && Engine.samePlayer(w, o))
+          counted = w + " wins: " + total(w) + " VP, counted as " + top + " (" + o + " " + total(o) + " + 5; Scenario Book, Controlling 2 Powers)";
+      }
+      why.append("Standard Victory: ").append(w.isEmpty() ? "a tie that earlier turns do not break" : counted).append(" (23.3).");
       return w.isEmpty() ? "tie" : w;
     }
     if (turn >= 4) {

@@ -229,7 +229,7 @@ final class Events {
       case 78: return frederick();
       case 79: {
         final String f = Engine.prop("Fuggers");
-        return Engine.set("Fuggers", f.isEmpty() ? pw : f + "," + pw).append(Diplo.drawMain(pw)).append(Diplo.drawMain(pw))
+        return Engine.set("Fuggers", f.isEmpty() ? pw : f + "," + pw).append(Diplo.drawMain(pw, 2))
                .append(Setup.say("Fuggers: " + pw + " draws 1 card less next turn (card 79)."));
       }
       case 81: {

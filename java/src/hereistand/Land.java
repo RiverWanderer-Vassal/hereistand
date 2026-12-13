@@ -904,6 +904,7 @@ final class Land {
     final boolean aFirst = Combat.has(mods, "A", 29), dFirst = !aFirst && Combat.has(mods, "D", 29);
     int aEarly = 0, dEarly = 0;   // Surprise Attack hits already taken before the other side counts its dice
     final String[] pre = Combat.takePreset();
+    if (pre == null) tercioNote = "";
     if (pre != null) {   // Janissaries (card 1): the rolls already seen (14 step 7), and 5 more Ottoman dice if it was played
       ar = Combat.ints(pre[0]); dr = Combat.ints(pre[1]);
       ah = Debate.hits(ar) + Integer.parseInt(pre[2]); dh = Debate.hits(dr) + Integer.parseInt(pre[3]);
@@ -932,7 +933,7 @@ final class Land {
       final String sa = aFirst ? "Surprise Attack: " + the(att) + " rolled first. " : dFirst ? "Surprise Attack: " + the(def) + " rolled first. " : "";
       return c.append(Combat.janissaryWindow("field", att, at.name, entered, mods, ar, dr, ah - Debate.hits(ar), dh - Debate.hits(dr),
         sa + "Field battle in " + at.name + " (14): " + the(att) + " rolls " + an + " dice " + Arrays.toString(ar) + ", " + ah + " hits; "
-        + the(def) + " rolls " + dn + " dice " + Arrays.toString(dr) + ", " + dh + " hits."));
+        + the(def) + " rolls " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", " + dh + " hits." + tercioNote));
     }
     if (aFirst) {
       aEarly = ah;
@@ -944,9 +945,11 @@ final class Land {
       c = c.append(Setup.say("Surprise Attack: " + the(def) + " rolls first, " + dn + " dice " + Arrays.toString(dr) + ", " + dh + " hits."));
       c = c.append(lose(af, Math.min(dh, units(af)), att));
     }
+    String jan = "";   // the Janissaries' answer, said once after the rolls already shown (Fable review L8)
     if (pre != null) {   // 14 step 7: the Janissaries' dice count after both sides have rolled
-      if (Combat.has(mods, "A", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); ar = Combat.concat(ar, x); ah += Debate.hits(x); an += 5; }
-      if (Combat.has(mods, "D", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); dr = Combat.concat(dr, x); dh += Debate.hits(x); dn += 5; }
+      if (Combat.has(mods, "A", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); ar = Combat.concat(ar, x); ah += Debate.hits(x); an += 5; jan = "Janissaries: 5 more dice " + Arrays.toString(x) + ", " + Debate.hits(x) + " hits; " + the(att) + " " + ah + " hits in all. "; }
+      if (Combat.has(mods, "D", 1)) { final int[] x = Religion.roll(rng, 5, "Janissaries in " + at.name); dr = Combat.concat(dr, x); dh += Debate.hits(x); dn += 5; jan = "Janissaries: 5 more dice " + Arrays.toString(x) + ", " + Debate.hits(x) + " hits; " + the(def) + " " + dh + " hits in all. "; }
+      if (jan.isEmpty()) jan = "Janissaries not played. ";
     }
     c = c.append(Luck.hits(att, ar)).append(Luck.hits(def, dr));   // luck: hits against the average (Mark, 2026-12-12)
     final boolean attWins = ah > dh || units(d) == 0;   // e.g. every defender bribed away (Mercenaries Bribed, 26): nobody is left to hold the space
@@ -955,8 +958,9 @@ final class Land {
                        : the(att) + " rolls " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar) + ", " + ah + (ah == 1 ? " hit" : " hits");
     final String dSays = dFirst && pre == null ? the(def) + " rolled first (Surprise Attack, above): " + dh + (dh == 1 ? " hit. " : " hits. ")
                        : the(def) + " rolls " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", " + dh + (dh == 1 ? " hit. " : " hits. ");
-    c = c.append(Setup.say("Field battle in " + at.name + " (14): " + (dFirst && pre == null ? dSays + aSays + ". " : aSays + "; " + dSays)
-      + (attWins ? The(att) + " wins." : The(def) + " wins" + (ah == dh ? " (ties go to the defender)." : "."))));
+    final String outcome = attWins ? The(att) + " wins." : The(def) + " wins" + (ah == dh ? " (ties go to the defender)." : ".");
+    c = c.append(Setup.say(pre != null ? "Field battle in " + at.name + " (14): " + jan + outcome
+      : "Field battle in " + at.name + " (14): " + (dFirst ? dSays + aSays + ". " : aSays + "; " + dSays) + outcome + tercioNote));
     // 14 step 9: casualties; if both sides would be wiped out the side with more dice keeps 1 (the defender on equal dice)
     final List<GamePiece> afNow = new ArrayList<>(army(at, att, null)), dNow = new ArrayList<>();
     for (GamePiece g : army(at, null, false)) if (atWar(att, owner(g))) dNow.add(g);
@@ -1635,9 +1639,15 @@ final class Land {
   }
 
   /** Tercios (30): 3 more dice hitting on 4, 5 or 6. */
+  /** The Tercios dice of the battle under way, shown in its line (Fable review L9: 2 hits came from dice never shown). */
+  static String tercioNote = "";
+
   static int tercio(Random rng, int n) {
+    if (n <= 0) return 0;
     int h = 0;
-    for (int v : Religion.roll(rng, n, "Tercios")) if (v >= 4) h++;
+    final int[] r = Religion.roll(rng, n, "Tercios");
+    for (int v : r) if (v >= 4) h++;
+    tercioNote += " Tercios: " + n + (n == 1 ? " die " : " dice ") + Arrays.toString(r) + " hitting on 4 or more, " + h + (h == 1 ? " hit" : " hits") + " (card 30).";
     return h;
   }
 

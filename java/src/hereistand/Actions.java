@@ -412,14 +412,14 @@ final class Actions {
     int cp = Engine.intProp("StPetersCP", 0) + 1, vp = Engine.intProp("StPetersVP", 0);
     String note = "";
     if (cp >= 5) {
-      if (vp < 5) { vp++; note = " The track is full: 1 VP for St Peter's, " + vp + " VP in all (18)."; }
-      else note = " The Papacy already has the most VP St Peter's gives, 5 (18).";
+      if (vp < 5) { vp++; note = "St Peter's complete: 1 VP (" + vp + " in all; 18)."; }
+      else note = "St Peter's: the Papacy already has its 5 VP (18).";
       cp = 0;
     }
     Command c = Engine.set("StPetersCP", String.valueOf(cp)).append(Engine.set("StPetersVP", String.valueOf(vp)));
     c = c.append(track("St. Peter's CP", "Papacy St Peter's: " + cp + " SPCP"));
     c = c.append(track("St. Peter's VP", "Papacy St Peter's: " + vp + " SPVP"));
-    return c.append(Setup.say("The Papacy builds St Peter's: " + cp + " CP on the track (18)." + note));
+    return c.append(Setup.say(note.isEmpty() ? "St Peter's: " + cp + " of 5 (18)." : note));   // short lines (Fable review L14)
   }
 
   /** Found Jesuit university (18): after Society of Jesus; a Catholic space with none yet. */

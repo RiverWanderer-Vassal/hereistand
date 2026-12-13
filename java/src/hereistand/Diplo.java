@@ -228,10 +228,20 @@ final class Diplo {
     return g == null ? new NullCommand() : Land.place(g, s);
   }
 
-  static Command drawMain(String power) {
-    final Command c = Cards.drawTo(power, "Main Deck");
-    if (c == null) return Setup.say("The Main Deck is empty: no card drawn.");
-    return c.append(Setup.say(power + " draws 1 card from the Main Deck."));
+  static Command drawMain(String power) { return drawMain(power, 1); }
+
+  /** n cards from the Main Deck, said in one line (Fable review L15: "France draws 2 cards."). */
+  static Command drawMain(String power, int n) {
+    Command c = new NullCommand();
+    int got = 0;
+    for (int i = 0; i < n; i++) {
+      final Command d = Cards.drawTo(power, "Main Deck");
+      if (d == null) break;
+      c = c.append(d);
+      got++;
+    }
+    if (got == 0) return c.append(Setup.say("The Main Deck is empty: no card drawn."));
+    return c.append(Setup.say(power + " draws " + got + (got == 1 ? " card" : " cards") + " from the Main Deck" + (got < n ? " (the deck ran out)" : "") + "."));
   }
 
   /** Two-Player 19: French, Hapsburg and Ottoman army leaders leave play at Winter, even if captured. */
