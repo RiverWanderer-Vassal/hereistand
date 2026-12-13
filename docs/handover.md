@@ -15,6 +15,14 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Training: play the bots, the coach (v0.3.157)
+- Training.java: toolbar "Training" menu (Play the bots: new game; Coach on/off). Lessons and strategy walkthroughs
+  join this menu next (Mark's plan, 2026-12-13: (c) bots first, then (a) lessons, (b) walkthroughs).
+- Coach.java: pick = highest Bot.score for the person's power over Guide.personOptions (no random); why() = a short
+  reason by action. Prompt shows "Coach: ..." at the top, ★ on the button, ChoiceLights.coach rings green.
+  Turn review: Prompt.refresh -> Coach.maybeReview when the Turn changes (choices made in the window only).
+  Preference hisCoach (this computer; default on). Nothing goes in the log or game.
+
 ## Assault blockade and piracy dice (v0.3.156)
 - 15.1 blockade: Land.squadrons counts Naval.of(loc, power), so loaned squadrons count for the receiver (9.2) and a
   minor's for its ally; corsairs never. Any defender squadron in an adjacent sea zone blocks; with defender squadrons
