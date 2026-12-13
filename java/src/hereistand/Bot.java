@@ -379,7 +379,7 @@ final class Bot {
       case "ransom": return 9;
       case "unexcommunicate": return 7;
       case "dseg": return 6;
-      case "draft": return "clear".equals(a1) ? Policy.clearScore(side) : Policy.draftScore(side, a1, a2);
+      case "draft": return "clear".equals(a1) ? Policy.clearScore(side) : "ownpowers".equals(a2) ? -1 : Policy.draftScore(side, a1, a2);
       case "propose": return Policy.proposeScore(side);
       case "confirm": return Policy.dealFor(side, a1) >= 0 ? 12 : 4;
       case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
