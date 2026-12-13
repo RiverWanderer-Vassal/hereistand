@@ -781,3 +781,9 @@ for Ed Beach's Here I Stand."; GMT's notice as three short lines with the policy
 Find a copy, Licence, Privacy (module/PRIVACY.txt: reports, test-report files, server records only; no dice or turn-based
 sections, those services are leaving this module), Close, Vassal badge. LICENSE.txt/README keep the full notice.
 Find a copy's heading is one line.
+
+
+## Red and blue log dice (v0.3.146)
+build.py die_faces draws images/dieR1-6 and dieB1-6 (22 px, white pips at 30/50/70%; Mark, 2026-12-13: the game's dice are
+red and blue with white pips). Setup.dice colours the dice lists of a line in turn, red then blue (attacker, defender);
+a "rolls a+b" sum is red.

@@ -1,3 +1,6 @@
+v0.3.146
+- Log dice are the game's red and blue dice with white pips, a little larger, pips further in (first roll in a line red, the next blue).
+
 v0.3.145
 - Mark's 500th Anniversary box cover on the start screen and the About, at full quality (sharp on Retina screens).
 - Leaner About: cover, name, version, one heading line, GMT's notice in three short lines; new Privacy page.
