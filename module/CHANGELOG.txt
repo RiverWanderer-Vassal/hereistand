@@ -1,3 +1,6 @@
+v0.3.172
+- An army leader whose army is destroyed by an independent space or an inactive minor (e.g. Hungary at Buda) is not captured: he goes to his power's nearest fortified space or capital (designer FAQ). Suleiman had been left in Buda.
+
 v0.3.171
 - Displaced units (12.5, 9.3) go to the nearest fortified space their own power controls, or its capital, never an ally's; sea zones count in the distance. An Ottoman regular displaced from Ravenna had gone to French Milan.
 

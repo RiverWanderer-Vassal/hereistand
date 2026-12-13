@@ -15,6 +15,14 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Leaders beaten by an inactive minor (v0.3.172)
+- Mark's game 26121303: Suleiman's 7 units lost at Buda to Hungary (inactive). Retreat to Mohacs was illegal (14.1:
+  the attacker must go back where it came from, and Mohacs was still Hungarian; moving in doesn't take control), so
+  the units were rightly eliminated. Suleiman was logged "captured by Hungary" but left in Buda. Designer FAQ:
+  independents and inactive minors never capture; the leader goes to the nearest fortified space or capital (as 15.1
+  step 11). Land.captured does this for field battles (14 step 10) and destroyed relief forces (15.2); an active
+  minor's major ally keeps the leader on its card.
+
 ## Displacement (v0.3.171)
 - Mark's game 26121303: Papacy regained Ravenna by peace (9.3 step 5) and the Ottoman regular there went to Milan,
   French and allied to the Ottoman. 12.5 sends displaced units to a fortified space controlled by *their* power or its
