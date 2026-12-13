@@ -15,6 +15,11 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Fable review 2026-12-13 (Mark: "Yes fix", all findings)
+- Review doc: https://claude.ai/artifact/PkLhfWZw8VMkJAdMhvYpCn (R1-R2 rules, B1-B5 bots, U1-U10 UI, L1-L19 log, T1-T3).
+- v0.3.162: R1 relief forces (Land.battle reads the relief ids from the Land move state; Land.reliefLost); T2 lessons.
+  Not done in R1: the "withhold the garrison" choice (inside units always join).
+
 ## One copy of each card (v0.3.161)
 - Check.oneCopy: every card number has one piece in play (decks, hands, maps), ignoring the decks Two-Player
   Versions and Removed From Game (7 numbers have both versions). Run at the start and after the 2P bot game.
