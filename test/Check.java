@@ -1585,6 +1585,23 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      // Fable review B4: Leipzig Debate names the best Papal debater rather than leaving it to chance (card 6, 18.5)
+      final java.lang.reflect.Method scM = bo.getDeclaredMethod("score", String.class, String[].class);
+      scM.setAccessible(true);
+      final double eck = (double) scM.invoke(null, "Papacy", new String[] {"", "Eck debates for the Papacy", "estep", "papal", "Eck"}),
+          tetzel = (double) scM.invoke(null, "Papacy", new String[] {"", "Tetzel debates for the Papacy", "estep", "papal", "Tetzel"}),
+          chance = (double) scM.invoke(null, "Papacy", new String[] {"", "Neither: debaters at random", "estep", "go"});
+      expect("Leipzig Debate: the bot names Eck before Tetzel, and either before chance", eck > tetzel && tetzel > chance, true);
+      // Fable review B1 and T1: a move straight back where the army came from is worth 30 less
+      final String[] back = {"", "Move to Linz", "move", "Vienna", "Linz", ""};
+      final double fresh = (double) scM.invoke(null, "Hapsburg", (Object) back);
+      final java.lang.reflect.Field lmF = bo.getDeclaredField("LAST_MOVE");
+      lmF.setAccessible(true);
+      @SuppressWarnings("unchecked") final java.util.Map<String, String> lastM = (java.util.Map<String, String>) lmF.get(null);
+      lastM.put("Hapsburg", "Linz>Vienna");
+      final double undo = (double) scM.invoke(null, "Hapsburg", (Object) back);
+      lastM.remove("Hapsburg");
+      expect("a bot move that only undoes its last move scores 30 less", Math.round(fresh - undo), 30L);
       final Class<?> le = Class.forName("hereistand.Lessons", true, cl);
       final java.lang.reflect.Method kindsM = le.getDeclaredMethod("kinds", String.class, boolean.class, boolean.class, List.class);
       kindsM.setAccessible(true);

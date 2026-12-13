@@ -52,7 +52,10 @@ final class Policy {
     if (!Data.MAJORS.contains(target)) return false;
     // all against the leader, natural allies too, from turn 3: a Domination Victory needs only a 5 VP lead from the
     // end of turn 4 (23.3), so a 3 VP lead is already the danger
-    if (target.equals(leader()) && Engine.turn() >= 3 && VP.total(target) - VP.total(pw) >= 3) return true;
+    // ... but only when it can strike the leader this turn, or the leader can't strike back at it (Fable review B3:
+    // England and the Papacy declared war on the Ottoman with nothing in reach; the Ottoman took Ravenna and Rome)
+    if (target.equals(leader()) && Engine.turn() >= 3 && VP.total(target) - VP.total(pw) >= 3)
+      return canStrike(pw, target) || !canStrike(target, pw);
     if (allies(pw, target)) return false;
     final int g = grudge(pw, target);
     return g >= 6 || (g >= 3 && outOfRunning(pw) && target.equals(worstGrudge(pw)));
@@ -171,6 +174,28 @@ final class Policy {
     return 99;
   }
 
+  /** Whether an army of the power (2 units or more) stands within 3 steps over land of a space the other controls or
+   *  holds units in, or 4 steps for a port (an army may cross by sea, 12.5, or the Adriatic by naval transport). */
+  static boolean canStrike(String pw, String other) {
+    for (Data.Space s : Data.SPACES.values()) {
+      if (Land.units(Land.army(s, pw, null)) < 2) continue;
+      final java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(List.of(s.name));
+      final Map<String, Integer> d = new java.util.HashMap<>(Map.of(s.name, 0));
+      final int max = s.seas.isEmpty() ? 3 : 4;
+      while (!q.isEmpty()) {
+        final String n = q.poll();
+        final Data.Space t = Data.SPACES.get(n);
+        if (t == null) continue;
+        if (other.equals(Engine.control(t)) || Land.units(Land.army(t, other, null)) > 0) return true;
+        if (d.get(n) >= max) continue;
+        final List<String> next = new ArrayList<>(t.adjacent);
+        next.addAll(t.passes);
+        for (String m : next) if (!d.containsKey(m)) { d.put(m, d.get(n) + 1); q.add(m); }
+      }
+    }
+    return false;
+  }
+
   private static boolean enemyAt(String pw, Data.Space s) {
     final String c = Engine.control(s);
     if (c != null && !c.isEmpty() && !c.equals(pw) && Land.atWar(pw, c)) return true;
@@ -261,6 +286,20 @@ final class Policy {
     return g != null && pw.equals(s.home) && left < g && toFront(pw, s.name) <= 3;
   }
 
+  /** Whether the space is a capital of the power (one in GUARD) that is besieged, or short of its guard with an enemy
+   *  army at war two steps or less away (strategy notes: 4 in Vienna; Fable review B2). */
+  static boolean capitalInDanger(String pw, Data.Space s) {
+    if (s == null || !GUARD.containsKey(s.name) || !pw.equals(s.home) || !pw.equals(Engine.control(s))) return false;
+    if (Land.besieged(s.name, pw)) return true;
+    return unitsAt(pw, s) < GUARD.get(s.name) && toFront(pw, s.name) <= 2;
+  }
+
+  /** Whether any capital of the power is in danger (capitalInDanger). */
+  static boolean anyCapitalInDanger(String pw) {
+    for (String c : GUARD.keySet()) if (capitalInDanger(pw, Data.SPACES.get(c))) return true;
+    return false;
+  }
+
   /** Where to raise, buy or build a land unit (17.1, 17.3): with an army that has a leader, near the front and the
    *  power's targets, and in a capital short of its guard. 0 to about 14; Bot.spend adds it to the action's worth. */
   static double buildPlace(String pw, String where) {
@@ -273,6 +312,8 @@ final class Policy {
     final int t = steps(where, openTargets(pw));
     if (t < 99) v += Math.max(0, 3 - t);
     if (guardShort(pw, s, unitsAt(pw, s))) v += 4;
+    if (capitalInDanger(pw, s)) v += 10;                             // Fable review B2
+    if (s.fortified()) v += 2;                                       // raise behind walls (review B1: 7 in open Berwick)
     return v;
   }
 
