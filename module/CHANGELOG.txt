@@ -1,3 +1,6 @@
+v0.3.161
+- Tests: every card is in play exactly once, at the start and after a whole bot game (Mark asked about Master of Italy coming back: the discards return to the deck each Card Draw Phase, 6.2, and card 12 stays in the deck).
+
 v0.3.160
 - A seat holding two powers (e.g. Ottoman and France) opens both hands from the hand buttons (Scenario Book, Games with 3 to 5 players).
 - Checked: a Trace Italienne fortress and its marker stay when the space changes hands (card 104 removes nothing); now tested.
