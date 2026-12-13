@@ -1587,6 +1587,11 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      // a space's menu names the step, not the list's grouping (Mark, 2026-12-13: "French language zone (17): Paris" twice)
+      final java.lang.reflect.Method txM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("text", String[].class, boolean.class);
+      txM.setAccessible(true);
+      expect("space menu: the build step and its unit", txM.invoke(null, new String[] {"France: spend CP (5 left) > Buy mercenary (1 CP) > French language zone (17)", "Paris", "spend", "Buy mercenary", "Paris"}, false),
+             "Buy mercenary in Paris (1 CP)");
       // Fable review B4: Leipzig Debate names the best Papal debater rather than leaving it to chance (card 6, 18.5)
       final java.lang.reflect.Method scM = bo.getDeclaredMethod("score", String.class, String[].class);
       scM.setAccessible(true);

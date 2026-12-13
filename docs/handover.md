@@ -39,6 +39,8 @@ Status on 10 December 2026:
   France" -> "France". Piece names unchanged.
 - v0.3.170: Guide.sail (status-row button, sailRefresh) for Naval "declare"; Naval.moreToDeclare: declaring the last
   movable unit executes at once (Mark, 2026-12-13).
+- v0.3.169: HisMenu.text skips the zone grouping of long lists (Guide.bySpace "X language zone (N)") and names the
+  step: "<action> in <space> (<n> CP)".
 - v0.3.168: HandBar.refresh hides the hand buttons while ScenarioKey is empty (Mark's screenshot: six "0" tiles).
 - R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
   nearest is full; others go to the nearest or the capital.
