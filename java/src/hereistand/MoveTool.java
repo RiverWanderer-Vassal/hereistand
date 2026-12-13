@@ -303,6 +303,21 @@ final class MoveTool {
    *  map (Mark, 2026-12-10: "more obvious highlighting colour"). Magenta: 1 CP; yellow: 2 CP (over a pass); cyan: from. */
   static final Color ONE = new Color(255, 0, 220), TWO = new Color(255, 230, 0), FROM = new Color(0, 220, 255);
 
+  /** A ring round a space (MoveTool's lights and ChoiceLights). */
+  static void ring(Graphics2D g2, Map map, Data.Space s, Color col, double z) {
+    final Point c = map.mapToDrawing(new Point(s.x, s.y), map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX());
+    final int r = (int) (72 * z);
+    final float w = (float) Math.max(5, 14 * z);
+    g2.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 80));
+    g2.fillOval(c.x - r, c.y - r, 2 * r, 2 * r);
+    g2.setStroke(new BasicStroke(w + (float) Math.max(3, 6 * z)));
+    g2.setColor(Color.BLACK);
+    g2.drawOval(c.x - r, c.y - r, 2 * r, 2 * r);
+    g2.setStroke(new BasicStroke(w));
+    g2.setColor(col);
+    g2.drawOval(c.x - r, c.y - r, 2 * r, 2 * r);
+  }
+
   private static final class Lights implements Drawable {
     @Override public void draw(Graphics g, Map map) {
       final Graphics2D g2 = (Graphics2D) g.create();
@@ -317,19 +332,6 @@ final class MoveTool {
       g2.dispose();
     }
 
-    private static void ring(Graphics2D g2, Map map, Data.Space s, Color col, double z) {
-      final Point c = map.mapToDrawing(new Point(s.x, s.y), map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX());
-      final int r = (int) (72 * z);
-      final float w = (float) Math.max(5, 14 * z);
-      g2.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 80));
-      g2.fillOval(c.x - r, c.y - r, 2 * r, 2 * r);
-      g2.setStroke(new BasicStroke(w + (float) Math.max(3, 6 * z)));
-      g2.setColor(Color.BLACK);
-      g2.drawOval(c.x - r, c.y - r, 2 * r, 2 * r);
-      g2.setStroke(new BasicStroke(w));
-      g2.setColor(col);
-      g2.drawOval(c.x - r, c.y - r, 2 * r, 2 * r);
-    }
 
     @Override public boolean drawAboveCounters() { return true; }
   }

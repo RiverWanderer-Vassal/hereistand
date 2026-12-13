@@ -1,3 +1,7 @@
+v0.3.147
+- Choice window: the map lights where the enemy move comes from (red) and its target (yellow); pointing at an option lights the spaces it names (cyan), e.g. Lyon or Marseille for an interception.
+- Surprise Attack: the side that rolled first is not shown rolling again in the field battle line.
+
 v0.3.146
 - Log dice are the game's red and blue dice with white pips, a little larger, pips further in (first roll in a line red, the next blue).
 

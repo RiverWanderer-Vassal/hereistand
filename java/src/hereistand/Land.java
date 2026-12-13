@@ -931,8 +931,12 @@ final class Land {
     }
     c = c.append(Luck.hits(att, ar)).append(Luck.hits(def, dr));   // luck: hits against the average (Mark, 2026-12-12)
     final boolean attWins = ah > dh || units(d) == 0;   // e.g. every defender bribed away (Mercenaries Bribed, 26): nobody is left to hold the space
-    c = c.append(Setup.say("Field battle in " + at.name + " (14): " + the(att) + " rolls " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar)
-      + ", " + ah + (ah == 1 ? " hit" : " hits") + "; " + the(def) + " rolls " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", " + dh + (dh == 1 ? " hit. " : " hits. ")
+    // the side that rolled first for Surprise Attack (29) is not shown rolling again (Mark, 2026-12-13): its roll is above
+    final String aSays = aFirst && pre == null ? the(att) + " rolled first (Surprise Attack, above): " + ah + (ah == 1 ? " hit" : " hits")
+                       : the(att) + " rolls " + an + (an == 1 ? " die " : " dice ") + Arrays.toString(ar) + ", " + ah + (ah == 1 ? " hit" : " hits");
+    final String dSays = dFirst && pre == null ? the(def) + " rolled first (Surprise Attack, above): " + dh + (dh == 1 ? " hit. " : " hits. ")
+                       : the(def) + " rolls " + dn + " dice (1 for defending) " + Arrays.toString(dr) + ", " + dh + (dh == 1 ? " hit. " : " hits. ");
+    c = c.append(Setup.say("Field battle in " + at.name + " (14): " + (dFirst && pre == null ? dSays + aSays + ". " : aSays + "; " + dSays)
       + (attWins ? The(att) + " wins." : The(def) + " wins" + (ah == dh ? " (ties go to the defender)." : "."))));
     // 14 step 9: casualties; if both sides would be wiped out the side with more dice keeps 1 (the defender on equal dice)
     final List<GamePiece> afNow = new ArrayList<>(army(at, att, null)), dNow = new ArrayList<>();
