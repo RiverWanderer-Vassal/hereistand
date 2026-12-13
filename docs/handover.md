@@ -794,3 +794,8 @@ interception targets (yellow); hovering an option lights the spaces in its args 
 hide/Later clear. MoveTool.ring is shared. Surprise Attack (29): the engine rolled once (checked); the field battle line
 now says the first roller "rolled first (Surprise Attack, above)" with its hits instead of re-listing its dice, first
 roller first.
+
+## Spring deployment default (v0.3.149)
+Mark, 2026-12-13: make starting from the capital obvious; default to leave 1 unit back. Rule 10 sets no such limit (the
+whole formation may go), so it is only the default: Spring.defaultUnits/defaultMade (BEST), the choices' label says how many
+stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. Bots deploy the same default.

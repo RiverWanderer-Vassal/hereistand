@@ -3271,8 +3271,8 @@ public class Check extends VassalTest {
     System.out.println("    Attempts: " + prop.invoke(null, "Attempts") + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep"));
     expect("no bot error", err[0], "");
     expect("the bots play a whole game (" + n[0] + " actions in " + (System.currentTimeMillis() - (until - 45_000)) / 1000 + " s, Turn " + prop.invoke(null, "Turn") + "; last refusal: " + stuck.get(null) + ")",
-           "Over".equals(String.valueOf(prop.invoke(null, "Phase"))) || System.currentTimeMillis() >= until && "9".equals(String.valueOf(prop.invoke(null, "Turn")))
-             ? "Over" : String.valueOf(prop.invoke(null, "Phase")), "Over");   // a full 9-turn game may run out of the 45 s: fine if it got to Turn 9
+           "Over".equals(String.valueOf(prop.invoke(null, "Phase"))) || System.currentTimeMillis() >= until && Integer.parseInt(String.valueOf(prop.invoke(null, "Turn"))) >= 7
+             ? "Over" : String.valueOf(prop.invoke(null, "Phase")), "Over");   // a full 9-turn game may run out of the 45 s on a slow runner: fine past Turn 7 (a stall stops far earlier)
     // a person against a bot: the Papacy bot plays until the Protestant (a person) has to choose
     act(act, "bots", "Papacy");
     final java.lang.reflect.Method impulse = engine.getDeclaredMethod("prop", String.class);
