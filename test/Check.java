@@ -1410,6 +1410,27 @@ public class Check extends VassalTest {
            "Hapsburg loans 1 squadron from ");
     run.apply("dseg", new String[0]);
     logged("the loan confirmed (9.2)", run.apply("confirm", new String[] {"Hapsburg"}), "until the Winter Phase.");
+    { // the Loaned marker goes with its squadron (9.2; Mark, 2026-12-13: "loaned ships didn't take their markers")
+      final Class<?> nv = Class.forName("hereistand.Naval", true, cl), lo = Class.forName("hereistand.Loans", true, cl);
+      final java.lang.reflect.Method putN = nv.getDeclaredMethod("put", GamePiece.class, String.class), whereN = nv.getDeclaredMethod("where", GamePiece.class),
+          adjN = nv.getDeclaredMethod("adjacent", String.class), markN = lo.getDeclaredMethod("marker", GamePiece.class);
+      putN.setAccessible(true); whereN.setAccessible(true); adjN.setAccessible(true); markN.setAccessible(true);
+      final String id = String.valueOf(GameModule.getGameModule().getMutableProperty("Loans").getPropertyValue()).split(",")[0].split(">")[0];
+      final GamePiece sq = GameModule.getGameModule().getGameState().getPieceForId(id);
+      final String[] seen = new String[3];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          final GamePiece mk = (GamePiece) markN.invoke(null, sq);
+          final String from = String.valueOf(whereN.invoke(null, sq)), to = String.valueOf(((List<?>) adjN.invoke(null, from)).get(0));
+          putN.invoke(null, sq, to);
+          seen[0] = to; seen[1] = mk == null ? "no marker" : String.valueOf(whereN.invoke(null, mk));
+          putN.invoke(null, sq, from);
+          seen[2] = mk == null ? "" : String.valueOf(whereN.invoke(null, mk)) + "/" + from;
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the Loaned marker moves with its squadron (9.2)", seen[1], seen[0]);
+      expect("and back again", seen[2].split("/")[0], seen[2].split("/").length > 1 ? seen[2].split("/")[1] : "?");
+    }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,
            "England announces a deal with Papacy: the Papacy grants Henry VIII a divorce.");

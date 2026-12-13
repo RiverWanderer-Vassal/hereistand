@@ -126,6 +126,16 @@ final class Land {
       + winChance(an, dn) + "% (before Combat cards)";
   }
 
+  /** The odds for an interceptor: it fights as the defender (14 step 3: "the intercepting player ... is always considered
+   *  the defender in a field battle"; Mark, 2026-12-13), with any units already in the space on its side. */
+  static String interceptOdds(String who, List<GamePiece> interceptors, String mover, List<GamePiece> movers, Data.Space to) {
+    final List<GamePiece> d = new ArrayList<>(interceptors);
+    if (to != null) for (GamePiece g : army(to, null, false)) if (!d.contains(g) && atWar(mover, owner(g))) d.add(g);
+    final int an = units(movers) + bestBattle(movers), dn = units(d) + bestBattle(d) + 1;
+    return the(mover) + " " + an + (an == 1 ? " die, " : " dice, ") + the(who) + " " + dn + " (1 for defending): " + the(who) + " wins about "
+      + (100 - winChance(an, dn)) + "% (before Combat cards)";
+  }
+
   static int bestBattle(List<GamePiece> ps) {
     int b = 0;
     for (GamePiece p : ps) if (isLeader(p)) b = Math.max(b, Data.LEADERS.get(Engine.name(p)).battle);

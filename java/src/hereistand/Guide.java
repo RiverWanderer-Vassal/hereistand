@@ -181,7 +181,7 @@ final class Guide {
               final java.util.List<VASSAL.counters.GamePiece> f = Land.formation(Land.army(Data.SPACES.get(k.split("@")[1]), who, false));
               final int bonus = Land.bestBattle(f) + ("Ottoman".equals(who) && Land.cavalry(f) ? 1 : 0) - (!"Ottoman".equals(who) && Land.cavalry(movers) ? 1 : 0);
               i.add(item("Intercept from " + k.split("@")[1] + " with " + Land.names(f) + ": " + Land.chance9(bonus) + "% to succeed; then "
-                + Land.battleOdds(who, f, land[1], movers), "intercept", k.split("@")[1]));
+                + Land.interceptOdds(who, f, land[1], movers, Data.SPACES.get(land[3])), "intercept", k.split("@")[1]));
             }
             i.add(item("Don't intercept", "intercept", "none"));
             m.add(i);

@@ -33,6 +33,19 @@ final class Loans {
   /** The power a loaned squadron serves this turn, or "". */
   static String receiver(GamePiece g) { return g == null ? "" : loans().getOrDefault(g.getId(), ""); }
 
+  /** A Loaned marker that goes with this loaned squadron: one of its receiver's markers where the squadron is, or null.
+   *  Several loaned squadrons in one place share the markers there, one each. */
+  static GamePiece marker(GamePiece g) {
+    final String taker = receiver(g);
+    if (taker.isEmpty() || g.getMap() == null) return null;
+    final String here = Naval.where(g);
+    if (here.isEmpty()) return null;
+    for (GamePiece m : Engine.pieces(Engine.map(Religion.EUROPE))) {
+      if ((taker + " Loaned").equals(Engine.name(m)) && here.equals(Naval.where(m))) return m;
+    }
+    return null;
+  }
+
   /** The giver's own squadrons (not on loan, not corsairs) in a port. */
   static List<GamePiece> squadrons(String giver, String port) {
     final List<GamePiece> out = new ArrayList<>();

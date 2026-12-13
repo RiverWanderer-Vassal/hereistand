@@ -809,3 +809,8 @@ stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. B
 Mark, 2026-12-13: "I'm removing the cloudflare services from this module for now - the focus is training." Welcome.SERVICES
 = false skips PendingBadge, FairPlay, HisHands.install and TurnBased.start (code kept; HisHands.wanted also checks it).
 Kept: reports (vmcore), Discord status (local Discord app only), sealed Diet of Worms (local). Privacy page lists reports only.
+
+## Interception odds, Loaned markers (v0.3.153)
+Mark: "if I intercept successfully then I am the defender, no?" Yes (14 step 3). The battle already did so; the prompt's odds had
+the sides swapped (Land.interceptOdds now). Mark: loaned ships left their markers behind: Naval.put moves one of the receiver's
+Loaned markers with a loaned squadron (Loans.marker); Naval losses remove it.

@@ -1,3 +1,7 @@
+v0.3.153
+- Interception odds: the interceptor fights as the defender, with the die for defending (14 step 3).
+- Loaned squadrons take their Loaned markers with them on every naval move and retreat; a lost loaned squadron's marker comes off (9.2).
+
 v0.3.150
 - The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
 
