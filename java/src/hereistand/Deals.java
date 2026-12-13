@@ -266,6 +266,8 @@ final class Deals {
     if (a.length == 1 && "clear".equals(a[0])) return Engine.set("DealDraft", "").append(Setup.say(pw + " sets the deal aside."));
     if (a.length < 2) return Engine.refuse("Name the partner and the item.");
     final String partner = a[0], it = a[1];
+    if ("ownpowers".equals(it)) return Engine.refuse("One player's two powers can't give each other card draws, mercenaries or spaces"
+        + " (Scenario Book, Controlling 2 Powers); a card given by Diplomatic Overture is the exception.");
     if (!mayPropose(pw, partner)) return Engine.refuse(pw + " announces deals only with " + String.join(", ", partners(pw)) + " (9.1).");
     final List<String> d = partner.equals(draftPartner()) ? draft() : new ArrayList<>();
     if (d.contains(it)) return Engine.refuse("That is already in the deal.");
@@ -374,6 +376,10 @@ final class Deals {
         if (b.equals(dp) && draft().contains(it)) continue;
         out.add(new String[] {"Deal with " + b + ": " + label(pw, b, it), "draft", b, it});
       }
+      // say why card draws and mercenaries are missing between one player's own powers (Mark, 2026-12-13: "what happened to
+      // the cards the ottomans were supposed to give france?"): clicking it repeats the reason
+      if (Engine.samePlayer(pw, b)) out.add(new String[] {"Deal with " + b + ": no card draws, mercenaries or spaces between your own two powers"
+          + " (Scenario Book, Controlling 2 Powers; Diplomatic Overture's card is the exception)", "draft", b, "ownpowers"});
     }
     return out;
   }

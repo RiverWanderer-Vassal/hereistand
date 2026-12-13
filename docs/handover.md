@@ -804,3 +804,8 @@ Check.java puts a ship in every port and sea zone and checks Naval.where finds i
 Mark, 2026-12-13: make starting from the capital obvious; default to leave 1 unit back. Rule 10 sets no such limit (the
 whole formation may go), so it is only the default: Spring.defaultUnits/defaultMade (BEST), the choices' label says how many
 stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. Bots deploy the same default.
+
+## Own powers' deal note (v0.3.151)
+Mark's game 26121301 (Ottoman and France, one seat): "what happened to the cards the Ottomans were supposed to give France". The
+Scenario Book (Controlling 2 Powers) bars card draws, mercenaries and spaces between one player's powers (Diplomatic Overture's
+card excepted), so Deals.items left them out silently. Deals.choices now adds a note item ("ownpowers"; refuses with the reason).
