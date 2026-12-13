@@ -621,7 +621,7 @@ public class Check extends VassalTest {
         javax.swing.SwingUtilities.invokeAndWait(() -> {
           try {
             for (Object sp : sps.values()) {
-              if (frUnits.isEmpty() || !"France".equals(ctlM.invoke(null, sp)) || (Boolean) fortM.invoke(null, sp)) continue;
+              if (frUnits.isEmpty() || !"France".equals(ctlM.invoke(null, sp)) || (Boolean) fortM.invoke(sp)) continue;
               final java.util.Map<?, ?> t0 = (java.util.Map<?, ?>) wTargets.invoke(null, "France", sp, frUnits);
               final List<String> forts = new java.util.ArrayList<>();
               for (Object k : t0.keySet()) if (!"Paris".equals(k)) forts.add(String.valueOf(k));
