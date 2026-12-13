@@ -787,3 +787,10 @@ Find a copy's heading is one line.
 build.py die_faces draws images/dieR1-6 and dieB1-6 (22 px, white pips at 30/50/70%; Mark, 2026-12-13: the game's dice are
 red and blue with white pips). Setup.dice colours the dice lists of a line in turn, red then blue (attacker, defender);
 a "rolls a+b" sum is red.
+
+## Choice lights and Surprise Attack log (v0.3.147)
+ChoiceLights.java (Mark, 2026-12-13): while the choice window is open, Land.pending's from (red) and to (yellow), naval
+interception targets (yellow); hovering an option lights the spaces in its args (cyan). Prompt.show calls context(),
+hide/Later clear. MoveTool.ring is shared. Surprise Attack (29): the engine rolled once (checked); the field battle line
+now says the first roller "rolled first (Surprise Attack, above)" with its hits instead of re-listing its dice, first
+roller first.

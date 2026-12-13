@@ -143,6 +143,7 @@ final class Prompt {
   }
 
   private static void hide() {
+    ChoiceLights.clear();
     shown = "";
     drill = "";
     if (dialog != null) dialog.setVisible(false);
@@ -172,6 +173,7 @@ final class Prompt {
 
   private static void show(List<String[]> opts, String now, String hint) {
     final Frame owner = GameModule.getGameModule().getPlayerWindow();
+    ChoiceLights.context();   // where the enemy move comes from and goes to, lit on the map
     if (dialog == null) {
       dialog = new JDialog(owner, "Here I Stand: your choice", false);
       dialog.setFocusableWindowState(false);   // never takes the keyboard from the map or the chat
@@ -242,7 +244,11 @@ final class Prompt {
         final String[] args = java.util.Arrays.copyOfRange(o, 3, o.length);
         final String tip = Guide.cardTip(args);   // the card's text on hover
         if (tip != null) b.setToolTipText(tip);
-        b.addActionListener(ev -> { drill = ""; Guide.run(action, args); shown = ""; refresh(); });
+        b.addMouseListener(new java.awt.event.MouseAdapter() {   // light the spaces this option names (Mark, 2026-12-13)
+          @Override public void mouseEntered(java.awt.event.MouseEvent ev) { ChoiceLights.hover(args); }
+          @Override public void mouseExited(java.awt.event.MouseEvent ev) { ChoiceLights.hover(null); }
+        });
+        b.addActionListener(ev -> { drill = ""; ChoiceLights.hover(null); Guide.run(action, args); shown = ""; refresh(); });
         list.add(b);
       }
       for (String sub : subs.getOrDefault(e.getKey(), java.util.Set.of())) {
@@ -269,7 +275,7 @@ final class Prompt {
     }
     final JButton later = new JButton("Later");
     later.setToolTipText("Hide this until the next step; the same choices are in the Turn menu and on the pieces.");
-    later.addActionListener(ev -> { dismissed = now; dialog.setVisible(false); });
+    later.addActionListener(ev -> { dismissed = now; ChoiceLights.clear(); dialog.setVisible(false); });
     final JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(later, BorderLayout.EAST);
     final JScrollPane scroll = new JScrollPane(list);
