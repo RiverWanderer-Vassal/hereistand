@@ -818,7 +818,7 @@ card 99 removed) were correct.
 Mark's game 26121301 (Ottoman and France, one seat): "what happened to the cards the Ottomans were supposed to give France". The
 Scenario Book (Controlling 2 Powers) bars card draws, mercenaries and spaces between one player's powers (Diplomatic Overture's
 card excepted), so Deals.items left them out silently. Deals.choices now adds a note item ("ownpowers"; refuses with the reason).
-## Interception odds, Loaned markers (v0.3.153)
+## Interception odds, Loaned markers (v0.3.155)
 Mark: "if I intercept successfully then I am the defender, no?" Yes (14 step 3). The battle already did so; the prompt's odds had
 the sides swapped (Land.interceptOdds now). Mark: loaned ships left their markers behind: Naval.put moves one of the receiver's
 Loaned markers with a loaned squadron (Loans.marker); Naval losses remove it.

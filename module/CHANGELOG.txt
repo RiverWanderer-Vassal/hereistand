@@ -1,4 +1,4 @@
-v0.3.153
+v0.3.155
 - Interception odds: the interceptor fights as the defender, with the die for defending (14 step 3).
 - Loaned squadrons take their Loaned markers with them on every naval move and retreat; a lost loaned squadron's marker comes off (9.2).
 
