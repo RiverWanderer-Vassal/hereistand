@@ -206,6 +206,21 @@ final class VP {
 
   /** Each power's VP marker on the Victory Track follows its total (23.2), and a change is logged. Global property
    *  VPShown holds the totals last shown ("power=vp,..."); the first call only places the markers. */
+  /** The Turn marker sits on the Turn Track box of the current turn (Mark, 2026-12-13: it never moved). Run after
+   *  every action, so old saves put it right at the next step. */
+  static Command turnMarker() {
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    if (m == null || Engine.prop("ScenarioKey").isEmpty()) return new NullCommand();
+    final int[] at = Setup.region(Religion.EUROPE, "Turn " + Engine.turn());
+    if (at == null) return new NullCommand();
+    for (GamePiece g : Engine.pieces(m)) {
+      if (!"Turn marker".equals(Engine.name(g))) continue;
+      if (Math.abs(g.getPosition().x - at[0]) <= 20 && Math.abs(g.getPosition().y - at[1]) <= 20) return new NullCommand();
+      return m.placeOrMerge(g, new java.awt.Point(at[0], at[1]));
+    }
+    return new NullCommand();
+  }
+
   static Command sync() {
     final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
     if (m == null || Engine.prop("ScenarioKey").isEmpty()) return new NullCommand();

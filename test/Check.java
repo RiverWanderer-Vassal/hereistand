@@ -734,6 +734,7 @@ public class Check extends VassalTest {
     logged("VP in the Victory Determination Phase (23.2)", turn2, "Victory points (23.2): Ottoman ");
     logged("base VP from the power cards (23.2)", turn2, "(base 9, special 0, bonus ");
     logged("Turn 2", turn2, "Turn 2: Card Draw Phase (6.2).");
+    expect("the Turn marker moves on to Turn 2 (Mark, 2026-12-13)", loc(find("Turn marker")), "Turn 2");
 
     sixDiplomacy(cl, act);
     // the Two-Player Variant's Diplomacy Phase (Two-Player 9) and political limits (2.2), on this board

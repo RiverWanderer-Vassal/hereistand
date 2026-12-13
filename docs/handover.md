@@ -15,6 +15,10 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Turn marker (v0.3.173)
+- Nothing moved the Turn marker after set-up (Mark). VP.turnMarker puts it on "Turn N" (Turn property) after every
+  action, beside VP.sync, so old saves correct themselves at the next step.
+
 ## Leaders beaten by an inactive minor (v0.3.172)
 - Mark's game 26121303: Suleiman's 7 units lost at Buda to Hungary (inactive). Retreat to Mohacs was illegal (14.1:
   the attacker must go back where it came from, and Mohacs was still Hungarian; moving in doesn't take control), so
