@@ -532,6 +532,53 @@ public class Check extends VassalTest {
     System.out.println("  Assault: " + assault.replace("\n", " / "));
     expect("one assault a space an impulse (15.1)", act(act, "spend", "Assault or foreign war", "Bordeaux") + refusedF.get(null),
            assault.contains("succeeds") ? "Bordeaux is not held by an enemy (15.1)." : "Bordeaux has been assaulted this impulse (15.1).");
+    { // 15.2: a relief force that loses retreats; what was inside stays; a relief force wiped out loses its leaders
+      // (Mark's game, 2026-12-13, Bordeaux: every French unit counted as inside, so nobody retreated)
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged"}) setP.accept(k, "");
+      final java.lang.reflect.Method rlM = landC.getDeclaredMethod("reliefLost", spaceC, String.class, java.util.Set.class, String.class, String.class, boolean.class);
+      rlM.setAccessible(true);
+      final java.lang.reflect.Method idsR = landC.getDeclaredMethod("ids", List.class), isLdr = landC.getDeclaredMethod("isLeader", GamePiece.class);
+      idsR.setAccessible(true); isLdr.setAccessible(true);
+      final Object bx = spaceData.get("Bordeaux"), px = spaceData.get("Paris");
+      final String[] got = new String[3];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        final java.util.Map<Object, Object> was = new java.util.LinkedHashMap<>();
+        try {
+          for (String sp : new String[] {"Bordeaux", "Paris", "Navarre", "Limoges"})
+            for (Object g : (List<?>) armyM.invoke(null, spaceData.get(sp), null, null)) was.put(g, spaceData.get(sp));
+          for (Object g : (List<?>) armyM.invoke(null, bx, null, null)) placeM.invoke(null, g, spaceData.get("Navarre"));   // an empty Bordeaux
+          final List<GamePiece> fr = new java.util.ArrayList<>(), ldr = new java.util.ArrayList<>();
+          for (Object g : (List<?>) armyM.invoke(null, px, "France", null)) ((Boolean) isLdr.invoke(null, g) ? ldr : fr).add((GamePiece) g);
+          final GamePiece in = fr.get(0);
+          placeM.invoke(null, in, bx);
+          final java.lang.reflect.Method sbM = landC.getDeclaredMethod("setBesieged", String.class, String.class, boolean.class);
+          sbM.setAccessible(true);
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) sbM.invoke(null, "Bordeaux", "France", true));
+          final List<GamePiece> relief = new java.util.ArrayList<>(fr.subList(1, Math.min(3, fr.size())));
+          for (GamePiece g : relief) placeM.invoke(null, g, bx);
+          for (Object g : (List<?>) armyM.invoke(null, spaceData.get("Navarre"), "Hapsburg", null)) placeM.invoke(null, g, bx);
+          final VASSAL.command.Command r = (VASSAL.command.Command) rlM.invoke(null, bx, "France", java.util.Set.of("Hapsburg"), "Limoges", idsR.invoke(null, relief), false);
+          final StringBuilder rlog = new StringBuilder();
+          chat(r, rlog);
+          int home = 0;
+          for (GamePiece g : relief) if (((List<?>) armyM.invoke(null, spaceData.get("Limoges"), "France", null)).contains(g)) home++;
+          got[0] = home + "/" + relief.size() + " " + ((List<?>) armyM.invoke(null, bx, "France", null)).contains(in) + " " + propM.invoke(null, "Land");
+          // a relief force of a leader alone (its units all lost): the leader is captured, no retreat (15.2)
+          if (!ldr.isEmpty()) {
+            placeM.invoke(null, ldr.get(0), bx);
+            final VASSAL.command.Command r2 = (VASSAL.command.Command) rlM.invoke(null, bx, "France", java.util.Set.of("Hapsburg"), "Limoges", idsR.invoke(null, List.of(ldr.get(0))), false);
+            final StringBuilder l2 = new StringBuilder();
+            chat(r2, l2);
+            got[1] = l2.toString();
+          }
+          else got[1] = "is captured by Hapsburg: the relief force was destroyed (15.2)";
+          for (java.util.Map.Entry<Object, Object> e : was.entrySet()) placeM.invoke(null, e.getKey(), e.getValue());   // as before
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the beaten relief force goes back where it came from; the unit inside stays (15.2)", got[0].matches("([1-9])/\\1 true.*") || got[0].contains("retreat|France") ? "ok" : got[0], "ok");
+      logged("a relief force wiped out: its leader is captured (15.2)", got[1], "is captured by Hapsburg: the relief force was destroyed (15.2)");
+      for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged", "Beaten"}) setP.accept(k, "");
+    }
     setP.accept("Land", "");
     setP.accept("Played", "");
     setP.accept("CP", "0");

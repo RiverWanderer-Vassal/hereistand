@@ -864,9 +864,17 @@ final class Land {
   /** The field battle itself (14), with the Combat cards declared (mods, see Combat). */
   static Command battle(String att, Data.Space at, String entered, String mods) {
     final Random rng = Engine.rng();
-    final List<GamePiece> a = army(at, att, false);
     final boolean relief = besieged(at.name, att);
-    final List<GamePiece> inside = relief ? army(at, att, true) : List.of();
+    // 15.2: a relief force is the formation that just entered; the rest of its power in the space started inside the
+    // fortifications (Mark's game, Bordeaux: every French unit had counted as inside, so the relief force never retreated)
+    final String[] lp = pending();
+    final List<GamePiece> came = new ArrayList<>();
+    if (relief && lp != null && lp.length > 4 && at.name.equals(lp[3])) {
+      for (GamePiece g : byIds(lp[4])) if (Religion.at(at).contains(g)) came.add(g);
+    }
+    final List<GamePiece> a = relief ? came : army(at, att, false);
+    final List<GamePiece> inside = new ArrayList<>();
+    if (relief) for (GamePiece g : army(at, att, true)) if (!came.contains(g)) inside.add(g);
     final List<GamePiece> d = new ArrayList<>();
     final Set<String> defenders = new LinkedHashSet<>();
     for (GamePiece g : army(at, null, false)) if (atWar(att, owner(g))) { d.add(g); defenders.add(owner(g)); }
@@ -957,8 +965,9 @@ final class Land {
     if (!aFirst && !dFirst && al == units(af) && dl == units(d) && units(af) > 0 && units(d) > 0) {
       if (an > dn) al--; else dl--;
     }
-    if (relief) c = c.append(Setup.say("A relief force (15.2): the " + units(inside) + " units inside " + at.name + " join the battle."));
-    final String[] rest = {at.name, att, String.join(",", defenders), entered == null ? "" : entered, String.valueOf(attWins), String.valueOf(relief)};
+    if (relief && units(inside) > 0) c = c.append(Setup.say("Relief force: the " + units(inside) + " unit" + (units(inside) == 1 ? "" : "s") + " inside " + at.name + " join (15.2)."));
+    final String[] rest = {at.name, att, String.join(",", defenders), entered == null ? "" : entered, String.valueOf(attWins), String.valueOf(relief),
+                           ids(came), String.valueOf(ah == dh)};
     // 14 step 9: each side takes its losses; a person whose choice matters picks them (the rules example: "the Ottoman
     // chooses to eliminate the cavalry unit and 4 regulars"), a bot takes the cheapest first
     final List<GamePiece> aSide = aFirst || dFirst ? afNow : af, dSide = aFirst || dFirst ? dNow : d;
@@ -980,6 +989,8 @@ final class Land {
       c = c.append(setBesieged(at.name, att, false));
       c = c.append(Setup.say("The siege of " + at.name + " is broken (15.2)."));
     }
+    if (relief && !attWins) return c.append(reliefLost(at, att, defenders, entered, rest.length > 6 ? rest[6] : "", rest.length > 7 && Boolean.parseBoolean(rest[7])))
+                                     .append(Engine.set("Land", "")).append(Minor.hungaryCheck());
     final Command cap = capture(at, attWins ? defenders : Set.of(att), attWins ? att : defenders.iterator().next());
     c = c.append(cap);
     c = c.append(Engine.set("Land", ""));
@@ -997,6 +1008,35 @@ final class Land {
     // 22.5 at the end of the field battle, also when losses were chosen or Janissaries waited (Mark's game, 2026-12-12:
     // Hungary was left with 1 regular in Buda and the defeat came only at a later assault)
     return c.append(Minor.hungaryCheck());
+  }
+
+  /** 15.2, a relief force that lost: units that began inside stay inside; on equal hits relief units may join them up to 4
+   *  units inside in all; the other relief units retreat as 14.1; if no relief unit is left, its army leaders are captured
+   *  and there is no retreat. The FAQ: units that sortied from inside never leave with the relief force. */
+  static Command reliefLost(Data.Space at, String att, Set<String> defenders, String entered, String reliefIds, boolean equal) {
+    Command c = new NullCommand();
+    final List<GamePiece> rel = new ArrayList<>(), in = new ArrayList<>();
+    final Set<String> ids = new LinkedHashSet<>(Arrays.asList(reliefIds.split(",")));
+    for (GamePiece g : army(at, att, null)) (ids.contains(g.getId()) ? rel : in).add(g);
+    final String winner = chooser(defenders);
+    if (units(rel) == 0) {
+      for (GamePiece g : rel) {
+        if (!isLeader(g)) continue;
+        c = c.append(Setup.say(Engine.name(g) + " is captured by " + the(winner) + ": the relief force was destroyed (15.2)."));
+        c = c.append(toCard(g, winner));
+      }
+      return c;
+    }
+    final List<GamePiece> go = new ArrayList<>(rel), stay = new ArrayList<>();
+    if (equal) {   // up to 4 units inside in all, relief units included
+      int room = 4 - units(in);
+      for (GamePiece g : rel) if (isUnit(g) && strength(g) <= room) { stay.add(g); room -= strength(g); }
+      if (!stay.isEmpty()) for (GamePiece g : rel) if (isLeader(g)) stay.add(g);
+      go.removeAll(stay);
+      if (!stay.isEmpty()) c = c.append(Setup.say(The(att) + " takes " + names(stay) + " into the fortifications of " + at.name + " (15.2: equal hits, 4 units at most inside)."));
+    }
+    if (go.isEmpty()) return c;
+    return c.append(retreatOrStay(Set.of(att), at, entered == null ? null : Data.SPACES.get(entered), true, go));
   }
 
   /** The power that picks a defending side's losses: its first major power, else its first power. */
@@ -1206,9 +1246,14 @@ final class Land {
 
   /** The losers retreat: at once if there is one choice, else the owner chooses (pending Land retreat). */
   static Command retreatOrStay(Set<String> losers, Data.Space at, Data.Space entered, boolean attackerLost) {
+    return retreatOrStay(losers, at, entered, attackerLost, null);
+  }
+
+  /** only: the pieces that retreat (a relief force, 15.2), else the losers' units outside the fortifications. */
+  static Command retreatOrStay(Set<String> losers, Data.Space at, Data.Space entered, boolean attackerLost, List<GamePiece> only) {
     Command c = new NullCommand();
     for (String who : losers) {
-      final List<GamePiece> left = army(at, who, false);
+      final List<GamePiece> left = only != null ? only : army(at, who, false);
       if (left.isEmpty()) continue;
       if (passive(who) && !attackerLost) {   // 22.1: no retreat; up to 4 units withdraw into the fortifications, the rest are eliminated
         final int keep = at.fortified() ? Math.min(4, units(left)) : 0;

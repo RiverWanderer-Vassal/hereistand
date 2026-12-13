@@ -1,3 +1,7 @@
+v0.3.162
+- Relief forces (15.2): the formation that arrives is the relief force; only the units that began inside count as inside. If the relief force loses, the units inside stay, the relief force retreats (14.1), on equal hits up to 4 units in all may go inside, and a relief force with no units left loses its army leaders to capture. Log: "Relief force: the 2 units inside Bordeaux join (15.2)."
+- Lessons: the siege lesson states both blockade conditions (15.1); the Reformation lesson gives the Counter Reformation tie rule (18.4).
+
 v0.3.161
 - Tests: every card is in play exactly once, at the start and after a whole bot game (Mark asked about Master of Italy coming back: the discards return to the deck each Card Draw Phase, 6.2, and card 12 stays in the deck).
 
