@@ -929,7 +929,7 @@ with open(os.path.join(WORK, 'data', 'powers.txt'), 'w', encoding='utf-8') as f:
         f.write(f"L|{d['name']}|{d['power']}|{d['battle']}|{d['command']}\n")
 with open(os.path.join(WORK, 'scenarios', 'index.txt'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(f'{k}|{t}' for k, t in SCENARIOS) + '\n')
-for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
+for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt', 'PRIVACY.txt'):
     p = os.path.join(ROOT, 'module', f)
     if os.path.exists(p):
         shutil.copy(p, os.path.join(WORK, f))

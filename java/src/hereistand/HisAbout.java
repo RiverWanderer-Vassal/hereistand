@@ -12,7 +12,6 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.Image;
-import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
@@ -33,7 +32,7 @@ import javax.swing.SwingConstants;
 /**
  * The module's About, in the C&amp;C UE format (Mark, 2026-12-12: "do an about for here i stand that provides similar
  * format to that in CCUE (CCN in particular), including 'how to get the game'"): the box cover (a click opens GMT's
- * page), the name and version, one line on the module and GMT's notice, then Credits, Find a copy and Licence,
+ * page), the name and version, one heading line and GMT's notice in three short lines, then Credits, Find a copy, Licence and Privacy,
  * Close, and Vassal's badge at the bottom right. Help's About (the Mac's application menu About) opens it
  * (vbase.vassalfix.VassalFix.install).
  */
@@ -46,7 +45,7 @@ final class HisAbout {
   /** The edition the About is about: title, cover (images/), page at GMT, BoardGameGeek id, words to search the shops
    *  for. The 500th Anniversary Edition only (Mark, 2026-12-12: "just 'about' the anniversary edition"). */
   static final String[][] EDITIONS = {
-    { "500th Anniversary Edition", "HIS_cover.jpg", "https://www.gmtgames.com/p-1214-here-i-stand-500th-anniversary-reprint-edition-3rd-printing.aspx", "242722", "Here I Stand 500th Anniversary" },
+    { "500th Anniversary Edition", "HIS_cover_500th.jpg", "https://www.gmtgames.com/p-1214-here-i-stand-500th-anniversary-reprint-edition-3rd-printing.aspx", "242722", "Here I Stand 500th Anniversary" },
   };
 
   private static JDialog open;
@@ -61,7 +60,7 @@ final class HisAbout {
     p.setBorder(BorderFactory.createEmptyBorder(18, 24, 8, 24));
     final BufferedImage cover = image(EDITIONS[0][1]);
     if (cover != null) {
-      final JLabel l = new JLabel(new ImageIcon(scaled(cover, 240)));
+      final JLabel l = new JLabel(new ImageIcon(scaled(cover, 360)));
       link(l, EDITIONS[0][2], "Open the " + NAME + " " + EDITIONS[0][0] + " page at GMT Games");
       p.add(row(l));
     }
@@ -69,21 +68,36 @@ final class HisAbout {
     n.setForeground(GOLD);
     n.setFont(n.getFont().deriveFont(Font.BOLD, 24f));
     p.add(row(n));
-    final JLabel v = new JLabel("Wars of the Reformation, 1517-1555 · Vassal module v" + GameModule.getGameModule().getGameVersion(), SwingConstants.CENTER);
+    final JLabel v = new JLabel("Version " + GameModule.getGameModule().getGameVersion(), SwingConstants.CENTER);
     v.setForeground(CREAM);
-    v.setFont(v.getFont().deriveFont(Font.PLAIN, 14f));
+    v.setFont(v.getFont().deriveFont(Font.PLAIN, 13f));
     p.add(row(v));
-    final StringBuilder line = new StringBuilder("A Vassal module for Here I Stand, 500th Anniversary Edition, the GMT Games board game by Ed Beach: "
-        + "the rules enforced, with bots for every power.<br><br>");
-    for (String s : GMT_NOTICE) line.append(s).append("<br>");
-    final JLabel t = new JLabel("<html><body style='width:420px;text-align:center'>" + line + "</body></html>", SwingConstants.CENTER);
-    t.setForeground(GREY);
-    p.add(row(t));
+    // the About pattern for Mark's modules (2026-12-13): one heading line, then GMT's notice in three short lines, the
+    // policy linked; "unofficial" said once
+    final JLabel h = new JLabel("<html><body style='width:400px;text-align:center'>A Vassal module for Ed Beach's Here I Stand.</body></html>", SwingConstants.CENTER);
+    h.setForeground(CREAM);
+    h.setBorder(BorderFactory.createEmptyBorder(10, 0, 2, 0));
+    p.add(row(h));
+    final JLabel std = standardNote(GOLD);
+    std.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+    p.add(row(std));
+    final JLabel l1 = new JLabel("<html><body style='width:400px;text-align:center'>Produced under GMT Games' <u>Fan Creation Policy</u>.</body></html>", SwingConstants.CENTER);
+    l1.setForeground(GREY);
+    link(l1, POLICY, "Open GMT Games' Fan Creation Policy");
+    p.add(row(l1));
+    for (String s : new String[] {
+        "All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.",
+        "Unofficial: not a GMT Games product, and not endorsed by GMT Games or Ed Beach."}) {
+      final JLabel t = new JLabel("<html><body style='width:400px;text-align:center'>" + s + "</body></html>", SwingConstants.CENTER);
+      t.setForeground(GREY);
+      p.add(row(t));
+    }
     final JPanel bs = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
     bs.setOpaque(false);
     bs.add(button("Credits", () -> text(d, "Credits", "CREDITS.txt")));
     bs.add(button("Find a copy", () -> getTheGame(d)));
     bs.add(button("Licence", () -> text(d, "Licence", "LICENSE.txt")));
+    bs.add(button("Privacy", () -> text(d, "Privacy", "PRIVACY.txt")));
     p.add(bs);
     final JPanel cs = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
     cs.setOpaque(false);
@@ -108,11 +122,21 @@ final class HisAbout {
     d.setVisible(true);
   }
 
-  /** GMT's Fan Creation Policy notice (the same three lines as the module's About box info and LICENSE.txt). */
-  static final String[] GMT_NOTICE = {
-    "Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx).",
-    "All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.",
-    "An unofficial community project; not an official GMT Games release."};
+  /** The standard Here I Stand module on the Vassal Module Library (Mark, 2026-12-13: this one is for training). */
+  static final String STANDARD = "https://vassalengine.org/library/projects/Here_I_Stand";
+
+  /** "Not recommended for normal play", linked to the standard module (About and the New game window). */
+  static JLabel standardNote(Color fg) {
+    final JLabel l = new JLabel("<html><body style='width:400px;text-align:center'>Not recommended for normal play: please use the"
+        + " <u>standard module</u>.</body></html>", SwingConstants.CENTER);
+    l.setForeground(fg);
+    link(l, STANDARD, "Open the Here I Stand page on the Vassal Module Library");
+    return l;
+  }
+
+  /** GMT's Fan Creation Policy page. */
+  static final String POLICY = "https://www.gmtgames.com/t-licensing.aspx";
+
 
   /** Find a copy: each edition's box (a click opens its page at GMT), and under it where to find a copy:
    *  BoardGamePrices, GeekMarket and eBay, as CCN UE's Find a copy (the shops' sites for the player's country). */
@@ -121,8 +145,8 @@ final class HisAbout {
     final JPanel p = new JPanel(new BorderLayout());
     p.setBackground(NAVY);
     p.setBorder(BorderFactory.createEmptyBorder(16, 20, 10, 20));
-    final JLabel head = new JLabel("<html><body style='width:300px'>" + NAME + ", 500th Anniversary Edition, is published by GMT Games. Click the box "
-        + "to open its page at GMT; under it, where to find a copy. GMT's permission for Vassal modules asks that at least one player owns the game.</body></html>");
+    final JLabel head = new JLabel("<html><body style='width:300px;text-align:center'>Click the box for its page at GMT Games;"
+        + " under it, where to find a copy.</body></html>");
     head.setForeground(CREAM);
     p.add(head, BorderLayout.NORTH);
     final JPanel boxes = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 12));
@@ -192,7 +216,7 @@ final class HisAbout {
     return l;
   }
 
-  private static void link(JComponent c, String url, String tip) {
+  static void link(JComponent c, String url, String tip) {
     c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     c.setToolTipText(tip);
     c.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -242,14 +266,20 @@ final class HisAbout {
   }
 
   /** The picture at this height, smooth. */
+  /** The picture h points high, sharp on a Retina screen too: a 1x and a 2x copy (never above the picture's own size),
+   *  each made by area-averaging, so the cover keeps its quality (Mark, 2026-12-13: his cover at full quality). */
   static Image scaled(BufferedImage im, int h) {
-    final int w = Math.max(1, im.getWidth() * h / im.getHeight());
-    final BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-    final Graphics2D g = out.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-    g.drawImage(im, 0, 0, w, h, null);
-    g.dispose();
-    return out;
+    final java.util.List<Image> sizes = new java.util.ArrayList<>();
+    for (int k = 1; k <= 2; k++) {
+      final int hh = Math.min(im.getHeight(), h * k), ww = Math.max(1, im.getWidth() * hh / im.getHeight());
+      final BufferedImage out = new BufferedImage(ww, hh, BufferedImage.TYPE_INT_ARGB);
+      final Graphics2D g = out.createGraphics();
+      g.drawImage(hh == im.getHeight() ? im : im.getScaledInstance(ww, hh, Image.SCALE_AREA_AVERAGING), 0, 0, null);
+      g.dispose();
+      sizes.add(out);
+    }
+    if (sizes.get(0).getHeight(null) == sizes.get(1).getHeight(null)) return sizes.get(0);
+    return new java.awt.image.BaseMultiResolutionImage(sizes.toArray(new Image[0]));
   }
+
 }

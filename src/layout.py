@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Here I Stand game code, not LGPL.
 """Sizes, places and names shared by art.py and build.py (game file)."""
 
-ABOUT_IMAGE = 'HIS_cover.jpg'
+ABOUT_IMAGE = 'HIS_cover_500th.jpg'   # Mark's 500th box cover (2026-12-13), the start screen and About
 MAP_IMAGE = 'HereIStandMap.jpg'           # 5100 x 3300, the 500th Anniversary map
 POWER_CARDS_IMAGE = 'referencetotal.jpg'  # the six power cards on one sheet, 3825 x 1650
 RELIGION_IMAGE = 'religious.jpg'          # the Religious Struggle card, 1100 x 1424

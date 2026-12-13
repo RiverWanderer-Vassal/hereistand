@@ -2,7 +2,9 @@ Here I Stand, 500th Anniversary Edition (GMT Games, 2017; rules and scenario boo
 Game design: Ed Beach
 Publisher: GMT Games
 Module: Mark (RiverWanderer-Vassal), built with Claude
-Art: map, counters and cards from the community module Here I Stand 500th v3.5.0 (Vassal Library), under GMT's
-  permission for Vassal modules
+Foundation: the community module Here I Stand (500th Anniversary Edition) v3.5.0 by JoelCFC25 (Vassal Module Library;
+  jkoepp in its notes), from which this module's map, counters and cards come; and its original-edition module,
+  first made by alfonso (v1.21). https://vassalengine.org/library/projects/Here_I_Stand
+Art: map, counters and cards from that community module, under GMT's Fan Creation Policy
 Card list and card FAQ: the Here I Stand card manifest, https://rozzwell.com/hismanifest/
 Sounds: none

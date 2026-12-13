@@ -771,3 +771,13 @@ vassal-base v0.14.0: DiceService.newGame sends the player's secret; the service 
 unsigned players (Refused.signIn, 401) and banned accounts (Refused.banned, 403). HisHands.start catches both: sign-in
 offers DiceService.signInWindow once a session and retries at the next Card Draw Phase (Engine.cardDraw calls start each
 time); banned says so in the log. Both fall back to hands on every computer. Not covered by a headless test (needs the service).
+
+
+## Cover and lean About (v0.3.145)
+Mark's 500th box cover (his.jpg, 645x885, 2026-12-13) is art-gmt here-i-stand/art/HIS_cover_500th.jpg (art-gmt PR 17),
+layout.ABOUT_IMAGE (Vassal's start screen, native size) and HisAbout's cover (360 points, 1x+2x area-averaged copies via
+BaseMultiResolutionImage). The About follows Mark's About pattern (2026-12-13, from the C&C UE modules): cover, name, version; "A Vassal module
+for Ed Beach's Here I Stand."; GMT's notice as three short lines with the policy linked (HisAbout.POLICY); buttons Credits,
+Find a copy, Licence, Privacy (module/PRIVACY.txt: reports, test-report files, server records only; no dice or turn-based
+sections, those services are leaving this module), Close, Vassal badge. LICENSE.txt/README keep the full notice.
+Find a copy's heading is one line.
