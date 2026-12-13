@@ -1496,7 +1496,7 @@ public class Check extends VassalTest {
     for (Object it : (java.util.List<?>) itemsM.invoke(null, "Hapsburg", "England")) if (String.valueOf(it).startsWith("loan:1:")) { loan = String.valueOf(it); break; }
     expect("a loan is offered with an alliance (9.2)", loan.isEmpty(), false);
     expect("no loan without an alliance in the deal (9.2)", run.apply("draft", new String[] {"England", loan}) + run.apply("propose", new String[0]),
-           "Squadrons are loaned only with an alliance announced at the same time (9.2).");
+           "This deal loans squadrons but holds no alliance: add the alliance to it (9.2: a loan comes with an alliance in the same deal).");
     logged("a loan announced with the alliance (9.2)", run.apply("draft", new String[] {"England", "ally"}) + run.apply("propose", new String[0]),
            "Hapsburg loans 1 squadron from ");
     run.apply("dseg", new String[0]);
