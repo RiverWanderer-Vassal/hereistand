@@ -434,7 +434,7 @@ final class Winter {
     final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
     String pr = null;
     for (GamePiece g : f) {
-      if (!pieces(pw, s).contains(g)) return Engine.name(g) + " is not " + Data.the(pw) + "'s to bring home (19.3).";
+      if (!pieces(pw, s).contains(g)) return Engine.name(g) + " goes home on its own power's turn: " + Data.the(pw) + "'s units now, apart from it (19.3; Fable review U5).";
       if (Land.isUnit(g)) {
         if (pr != null && !pr.equals(printed(g))) return "Send a minor power's units apart from the major power's: they winter in different places (19.3).";
         pr = printed(g);
@@ -501,7 +501,7 @@ final class Winter {
     int near = Integer.MAX_VALUE;
     for (Data.Space t : Data.SPACES.values()) {
       if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
-      if (landUnits(t) < LIMIT) near = Math.min(near, dist.get(t.name));
+      if (landUnits(t) < LIMIT || !"Protestant".equals(pr)) near = Math.min(near, dist.get(t.name));   // R2
     }
     final List<String> full = new ArrayList<>();
     for (Data.Space t : Data.SPACES.values()) {
@@ -509,11 +509,10 @@ final class Winter {
       if (landUnits(t) < LIMIT || dist.get(t.name) > near) continue;
       boolean own = false;
       for (GamePiece g : pieces(pw, t)) if (Land.isUnit(g)) own = true;
-      if (own) full.add(t.name + " (" + landUnits(t) + " land units)");
+      if (own) full.add(t.name + " (" + landUnits(t) + ")");
     }
     if (full.isEmpty()) return "";
-    return String.join(" and ", full) + (full.size() > 1 ? " are" : " is") + " full: send some of the units there to a capital first,"
-      + " and it takes these too (19.3: 4 land units at most, capitals excepted).";
+    return String.join(" and ", full) + (full.size() > 1 ? " are" : " is") + " full (19.3).";   // Fable review U9
   }
 
   /** act("winter", "done") or act("winter", from, to, ids): the owner sends pieces home (19.3). */

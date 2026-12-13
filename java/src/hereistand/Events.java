@@ -334,7 +334,7 @@ final class Events {
         left = 0;
         break;
       }
-      for (Data.Space s : near) c = c.append(Religion.flip(s, true)).append(Setup.say(s.name + " becomes Protestant."));
+      for (Data.Space s : near) c = c.append(Religion.flip(s, true));   // Religion.flip says it (Fable review L3)
       left -= near.size();
     }
     return c.append(wartburgBack());

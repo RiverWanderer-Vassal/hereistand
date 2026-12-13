@@ -23,6 +23,8 @@ final class Guide {
   private static javax.swing.JComponent undo;
   private static Timer timer;
   private static javax.swing.JPanel row;
+  private static javax.swing.Popup hint;
+  private static Timer hintTimer;
   private static final String HOT = "<html><center><b><font color='#0b7a0b'>Turn \u25BE<br>\u25B6 finish the phase</font></b></center></html>";
 
   /** The status and action row under the toolbar (in the player window's control panel, at its top). */
@@ -37,6 +39,27 @@ final class Guide {
     w.getControlPanel().add(row, java.awt.BorderLayout.NORTH);
     w.getControlPanel().revalidate();
     return row;
+  }
+
+  /** A passing note for this player by the mouse pointer (by the piece or space just clicked), gone after 5 seconds or
+   *  the next note; never in the log (Fable review U6, U7; Mark: prompts by the piece, not in the top bar). */
+  static void hint(String text) {
+    final java.awt.Window w = GameModule.getGameModule().getPlayerWindow();
+    final java.awt.PointerInfo pi = java.awt.MouseInfo.getPointerInfo();
+    if (w == null || !w.isShowing() || pi == null || java.awt.GraphicsEnvironment.isHeadless()) { GameModule.getGameModule().warn(text); return; }
+    if (hint != null) hint.hide();
+    if (hintTimer != null) hintTimer.stop();
+    final JLabel l = new JLabel("<html><body style='width:260px'>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</body></html>");
+    l.setOpaque(true);
+    l.setBackground(new java.awt.Color(0xFFF8D6));
+    l.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0x8A6D1F)),
+                                                               javax.swing.BorderFactory.createEmptyBorder(3, 6, 3, 6)));
+    final java.awt.Point at = pi.getLocation();
+    hint = javax.swing.PopupFactory.getSharedInstance().getPopup(w, l, at.x + 14, at.y + 14);
+    hint.show();
+    hintTimer = new Timer(5000, e -> { if (hint != null) { hint.hide(); hint = null; } });
+    hintTimer.setRepeats(false);
+    hintTimer.start();
   }
 
   static void install() {
@@ -72,6 +95,8 @@ final class Guide {
     Prompt.dispose();
     final java.awt.Container host = undo.getParent();
     if (host != null) { host.remove(undo); host.remove(button); host.remove(label); }
+    if (hintTimer != null) hintTimer.stop();
+    if (hint != null) { hint.hide(); hint = null; }
     Steps.uninstall();
     if (row != null && row.getParent() != null) { final java.awt.Container p = row.getParent(); p.remove(row); p.revalidate(); }
     row = null;
@@ -741,9 +766,10 @@ final class Guide {
 
   static void run(String action, String... args) {
     if ("event".equals(action) && args.length > 0 && !confirmEvent(args[0])) return;
+    if ("done".equals(action) && !confirmEnd()) return;
     final Command c = Engine.act(action, args);
     if (!Engine.refused.isEmpty()) {
-      GameModule.getGameModule().warn("Not allowed: " + Engine.refused);
+      hint("Not allowed: " + Engine.refused);   // by the pointer, not in the log (Fable review U6)
       return;
     }
     GameModule.getGameModule().sendAndLog(c);
@@ -766,6 +792,16 @@ final class Guide {
       + "You can't use it for CP in this play.") + "</body></html>";
     return javax.swing.JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), what, mandatory ? "Mandatory Event" : "Play as an event",
       javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION;
+  }
+
+  /** CP left at the end of an impulse are lost (11): the person says so once (Fable review U3: "3 CP unspent and lost"). */
+  private static boolean confirmEnd() {
+    if (java.awt.GraphicsEnvironment.isHeadless() || Boolean.getBoolean("vmcore.test") || Boolean.getBoolean("vbase.test")) return true;
+    final int cp = Actions.cp();
+    if (cp <= 0 || !"Action".equals(Engine.phase()) || Actions.played().isEmpty()) return true;
+    return javax.swing.JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(),
+      "<html><body style='width:300px'>" + cp + " CP left. End the impulse anyway? Unspent CP are lost (11).</body></html>",
+      "End impulse", javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE) == javax.swing.JOptionPane.OK_OPTION;
   }
 
   /** After a step is taken the pieces it used are no longer selected (Mark, 2026-12-10: "deselect stacked pieces after

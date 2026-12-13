@@ -18,6 +18,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -157,7 +158,7 @@ final class MoveTool {
         return;
       }
       d.dispose();
-      if (winter && !Winter.fullNote(mover, s, f).isEmpty()) GameModule.getGameModule().warn(Winter.fullNote(mover, s, f));
+      if (winter && !Winter.fullNote(mover, s, f).isEmpty()) Guide.hint(Winter.fullNote(mover, s, f));
       arm(s, Land.ids(f), to, winter ? "winter" : spring ? "deploy" : "move");
     });
     final JPanel all = new JPanel(new java.awt.BorderLayout());
@@ -258,7 +259,8 @@ final class MoveTool {
     m.getView().addKeyListener(picker.keys);
     m.getView().requestFocusInWindow();
     m.repaint();
-    GameModule.getGameModule().warn("Click a lit space to " + ("deploy".equals(act) ? "deploy" : "winter".equals(act) ? "send them" : "move") + " there (" + String.join(", ", to.keySet()) + "); click elsewhere or press Esc to cancel.");
+    // a hint on the status row, not in the log: the lit spaces show the choice (Fable review U7)
+    Guide.hint("Click a lit space to " + ("deploy".equals(act) ? "deploy" : "winter".equals(act) ? "send them" : "move") + " there; Esc cancels.");
   }
 
   static void disarm() {
@@ -332,7 +334,19 @@ final class MoveTool {
       for (java.util.Map.Entry<String, Integer> e : lit.entrySet()) {
         final Data.Space s = Data.SPACES.get(e.getKey());
         if (s == null) continue;
-        ring(g2, map, s, e.getValue() == 2 ? TWO : ONE, z);
+        final boolean winter = "winter".equals(action);
+        ring(g2, map, s, !winter && e.getValue() == 2 ? TWO : ONE, z);
+        if (winter && e.getValue() < 99) {   // the room left in a fortress (Fable review U9): "room 3"
+          final Point c = map.mapToDrawing(new Point(s.x, s.y), map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX());
+          final String t = "room " + e.getValue();
+          g2.setFont(g2.getFont().deriveFont(Font.BOLD, (float) Math.max(11, 40 * z)));
+          final java.awt.FontMetrics fm = g2.getFontMetrics();
+          final int tx = c.x - fm.stringWidth(t) / 2, ty = c.y + (int) (72 * z) + fm.getAscent();
+          g2.setColor(Color.BLACK);
+          g2.fillRect(tx - 3, ty - fm.getAscent(), fm.stringWidth(t) + 6, fm.getHeight());
+          g2.setColor(Color.WHITE);
+          g2.drawString(t, tx, ty);
+        }
       }
       if (from != null) ring(g2, map, from, FROM, z);
       g2.dispose();

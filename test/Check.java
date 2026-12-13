@@ -281,7 +281,7 @@ public class Check extends VassalTest {
       logged("France plays Spring Preparations: a regular in Paris (card 102)", act(act, "event", "102 Spring Preparations"), "regular added to Paris");
       act(act, "deploy", "none");
     }
-    logged("Action Phase", act(act, "next"), "Ottoman impulse (11)");
+    logged("Action Phase", act(act, "next"), "Ottoman impulse.");
     expect("Action Phase can't end before every power passes", act(act, "next") + refusedF.get(null),
            "The Action Phase goes on until every power has passed in consecutive impulses (11): Ottoman to play.");
     expect("a power holding its Home card may not pass (11)", act(act, "pass") + refusedF.get(null),
@@ -1136,7 +1136,7 @@ public class Check extends VassalTest {
     setP.accept("Played", "");
     give.accept("Papacy", 15);
     final String soj = act(act, "event", "15 Society of Jesus");
-    logged("Society of Jesus, a Mandatory Event with 2 CP (6.1)", soj, "plays 15 Society of Jesus as an event (11); then 2 CP (6.1).");
+    logged("Society of Jesus, a Mandatory Event with 2 CP (6.1)", soj, "plays 15 Society of Jesus as an event; then 2 CP (6.1).");
     expect("2 CP after a Mandatory Event (6.1)", propM.invoke(null, "CP"), "2");
     expect("the event's choice first", act(act, "spend", "Build Saint Peter's") + refusedF.get(null), "Papacy: place a Jesuit university (2 left): choose first.");
     logged("a Jesuit university placed (card 15)", firstChoice.get(), "The Papacy founds a Jesuit university in");

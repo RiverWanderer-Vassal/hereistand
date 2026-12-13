@@ -1168,9 +1168,12 @@ final class Land {
   /** Eliminates n land units from a side: mercenaries first, then cavalry, then regulars, the cheapest first (the
    *  owner's choice in 14 step 9; the rules' own example has the Ottoman take its cavalry before its regulars; this order
    *  is stated in the log). Pieces are broken into smaller ones as needed (5.2). */
-  static Command lose(List<GamePiece> side, int n, String who) {
+  static Command lose(List<GamePiece> side, int n, String who) { return lose(side, n, who, "14 step 9"); }
+
+  /** rule: where the losses come from ("15.1 step 9" in an assault; Fable review L17). */
+  static Command lose(List<GamePiece> side, int n, String who, String rule) {
     if (n <= 0) return new NullCommand();
-    Command c = Setup.say(The(who) + " loses " + n + " unit" + (n > 1 ? "s" : "") + " (14 step 9; the cheapest first: mercenaries, then cavalry, then regulars).");
+    Command c = Setup.say(The(who) + " loses " + n + " unit" + (n > 1 ? "s" : "") + " (" + rule + "; the cheapest first: mercenaries, then cavalry, then regulars).");
     for (String k : List.of("mercenary", "cavalry", "regular")) {
       final java.util.Map<String, List<GamePiece>> byType = new LinkedHashMap<>();
       for (GamePiece g : side) if (k.equals(kind(g))) {
@@ -1517,9 +1520,9 @@ final class Land {
     final String[] rest = {s.name, pw, ctl, String.valueOf(ah)};
     // 15.1 step 9: as in a field battle, a person whose choice matters picks the losses (14 step 9)
     if (choosing(a, al, pw, false)) return askLosses(pw, s, al, "SA", dl, a, rest);
-    Command c = lose(a, al, pw);
+    Command c = lose(a, al, pw, "15.1 step 9");
     if (choosing(d, dl, ctl, false)) return c.append(askLosses(ctl, s, dl, "SD", 0, d, rest));
-    return c.append(lose(d, dl, ctl)).append(assaultTail(pw, s, ah));
+    return c.append(lose(d, dl, ctl, "15.1 step 9")).append(assaultTail(pw, s, ah));
   }
 
   /** 12.2: naval units of a power not friendly to the new controller in a port that changes hands retreat at once to

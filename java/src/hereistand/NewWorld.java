@@ -296,8 +296,9 @@ final class NewWorld {
       c = c.append(Setup.say("The " + Diplo.adj(pw) + " Exploration Underway marker flips to \"0: Charts Available\" for the rest of the game (20.2)."));
     }
     if (r <= 4) {
-      c = c.append(Setup.say(who + " is lost at sea and leaves the game (Exploration Table).")).append(gone(who));
-      return cabot ? c.append(Henry.removeCard(99)).append(Setup.say("Cabot died exploring: Sebastian Cabot leaves the game (card 99).")) : c;
+      // one line for Cabot (Fable review L19): "Cabot is lost at sea; card 99 leaves the game."
+      c = c.append(Setup.say((cabot ? "Cabot is lost at sea; card 99 leaves the game" : who + " is lost at sea and leaves the game") + " (Exploration Table).")).append(gone(who));
+      return cabot ? c.append(Henry.removeCard(99)) : c;
     }
     if (r <= 6) return c.append(Setup.say(who + ": no new discovery; he returns to the " + pw + " pool (Exploration Table).")).append(back(who));
     if (r <= 9) {
@@ -358,8 +359,9 @@ final class NewWorld {
     if (r <= 9) {
       final String fate = r <= 3 ? "shipwrecked in the strait" : r == 4 ? "killed by mutineers" : r == 5 ? "sunk in a storm" : r == 6 ? "dead of scurvy"
                         : r == 7 ? "roasted by cannibals" : r == 8 ? "captured by the Portuguese" : "speared by islanders";
-      c = c.append(Setup.say(who + " is " + fate + " and leaves the game" + (strait ? "; his counter stays on the Pacific Strait" : "") + " (20.2)."));
-      if (who.startsWith("Cabot")) c = c.append(Henry.removeCard(99)).append(Setup.say("Cabot died exploring: Sebastian Cabot leaves the game (card 99)."));
+      final boolean cab = who.startsWith("Cabot");
+      c = c.append(Setup.say((cab ? "Cabot" : who) + " is " + fate + " and leaves the game" + (cab ? "; so does card 99" : "") + (strait ? "; his counter stays on the Pacific Strait" : "") + " (20.2)."));
+      if (cab) c = c.append(Henry.removeCard(99));
       if (strait) return c.append(gone(who)).append(place(who, "Pacific Strait", false));
       return c.append(gone(who));
     }

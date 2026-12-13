@@ -159,7 +159,7 @@ public class HisMover extends PieceMover {
   private Command poolDrop(Map map, Point p) {
     final String why = poolBlock(flat(DragBuffer.getBuffer().asList()));
     if (!why.isEmpty()) {
-      GameModule.getGameModule().warn("Not allowed: " + why);
+      Guide.hint("Not allowed: " + why);
       return null;
     }
     final Command c = super.movePieces(map, p);
@@ -201,7 +201,7 @@ public class HisMover extends PieceMover {
       }
       why = Engine.refused;
     }
-    GameModule.getGameModule().warn("Not allowed: " + why);
+    Guide.hint("Not allowed: " + why);
     return null;                                                         // nothing moves: the pieces stay where they were
   }
 }

@@ -284,7 +284,13 @@ final class Deals {
     final String partner = draftPartner();
     lastPartner = partner;
     final List<String> d = draft();
-    final String why = check(pw, partner, d);
+    String why = check(pw, partner, d);
+    // a loan drafted after the alliance was already announced in another deal (Fable review U8, Mark's Turn 2: the
+    // Ottoman announced "alliance + loan" to France, then drafted the loan again): say why plainly
+    if (why.contains("alliance announced at the same time")) {
+      why = "This deal loans squadrons but holds no alliance: add the alliance to it (9.2: a loan comes with an alliance in the same deal).";
+      for (String[] e : announced()) if (e.length > 2 && pw.equals(e[0]) && partner.equals(e[1])) why += " The deal already announced with " + partner + " stands as it is.";
+    }
     if (!why.isEmpty()) return Engine.refuse(why);
     final List<String> all = new ArrayList<>();
     for (String[] e : announced()) all.add(String.join("~", e));

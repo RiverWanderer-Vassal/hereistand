@@ -91,7 +91,7 @@ final class HandBar {
     // a seat that holds two powers (Scenario Book, Games with 3 to 5 players: "Ottoman and France") opens both hands,
     // even when Vassal set the hand's button before this player took the seat (Mark, 2026-12-13)
     if (m != null && m.getLaunchButton() != null && mayOpen(pw)) { m.getLaunchButton().setEnabled(true); m.getLaunchButton().doClick(); return; }
-    GameModule.getGameModule().warn("The " + pw + " hand is seen only by its player (6.2): " + state(pw)[0] + ".");
+    Guide.hint("The " + pw + " hand is seen only by its player (6.2): " + state(pw)[0] + ".");   // not in the log (U7)
   }
 
   /** This player's seat holds the power (its own, or one of a combined seat's two). */
@@ -152,8 +152,9 @@ final class HandBar {
       SHOWN.put(pw, key);
       b.setIcon(new HandIcon(pw, st[1], st[2], st[3]));
       if (!b.isVisible()) b.setVisible(true);
-      b.setToolTipText("<html>The " + pw + " hand: " + st[0] + ".<br>Number: cards in hand. House: Home cards still in hand. A: the ruler's admin rating (11: cards kept to pass)."
-                       + "<br>\u201cmay pass\u201d once the power may pass (11).</html>");
+      // the figures spelled out (Fable review U10): "Ottoman: 6 cards, 0 Home cards, admin rating 2"
+      b.setToolTipText("<html><b>" + pw + ": " + st[1] + " card" + ("1".equals(st[1]) ? "" : "s") + ", " + st[2] + " Home card" + ("1".equals(st[2]) ? "" : "s")
+                       + (adm.isEmpty() ? "" : ", admin rating " + adm) + "</b><br>" + st[0] + ".</html>");
     }
   }
 
