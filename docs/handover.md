@@ -35,6 +35,8 @@ Status on 10 December 2026:
 - v0.3.166: 15.2 withhold choice: Combat.start asks (property Garrison; act "garrison" join|keep; GarrisonAsked/
   GarrisonKeep reset in Land.battle(att, at, entered)); Land.garrison(at, att) = inside less the entering formation.
   L4: Engine.nextImpulse says no "X impulse." line.
+- v0.3.167: L16 Setup.english (in Setup.say): France/England/Papacy + unit words -> French/English/Papal; "the
+  France" -> "France". Piece names unchanged.
 - R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
   nearest is full; others go to the nearest or the capital.
 
