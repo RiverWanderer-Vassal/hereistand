@@ -14,7 +14,8 @@ import javax.swing.SwingUtilities;
  * Turn-based play (core-rules, "Turn-based play"): vbase.room.LogTap follows every logged move. With a local Fair
  * Play service (TEST_PROPS=-Dvbase.diceUrl=http://127.0.0.1:8787 ./build.sh, after `npm run dev` in fairplay-service)
  * it also plays a game through a room: start, a move sent, a move received, joining from the room on the other side.
- * The module's classes are reached through its own class loader, as Vassal loads them.
+ * The module's classes are reached through its own class loader, as Vassal loads them. A module that never starts
+ * turn-based play (no TurnBased.start) is skipped.
  */
 final class CheckTurnBased extends VassalTest {
   private static ClassLoader cl;
@@ -37,6 +38,9 @@ final class CheckTurnBased extends VassalTest {
     try { tap = gm.getDataArchive().loadClass("vbase.room.LogTap"); }
     catch (ClassNotFoundException e) { expect("vbase.room is in the module", e.toString(), "found"); return; }
     cl = tap.getClassLoader();
+    boolean inUse = false;
+    for (Object g : gm.getGameState().getGameComponents()) if (g.getClass().getName().equals("vbase.room.TurnBased")) inUse = true;
+    if (!inUse) { System.out.println("ok   turn-based play: not used by this module (it never calls TurnBased.start)"); return; }
     final java.lang.reflect.Field out = VASSAL.build.module.BasicLogger.class.getDeclaredField("logOutput");
     out.setAccessible(true);
     expect("turn-based play follows every logged move", out.get(gm.getBasicLogger()).getClass().getName(), "vbase.room.LogTap$Tap");

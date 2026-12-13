@@ -58,6 +58,10 @@ java/src/vbase/pending/Install.java
 java/src/vbase/pending/Installs.java
 java/src/vbase/pending/Settings.java
 java/src/vbase/pending/Updates.java
+java/src/vbase/about/About.java
+java/src/vbase/about/Box.java
+java/src/vbase/about/Picture.java
+java/src/vbase/about/Privacy.java
 tools/sync-base.sh
 test/CheckVassalFix.java
 test/CheckTurnBased.java
