@@ -578,6 +578,8 @@ public class Check extends VassalTest {
       expect("the beaten relief force goes back where it came from; the unit inside stays (15.2)", got[0].matches("([1-9])/\\1 true.*") || got[0].contains("retreat|France") ? "ok" : got[0], "ok");
       logged("a relief force wiped out: its leader is captured (15.2)", got[1], "is captured by Hapsburg: the relief force was destroyed (15.2)");
       for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged", "Beaten"}) setP.accept(k, "");
+      // the garrison may be withheld (15.2): asked of a person, answered by act("garrison", "join"|"keep")
+      expect("no garrison question without a relief battle (15.2)", act(act, "garrison", "keep") + refusedF.get(null), "No relief battle waits for the garrison (15.2).");
     }
     setP.accept("Land", "");
     setP.accept("Played", "");
