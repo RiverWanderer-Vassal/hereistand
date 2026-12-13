@@ -104,14 +104,25 @@ final class Updates {
     final Object c = cache.get(key);
     final Map<?, ?> old = c instanceof Map ? (Map<?, ?>) c : null;
     final long tried = old == null ? 0 : Json.num(old, "tried", 0);
-    if (!ask || (old != null && now - tried < EVERY && tried <= now)) return old;
+    // an answer kept by another helper version is asked again at once: an older helper may have kept a failure this
+    // one would not have (Mark, 10 Dec 2026: 0.11.2's "answer too long" held back 0.12.2's Vassal notice for an hour)
+    final boolean mine = old != null && Helper.VERSION.equals(Json.str(old, "helper"));
+    if (!ask || (mine && now - tried < EVERY && tried <= now)) return old;
     final Map<String, Object> m = new LinkedHashMap<>();
     m.put("tried", now);
+    m.put("helper", Helper.VERSION);
     try {
       if (!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) throw new IOException("not a GitHub repository: " + repo);
-      // every page (a shared releases repository holds many modules), at most 5 x 100 releases
       final List<Object> all = new ArrayList<>();
-      for (int page = 1; page <= 5; page++) {
+      // Vassal's own: GitHub's latest full release alone. Its full list, with long release notes, runs past the 1 MB
+      // an answer may be, so the check never got an answer (Mark, 10 Dec 2026: no notice with 3.8.2 installed).
+      if (tag.isEmpty()) {
+        final Object o = Json.parse(fetch.get("https://api.github.com/repos/" + repo + "/releases/latest",
+          Map.of("Accept", "application/vnd.github+json")));
+        if (o instanceof Map) all.add(o);
+      }
+      // a module's: every page (a shared releases repository holds many modules), at most 5 x 100 releases
+      for (int page = 1; page <= 5 && !tag.isEmpty(); page++) {
         final Object o = Json.parse(fetch.get("https://api.github.com/repos/" + repo + "/releases?per_page=100&page=" + page,
           Map.of("Accept", "application/vnd.github+json")));
         if (!(o instanceof List)) break;

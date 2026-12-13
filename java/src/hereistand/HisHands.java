@@ -115,6 +115,19 @@ final class HisHands implements CommandEncoder {
       }
       HandService.register(g, deck, aside, seats);
     }
+    catch (vbase.fair.DiceService.Refused e) {
+      // the service's refusals the player can act on (core b8e0ae8): never a dead end, the hands stay on every computer
+      if (e.banned()) {
+        return Setup.say("⚠ Your account is banned from Fair Play, so the service will not hold the hands: every computer holds them,"
+                         + " as in a game on one computer.");
+      }
+      if (e.signIn()) {
+        offerSignIn();
+        return Setup.say("⚠ Hidden hands need you signed in with Discord (Tools > Sign in with Discord…): every computer holds the hands"
+                         + " for now; they are hidden from the next Card Draw Phase once you are signed in.");
+      }
+      return Setup.say("⚠ The Fair Play service could not hold the hands (" + e.getMessage() + "): every computer holds them, as in a game on one computer.");
+    }
     catch (Exception e) {
       return Setup.say("⚠ The Fair Play service could not hold the hands (" + e.getMessage() + "): every computer holds them, as in a game on one computer.");
     }
@@ -125,6 +138,27 @@ final class HisHands implements CommandEncoder {
                            + " cards); each power's cards are locked to its seat until played (core-rules, hidden hands)."));
     for (String pw : Engine.players()) if (here(pw)) claim(pw);
     return c;
+  }
+
+  private static boolean offered;
+
+  /** Offers Discord sign-in, once a session, when the service needs it for hidden hands (DiceService.Refused.signIn). */
+  private static void offerSignIn() {
+    if (offered) return;
+    offered = true;
+    javax.swing.SwingUtilities.invokeLater(() -> {
+      final Runnable w = vbase.fair.DiceService.signInWindow;
+      final java.awt.Component parent = GameModule.getGameModule() == null ? null : GameModule.getGameModule().getPlayerWindow();
+      final String ask = "Hidden hands in games between computers need you signed in with Discord. Sign in now?";
+      if (w == null) {
+        javax.swing.JOptionPane.showMessageDialog(parent, "Hidden hands in games between computers need you signed in with Discord"
+                                                  + " (Tools > Sign in with Discord…).", "Sign in with Discord", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        return;
+      }
+      final Object[] options = { "Sign in", "Not now" };
+      if (javax.swing.JOptionPane.showOptionDialog(parent, ask, "Sign in with Discord", javax.swing.JOptionPane.YES_NO_OPTION,
+            javax.swing.JOptionPane.QUESTION_MESSAGE, null, options, options[0]) == 0) w.run();
+    });
   }
 
   private static Command remove(GamePiece p) {

@@ -55,7 +55,7 @@ public final class Helper {
   private Helper() { }
 
   /** This helper's version: vassal-base's, raised with each release that changes the helper. */
-  public static final String VERSION = "0.11.2";
+  public static final String VERSION = "0.13.0";
   static final int TICK_SECONDS = 20;
 
   private static Path folder;
@@ -88,10 +88,11 @@ public final class Helper {
       return;
     }
     collector = new Collector(folder);
+    collector.askAll = true;   // every server at once as the helper starts (Mark, 13 Dec 2026)
     updates = new Updates(folder, Collector::httpGet);
     settings = new Settings(folder).load();
     EventQueue.invokeAndWait(() -> {
-      tray = new TrayIcon(icon(0), "Vassal: no games waiting");
+      tray = new TrayIcon(icon(0), tooltip(0, 0));
       tray.setImageAutoSize(false);
       try {
         SystemTray.getSystemTray().add(tray);
@@ -136,6 +137,7 @@ public final class Helper {
       final List<String> problems = new ArrayList<>();
       collector.problems.forEach((k, v) -> problems.add((k.isEmpty() ? "" : k + ": ") + v));
       final List<Installs.Copy> copies = Installs.find();
+      closeStranded(copies, now);
       final List<Updates.Update> ups = updates.find(now, snap.checkUpdates,
         installedRelease(copies), snap);
       final List<Collector.Recent> recent = collector.recent(8);
@@ -183,9 +185,14 @@ public final class Helper {
       final StringBuilder b = new StringBuilder();
       for (Collector.Item i : items) b.append(i).append('|').append(i.entry.label()).append('|').append(age(now - i.entry.since)).append(';');
       b.append(problems).append(updates).append(recent).append(copies).append(settings.folders.keySet())
-        .append(settings.notify).append(settings.checkUpdates);
+        .append(settings.notify).append(settings.checkUpdates).append(closedNote);
       return b.toString();
     }
+  }
+
+  /** The mouseover: the helper and its version, then how things stand (Mark, 10 Dec 2026: as Dropbox shows it). */
+  static String tooltip(int games, int ups) {
+    return "Vassal Helper " + VERSION + "\n" + summary(games, ups);
   }
 
   /** The menu's first line and the tooltip: "3 games wait on you · 1 update". */
@@ -204,7 +211,7 @@ public final class Helper {
     final int n = v.items.size();
     final String sig = v.signature(System.currentTimeMillis());
     tray.setImage(icon(n, !v.updates.isEmpty()));
-    tray.setToolTip("Vassal: " + summary(n, v.updates.size()));
+    tray.setToolTip(tooltip(n, v.updates.size()));
     notifyFresh(v);
     if (sig.equals(shown)) return;
     shown = sig;
@@ -212,6 +219,11 @@ public final class Helper {
     final MenuItem head = new MenuItem(summary(n, v.updates.size()));
     head.setEnabled(false);
     menu.add(head);
+    if (closedNote != null) {
+      final MenuItem note = new MenuItem(closedNote);
+      note.setEnabled(false);
+      menu.add(note);
+    }
     // the waiting games
     if (n > 0) menu.addSeparator();
     final long t = System.currentTimeMillis();
@@ -268,6 +280,9 @@ public final class Helper {
     if (other.getItemCount() > 0) menu.add(other);
     if (devs.getItemCount() > 0) menu.add(devs);
     menu.add(settingsMenu(v));
+    final MenuItem refresh = new MenuItem("Refresh");
+    refresh.addActionListener(e -> refreshNow());
+    menu.add(refresh);
     menu.addSeparator();
     final MenuItem quit = new MenuItem("Quit");
     quit.addActionListener(e -> {
@@ -399,8 +414,80 @@ public final class Helper {
     return "";
   }
 
+  /** When each stranded Module Manager (by process id) was first seen stranded, and on how many looks since. */
+  private static final java.util.Map<Long, long[]> stranded = new java.util.HashMap<>();
+  /** The menu's note after the helper closed one, e.g. "Closed a hidden Vassal 3.8.4 (Vassal 2) at 13:10". */
+  private static volatile String closedNote;
+  /** How long a Module Manager must stay stranded, on at least three looks, before the helper closes it. */
+  static final long STRANDED_MS = 60_000L;
+  /** What closes one (tests put a stand-in here). */
+  static java.util.function.ToIntFunction<Installs.Copy> quitter = Installs::quit;
+
+  /**
+   * Closes a Vassal left running with nothing to show for it (Mark, 11 Dec 2026: "can't you just remove the process in
+   * this situation?"): on a Mac, a Module Manager that is not a Dock app at all, and whose games (if any) are not Dock
+   * apps either, seen so for a minute and on three looks or more; its unseen games are closed with it. Never one in the
+   * Dock (even hidden with Command-H) or with a game the player can see; those keep the menu's "Quit this Vassal".
+   */
+  static List<Long> closeStranded(List<Installs.Copy> copies, long now) {
+    final List<Long> closed = new ArrayList<>();
+    final Set<Long> still = new HashSet<>();
+    for (Installs.Copy c : copies) {
+      // its games count only if the player can see one: macOS can restore a crashed Vassal's game with nothing shown
+      // (Mark, 11 Dec 2026), and such a game is closed with it
+      if (!c.running || !c.noDock || c.playing && !c.gamesNoDock || c.managers.isEmpty()) continue;
+      for (Long pid : c.managers) {
+        still.add(pid);
+        final long[] seen = stranded.computeIfAbsent(pid, k -> new long[] {now, 0});
+        seen[1]++;
+        if (now - seen[0] >= STRANDED_MS && seen[1] >= 3) {
+          final Installs.Copy one = new Installs.Copy(c.start, c.version, c.name);
+          one.managers.add(pid);
+          one.managers.addAll(c.games);   // only games no one can see reach here
+          if (quitter.applyAsInt(one) > 0) {
+            closed.add(pid);
+            closedNote = "Closed a hidden " + c.label() + " at "
+              + java.time.LocalTime.now().withSecond(0).withNano(0);
+            log("closed a hidden " + c.label() + " (process " + pid + "): no Dock app, no game open, for "
+              + (now - seen[0]) / 1000 + " s");
+          }
+          still.remove(pid);
+        }
+      }
+    }
+    stranded.keySet().retainAll(still);
+    return closed;
+  }
+
+  /** The menu's Refresh: every game server, the folders and the running Vassals looked at now (Mark, 13 Dec 2026). */
+  static void refreshNow() {
+    log("refresh from the menu");
+    if (collector != null) collector.askAll = true;
+    if (ticker != null) ticker.execute(() -> tick(heldLock));
+  }
+
   /** An item that starts a copy's Module Manager; greyed out while that copy runs (Mark, 9 Dec 2026). */
   private static MenuItem openItem(String prefix, Installs.Copy c) {
+    if (c.running && !c.managers.isEmpty()) {
+      // running: a submenu that can quit it, since one left after a crash may have no window (Mark, 11 Dec 2026)
+      final java.awt.Menu m = new java.awt.Menu(prefix + c.label()
+        + (c.hidden ? "  (running in the background, no window)" : "  (running)"));
+      if (c.frontPid > 0) {
+        final MenuItem f = new MenuItem("Bring to front");
+        f.addActionListener(e -> {
+          if (!Installs.front(c)) log("could not bring " + c.label() + " to the front");
+        });
+        m.add(f);
+        m.addSeparator();
+      }
+      final MenuItem q = new MenuItem(c.frontPid > 0 ? "Quit this Vassal (if it is stuck)" : "Quit this Vassal");
+      q.addActionListener(e -> {
+        log("quit " + c.label() + " from the menu: " + Installs.quit(c) + " process(es)");
+        if (ticker != null) ticker.schedule(() -> tick(heldLock), 3, TimeUnit.SECONDS);
+      });
+      m.add(q);
+      return m;
+    }
     final MenuItem mi = new MenuItem(prefix + c.label() + (c.running ? "  (running)" : ""));
     mi.setEnabled(!c.running);
     mi.addActionListener(e -> startVassal(c));
@@ -486,8 +573,8 @@ public final class Helper {
 
   /**
    * The menu bar picture: the Vassal Plus icon, so the mark reads as Vassal's (Mark, 9 Dec 2026: the plain red count
-   * was "not obvious that it is a Vassal badge"); faded when nothing waits, bright with the count in white on a red
-   * pill on its right side when games wait, at the smallest size where the number still reads (Mark: "white on red,
+   * was "not obvious that it is a Vassal badge"); in full colour always (it also starts and finds Vassal), with the
+   * count in white on a red pill on its right side when games wait, at the smallest size where the number still reads (Mark: "white on red,
    * imposed on the right hand side at the minimum size where the number is still readable"): 9 point bold in an
    * 11 point pill. Two digits and "99+" widen the picture rather than squeeze the number. Drawn at 1x and 2x for
    * Retina; the Mac menu bar is 22 points high.
@@ -528,9 +615,7 @@ public final class Helper {
     final BufferedImage logo = Icon.vassalPlus(scale);
     final int ls = 22 * scale, off = 0;   // the menu bar's full height (Mark, 9 Dec 2026: "slightly larger")
     if (logo != null) {
-      if (t == null) g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.55f));
-      g.drawImage(logo, off, off, ls, ls, null);
-      g.setComposite(java.awt.AlphaComposite.SrcOver);
+      g.drawImage(logo, off, off, ls, ls, null);   // always in full colour (Mark, 11 Dec 2026: no need to fade it now)
     } else {
       g.setColor(new Color(128, 128, 128));
       g.setStroke(new java.awt.BasicStroke(2f * scale));

@@ -32,6 +32,23 @@ public final class Installs {
     public final boolean dev;
     /** Whether its Module Manager is running now (the helper greys out its "Open" item; Mark, 9 Dec 2026). */
     public boolean running;
+    /** The process ids of its running Module Manager (where known), for the helper's "Quit this Vassal". */
+    public final List<Long> managers = new ArrayList<>();
+    /** Whether a game (a Player) of this copy is open. */
+    public boolean playing;
+    /** The process ids of its games, modules or editors (Players, Editors). */
+    public final List<Long> games = new ArrayList<>();
+    /** On a Mac, whether every one of its games is also not a Dock app (restored by macOS with nothing to see). */
+    public boolean gamesNoDock;
+    /** The process to bring to the front for "Bring to front": its Module Manager in the Dock, else a game in the Dock. */
+    public long frontPid;
+    /**
+     * Whether its running Module Manager has no visible presence: on a Mac, not in the Dock as a shown app (Mark, 11
+     * Dec 2026: one reopened after a restart ran with "no app open" as far as he could see). False where unknown.
+     */
+    public boolean hidden;
+    /** On a Mac, whether its Module Manager is not a Dock app at all (an app hidden with Command-H still is one). */
+    public boolean noDock;
 
     Copy(Path start, String version, String name) {
       this.start = start;
@@ -44,7 +61,8 @@ public final class Installs {
     public String label() {
       final String v = "Vassal" + (version.isEmpty() ? "" : " " + version);
       final String plain = name.replaceAll("(?i)^vassal[ -]*", "").trim();
-      return plain.isEmpty() || plain.equals(version) ? v : v + " (" + name + ")";
+      // the copy's own name, with "VASSAL" written "Vassal" (project rule), e.g. "Vassal 3.8.4 (Vassal 2)"
+      return plain.isEmpty() || plain.equals(version) ? v : v + " (" + name.replaceAll("(?i)\\bvassal\\b", "Vassal") + ")";
     }
 
     /** The folder it lives in: the .app on a Mac, the install folder elsewhere. */
@@ -53,7 +71,9 @@ public final class Installs {
         ? start : start.getParent();
     }
 
-    @Override public String toString() { return label() + (dev ? " [dev]" : "") + (running ? " (running)" : ""); }
+    @Override public String toString() {
+      return label() + (dev ? " [dev]" : "") + (running ? hidden ? " (running, no window)" : " (running)" : "");
+    }
   }
 
   /**
@@ -127,6 +147,9 @@ public final class Installs {
     }
     final List<Copy> out = find(roots, os);
     markRunning(out, processes());
+    if (os.equals("mac") && out.stream().anyMatch(c -> c.running && !c.managers.isEmpty())) {
+      markHidden(out, lsappinfo("list"), lsappinfo("visibleProcessList"));
+    }
     return out;
   }
 
@@ -134,9 +157,11 @@ public final class Installs {
   static List<String[]> processes() {
     final List<String[]> out = new ArrayList<>();
     try {
+      final long me = ProcessHandle.current().pid();
       ProcessHandle.allProcesses().forEach(ph -> {
+        if (ph.pid() == me || !ph.isAlive()) return;   // the helper runs a Vassal's Java too: never count itself
         final ProcessHandle.Info i = ph.info();
-        out.add(new String[] {i.command().orElse(""), i.commandLine().orElse("")});
+        out.add(new String[] {i.command().orElse(""), i.commandLine().orElse(""), String.valueOf(ph.pid())});
       });
     } catch (RuntimeException x) {
       // not allowed: nothing is shown as running
@@ -151,11 +176,18 @@ public final class Installs {
    * Players run only while its Module Manager does.
    */
   static void markRunning(List<Copy> copies, List<String[]> procs) {
+    markRunning(copies, procs, Install.os());
+  }
+
+  static void markRunning(List<Copy> copies, List<String[]> procs, String os) {
     for (Copy c : copies) {
       final String root = c.root().toString();
       for (String[] p : procs) {
         final String cmd = p[0];
         final String line = p[1];
+        if (line.contains(Install.JAR_PREFIX)) continue;   // a pending-moves helper, this one or another
+        // only Windows hides command lines; elsewhere a process without one is not taken for a Module Manager
+        if (line.isEmpty() && !os.equals("win")) continue;
         // a jpackage-built app (Contents/app, Contents/runtime) runs the Module Manager inside its own launcher
         final boolean launcher = within(cmd, root) && cmd.endsWith("/Contents/MacOS/VASSAL");
         final boolean manager = line.isEmpty() ? within(cmd, root) && cmd.toLowerCase().contains("java")
@@ -163,7 +195,11 @@ public final class Installs {
             || line.contains(root + "/"));
         if (launcher || manager) {
           c.running = true;
-          break;
+          if (p.length > 2) c.managers.add(Long.valueOf(p[2]));
+        } else if ((line.contains("VASSAL.launch.Player") || line.contains("VASSAL.launch.Editor")) && (within(cmd, root) || line.contains(root + "/")
+          || line.contains(root + java.io.File.separator))) {
+          c.playing = true;
+          if (p.length > 2) c.games.add(Long.valueOf(p[2]));
         }
       }
     }
@@ -223,6 +259,120 @@ public final class Installs {
   static String versionFromName(String n) {
     final Matcher m = Pattern.compile("(\\d+(?:\\.\\d+)+)").matcher(n);
     return m.find() ? m.group(1) : "";
+  }
+
+  /** The output of macOS's lsappinfo (the apps the Dock and the window server know), or "" when it cannot be run. */
+  static String lsappinfo(String what) {
+    try {
+      final Process p = new ProcessBuilder("/usr/bin/lsappinfo", what).redirectErrorStream(true).start();
+      final byte[] b = p.getInputStream().readNBytes(1 << 20);
+      if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) {
+        p.destroy();
+        return "";
+      }
+      return new String(b, StandardCharsets.UTF_8);
+    } catch (IOException | InterruptedException | RuntimeException x) {
+      return "";
+    }
+  }
+
+  /**
+   * Marks running copies whose Module Manager the player cannot see: not a Dock app ("Foreground") in lsappinfo's list,
+   * or one that is not in its visible list. Unknown (either output empty) marks nothing.
+   */
+  static void markHidden(List<Copy> copies, String list, String visible) {
+    if (list.isEmpty() || visible.isEmpty()) return;
+    final java.util.Map<Long, String> asnOfPid = new java.util.HashMap<>();
+    final java.util.Map<Long, String> typeOfPid = new java.util.HashMap<>();
+    String asn = null;
+    final Pattern asnP = Pattern.compile("ASN:(0x[0-9a-fA-F]+-0x[0-9a-fA-F]+)");
+    final Pattern pidP = Pattern.compile("pid = (\\d+) type=\"([A-Za-z]+)\"");
+    for (String line : list.split("\\R")) {
+      final Matcher pm = pidP.matcher(line);
+      if (pm.find() && asn != null) {
+        asnOfPid.put(Long.valueOf(pm.group(1)), asn);
+        typeOfPid.put(Long.valueOf(pm.group(1)), pm.group(2));
+        continue;
+      }
+      final Matcher am = asnP.matcher(line);
+      if (am.find() && line.trim().matches("^(\\d+\\) )?\".*")) asn = am.group(1);
+    }
+    final java.util.Set<String> shown = new java.util.HashSet<>();
+    final Matcher vm = asnP.matcher(visible);
+    while (vm.find()) shown.add(vm.group(1));
+    for (Copy c : copies) {
+      if (!c.running || c.managers.isEmpty()) continue;
+      boolean seen = false, docked = false;
+      for (Long pid : c.managers) {
+        final String a = asnOfPid.get(pid);
+        if (a != null && "Foreground".equals(typeOfPid.get(pid))) {
+          docked = true;
+          if (shown.contains(a)) seen = true;
+        }
+      }
+      c.hidden = !seen;
+      c.noDock = !docked;
+      boolean anyGameDocked = false;
+      for (Long pid : c.games) if ("Foreground".equals(typeOfPid.get(pid))) anyGameDocked = true;
+      c.gamesNoDock = !c.games.isEmpty() && !anyGameDocked;
+      c.frontPid = 0;
+      for (Long pid : c.managers) if (c.frontPid == 0 && "Foreground".equals(typeOfPid.get(pid))) c.frontPid = pid;
+      for (Long pid : c.games) if (c.frontPid == 0 && "Foreground".equals(typeOfPid.get(pid))) c.frontPid = pid;
+    }
+  }
+
+  /**
+   * Quits a copy's Module Manager, one left running with no window (Mark, 11 Dec 2026: after a crash a windowless
+   * Module Manager kept "(running)" on and could not be found in the Dock). Asks it to end as a normal quit would.
+   */
+  static int quit(Copy c) {
+    int n = 0;
+    for (Long pid : c.managers) {
+      final java.util.Optional<ProcessHandle> ph = ProcessHandle.of(pid);
+      final String cl = ph.isPresent() ? ph.get().info().commandLine().orElse("") : "";
+      if (ph.isPresent() && (cl.contains("VASSAL.launch.ModuleManager") || cl.contains("VASSAL.launch.Player")
+        || cl.contains("VASSAL.launch.Editor"))
+        || ph.isPresent() && ph.get().info().command().orElse("").endsWith("/Contents/MacOS/VASSAL")) {
+        if (ph.get().destroy()) n++;
+      }
+    }
+    return n;
+  }
+
+  /**
+   * Brings a running copy's windows to the front (Mark, 11 Dec 2026: "ability to bring that program to the foreground
+   * could be useful"). On a Mac, asks AppKit to activate that process with all its windows; needs no permission.
+   * False when there is nothing in the Dock to bring forward, or it could not be asked.
+   */
+  static boolean front(Copy c) {
+    if (c.frontPid <= 0 || !Install.os().equals("mac")) return false;
+    try {
+      final Process p = new ProcessBuilder(frontCommand(c.frontPid)).redirectErrorStream(true).start();
+      p.getInputStream().readNBytes(1 << 16);
+      if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) {
+        p.destroy();
+        return false;
+      }
+      boolean ok = p.exitValue() == 0;
+      // its Module Manager: Launch Services as well, by that copy's app, which goes to the running one (tried on macOS 26:
+      // no second Vassal started)
+      if (c.managers.contains(c.frontPid) && c.start.toString().endsWith(".app")) {
+        final Process o = new ProcessBuilder("/usr/bin/open", "-a", c.start.toString()).redirectErrorStream(true).start();
+        o.getInputStream().readNBytes(1 << 16);
+        if (o.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) ok |= o.exitValue() == 0;
+        else o.destroy();
+      }
+      return ok;
+    } catch (IOException | InterruptedException | RuntimeException x) {
+      return false;
+    }
+  }
+
+  /** The command that activates process pid on a Mac. */
+  static List<String> frontCommand(long pid) {
+    return java.util.Arrays.asList("/usr/bin/osascript", "-l", "JavaScript", "-e",
+      "ObjC.import('AppKit'); const a = $.NSRunningApplication.runningApplicationWithProcessIdentifier(" + pid
+        + "); if (!a || a.isNil()) { throw new Error('gone'); } a.unhide; a.activateWithOptions(3);");
   }
 
   /** Starts that copy's Module Manager. */

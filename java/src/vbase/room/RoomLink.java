@@ -380,6 +380,16 @@ public final class RoomLink {
       for (Object o : list(m.get("opponents"))) g.opponents.add(String.valueOf(o));
       return g;
     }
+    /** A read-only key for the pending-moves helper: it lists the account's games waiting on it, in every module (GET /players/waiting). One per computer: replaces this computer's old key. */
+    public static String waitKey(String serviceUrl, String secret) throws Exception {
+      final Object k = obj(service(serviceUrl, "/players/waitkey", body(secret))).get("key");
+      if (!(k instanceof String) || !((String) k).matches("[0-9a-f]{64}")) throw new IllegalStateException("no key");
+      return (String) k;
+    }
+    /** Drops this computer's helper keys (the player turned the badge off). */
+    public static void dropWaitKeys(String serviceUrl, String secret) throws Exception {
+      Map<String, Object> b = body(secret); b.put("drop", true); service(serviceUrl, "/players/waitkey", b);
+    }
     /** Invites the player with this name to the open seat; the seat is kept for them. Returns their exact name. */
     public static String invite(String serviceUrl, String secret, String game, String seat, String to) throws Exception {
       Map<String, Object> b = body(secret); b.put("game", game); b.put("seat", seat); b.put("to", to);

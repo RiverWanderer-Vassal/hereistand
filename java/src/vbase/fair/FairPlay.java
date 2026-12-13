@@ -167,8 +167,22 @@ public final class FairPlay implements GameComponent, CommandEncoder {
     return new Roll(faces, false, c, running.t("fair.note.local", running.t(why)), more);
   }
 
+  /**
+   * Why this session's rolls are made here for now (the service said sign in, or the account is banned), or null; with
+   * when, so a refusal to sign in is asked again after a while. {@link #retry} clears it (the player signed in).
+   */
+  private String blocked;
+  private long blockedAt;
+  private boolean offered, toldBanned;
+
+  /** The player signed in (or something else changed): the next roll asks the service again. */
+  public static void retry() { final FairPlay f = running; if (f != null) f.blocked = null; }
+
   private Roll secure(String what, int count, int sides) {
     if (!on()) return local(what, count, sides, true, "fair.why.off");
+    if (blocked != null && ("fair.why.banned".equals(blocked) || System.currentTimeMillis() - blockedAt < 10 * 60_000L)) {
+      return local(what, count, sides, true, blocked);
+    }
     final JFrame frame = GameModule.getGameModule().getPlayerWindow();
     final boolean edt = SwingUtilities.isEventDispatchThread();
     if (edt && frame != null) frame.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -187,6 +201,16 @@ public final class FairPlay implements GameComponent, CommandEncoder {
       return new Roll(faces, true, c, t("fair.note.secured", r.n), more);
     }
     catch (DiceService.Refused e) {
+      if (e.banned()) {
+        blocked = "fair.why.banned"; blockedAt = System.currentTimeMillis();
+        if (!toldBanned) { toldBanned = true; SwingUtilities.invokeLater(() -> warn(t("fair.warn.banned"))); }
+        return local(what, count, sides, true, blocked);
+      }
+      if (e.signIn()) {
+        blocked = "fair.why.signIn"; blockedAt = System.currentTimeMillis();
+        offerSignIn();
+        return local(what, count, sides, true, blocked);
+      }
       return local(what, count, sides, true, e.capacity() ? "fair.why.full" : "fair.why.refused");
     }
     catch (Exception e) {
@@ -195,6 +219,28 @@ public final class FairPlay implements GameComponent, CommandEncoder {
     finally {
       if (edt && frame != null) frame.setCursor(Cursor.getDefaultCursor());
     }
+  }
+
+  /**
+   * The service needs this player signed in with Discord: offers the sign-in window, once a session, after this roll
+   * (made here, not secured, and said so in the log). Declining keeps rolls here, with the usual warning.
+   */
+  private void offerSignIn() {
+    if (offered) return;
+    offered = true;
+    SwingUtilities.invokeLater(() -> {
+      final Runnable w = DiceService.signInWindow;
+      final GameModule gm = GameModule.getGameModule();
+      final java.awt.Component parent = gm == null ? null : gm.getPlayerWindow();
+      if (w == null) {
+        javax.swing.JOptionPane.showMessageDialog(parent, t("fair.signIn.ask"), t("fair.signIn.title"), javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        return;
+      }
+      final Object[] options = { t("fair.signIn.yes"), t("fair.signIn.no") };
+      final int a = javax.swing.JOptionPane.showOptionDialog(parent, t("fair.signIn.ask"), t("fair.signIn.title"),
+        javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+      if (a == 0) w.run();
+    });
   }
 
   private String label() {
@@ -332,6 +378,13 @@ public final class FairPlay implements GameComponent, CommandEncoder {
     ENGLISH.put("fair.why.offline", "the Fair Play service could not be reached");
     ENGLISH.put("fair.why.full", "the Fair Play service is at its daily limit");
     ENGLISH.put("fair.why.refused", "the Fair Play service refused the roll");
+    ENGLISH.put("fair.why.signIn", "this player has not signed in with Discord, which Fair Play needs in this module");
+    ENGLISH.put("fair.why.banned", "this player's account is banned from Fair Play");
+    ENGLISH.put("fair.warn.banned", "Fair Play: your account is banned from the Fair Play service, so your rolls are made on this computer and marked as not secured. Ask the module's maintainer if you think this is a mistake.");
+    ENGLISH.put("fair.signIn.title", "Fair Play dice");
+    ENGLISH.put("fair.signIn.ask", "Fair Play dice in this module need you to sign in with Discord (Tools > Sign in with Discord…). That roll was made on this computer and marked as not secured. Sign in now, and your next rolls are secured.");
+    ENGLISH.put("fair.signIn.yes", "Sign in with Discord…");
+    ENGLISH.put("fair.signIn.no", "Not now (roll here, not secured)");
     ENGLISH.put("fair.why.badSignature", "its signature does not match the Fair Play service's");
     ENGLISH.put("fair.why.wrongDice", "the dice are not the ones its seed gives");
     ENGLISH.put("fair.why.malformed", "it arrived incomplete");

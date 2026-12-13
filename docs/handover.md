@@ -764,3 +764,10 @@ DiploEvents "ships", a dstep) is not covered yet.
 ## Shipbuilding, both in one port (v0.3.142)
 Diplomacy card 210 (DiploEvents step "ships") now offers "Both squadrons in X" (act buildall) before the one-at-a-time
 builds, as Events.allHere does for the main-deck placements (Mark, 2026-12-12). Test in Check.java after Corsair Raid.
+
+
+## Core b8e0ae8, Fair Play sign-in (v0.3.144)
+vassal-base v0.14.0: DiceService.newGame sends the player's secret; the service (fairplay-service 0.6.15) refuses
+unsigned players (Refused.signIn, 401) and banned accounts (Refused.banned, 403). HisHands.start catches both: sign-in
+offers DiceService.signInWindow once a session and retries at the next Card Draw Phase (Engine.cardDraw calls start each
+time); banned says so in the log. Both fall back to hands on every computer. Not covered by a headless test (needs the service).
