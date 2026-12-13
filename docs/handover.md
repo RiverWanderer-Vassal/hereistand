@@ -21,6 +21,11 @@ Status on 10 December 2026:
   Not done in R1: the "withhold the garrison" choice (inside units always join).
 - v0.3.164: R2 Winter.targets/destination: nearest friendly fortress computed over all (full ones too); full -> capital
   only; the Protestant keeps the next-nearest rule (19.3 exception 1). Test "Winter R2" in Check.
+- v0.3.163: B1 Bot.LAST_MOVE (-30 for reversing; Coach.chose records the person's moves, T1), -20 for leaving an own
+  siege; B2 Policy.capitalInDanger (pass 0.1, move home +24, build +10); B3 Policy.canStrike gates the leader clause of
+  wantsWar; B4 Bot.score estep papal/ban by debater value; B5 promises only to person powers, one per turn.
+- R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
+  nearest is full; others go to the nearest or the capital.
 
 ## One copy of each card (v0.3.161)
 - Check.oneCopy: every card number has one piece in play (decks, hands, maps), ignoring the decks Two-Player
