@@ -82,7 +82,7 @@ final class WorldEvents {
   static String voyageLabel(String u) {
     final String[] f = (u + ":").split(":", -1);
     if ("cabot".equals(f[2])) return "Sebastian Cabot's exploration (" + f[0] + ")";
-    return "The " + f[0] + " voyage of " + ("explore".equals(f[1]) ? "exploration" : "conquest");
+    return "The " + Diplo.adj(f[0]) + " voyage of " + ("explore".equals(f[1]) ? "exploration" : "conquest");
   }
 
   /** A fresh copy of a marker (one per power) next to that power's colonies. */
@@ -603,7 +603,7 @@ final class WorldEvents {
         GamePiece p = m == null ? Religion.clone("Colonial Governor") : m;
         if (p != null && at != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(p, new Point(at[0] - 18, at[1] + 18)));
         if (p != null && flipNow) c = c.append(NewWorld.flipPiece(p));
-        return c.append(Setup.say(side + " beside the " + arg + " colonies: its next No Effect on the New World Riches Table becomes "
+        return c.append(Setup.say(side + " beside the " + Diplo.adj(arg) + " colonies: its next No Effect on the New World Riches Table becomes "
                                   + ("Native Uprising".equals(side) ? "Eliminated" : "a card") + " (card 111; FAQ: conquests and Potosi too)."));
       }
       case "spaninq": {

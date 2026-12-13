@@ -2692,7 +2692,7 @@ public class Check extends VassalTest {
     logged("Mercator's Map (card 50)", pickOpt.apply("Explore for France"), "Mercator's Map: +2 on France's voyage of exploration (card 50).");
     expect("a Mercator voyage under way (card 50)", pp.apply("NWUnderway"), "France:explore:mercator");
     playEv.apply("Hapsburg", 77);
-    logged("Fountain of Youth cancels it (card 77)", pickOpt.apply("Cancel the France voyage"), "Fountain of Youth (card 77): The France voyage of exploration is cancelled");
+    logged("Fountain of Youth cancels it (card 77)", pickOpt.apply("Cancel the France voyage"), "Fountain of Youth (card 77): The French voyage of exploration is cancelled");
     expect("the voyage is gone (card 77)", pp.apply("NWUnderway"), "");
     final java.lang.reflect.Method nwBlock = Class.forName("hereistand.NewWorld", true, cl).getDeclaredMethod("block", String.class, String.class);
     nwBlock.setAccessible(true);
@@ -2709,7 +2709,7 @@ public class Check extends VassalTest {
     logged("Potosi Silver Mines (card 54)", pickOpt.apply("Potosi for the Hapsburg"), "Potosi Silver Mines go to an open Hapsburg colony box; the colony of ");
     expect("Potosi is a Hapsburg colony (card 54)", pp.apply("NWColonies").contains("Hapsburg:Potosi"), true);
     playEv.apply("Ottoman", 111);
-    logged("Native Uprising (card 111)", pickOpt.apply("Native Uprising for England"), "Native Uprising beside the England colonies");
+    logged("Native Uprising (card 111)", pickOpt.apply("Native Uprising for England"), "Native Uprising beside the English colonies");
     expect("the marker's side (card 111)", pp.apply("NWGovernor"), "England|Native Uprising");
     // Thomas More executed (card 112)
     final String tm = playEv.apply("England", 112);
