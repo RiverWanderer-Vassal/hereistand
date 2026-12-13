@@ -17,7 +17,7 @@ import java.util.regex.Matcher;
 /**
  * The Winter Phase's returning home, alliances and replacements (19.3 to 19.5). Land units go home power by power in
  * impulse order (Mark, 2026-12-10: "No opportunity to adjust the units"): the owner clicks a stack to send units and
- * leaders to a capital or to the nearest friendly fortress with room (the lit spaces), then "Done" sends the rest home
+ * leaders to a capital or to the nearest friendly fortress if it has room (the lit spaces), then "Done" sends the rest home
  * by the rules; a bot's power goes straight to the rules. For what is left, where the rules leave the owner a choice,
  * the code takes the one that keeps the most units and says so in the log: a stack that must move goes to the nearest fortified space its power
  * controls with room (4 land units, capitals unlimited) along a path that avoids attrition if there is one, else to a
@@ -474,13 +474,15 @@ final class Winter {
       final List<Data.Space> forts = new ArrayList<>();
       for (Data.Space t : Data.SPACES.values()) {
         if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
-        if (landUnits(t) < LIMIT) forts.add(t);                               // any room: the rest go on to the next (19.3)
+        // 19.3 step 2: the nearest fortified space, if it has room; only Protestant units go on to the next nearest when
+        // it is full (exception 1). Others go home to the capital instead (Fable review R2)
+        if (landUnits(t) < LIMIT || !"Protestant".equals(pr)) forts.add(t);
       }
       if ("Scotland".equals(pr)) forts.clear();                                 // Scottish units: Edinburgh or Stirling only
       forts.sort((a, b) -> Integer.compare(dist.get(a.name), dist.get(b.name)));
       if (!forts.isEmpty()) {
         final int near = dist.get(forts.get(0).name);
-        for (Data.Space t : forts) if (dist.get(t.name) == near) out.put(t.name, LIMIT - landUnits(t));   // value: room left
+        for (Data.Space t : forts) if (dist.get(t.name) == near && landUnits(t) < LIMIT) out.put(t.name, LIMIT - landUnits(t));   // value: room left
       }
     }
     return out;
@@ -536,7 +538,7 @@ final class Winter {
     for (GamePiece g : f) if (Land.isUnit(g)) want += Land.strength(g);
     if (!homes(printed(f.get(0))).contains(to) && want > tg.get(to.name))
       return Engine.refuse(to.name + " has room for " + tg.get(to.name) + " more land unit" + (tg.get(to.name) == 1 ? "" : "s")
-        + " (4 at most); send that many there and the rest to the next nearest (19.3).");
+        + " (4 at most); send that many there and the rest " + ("Protestant".equals(printed(f.get(0))) ? "to the next nearest" : "to a capital") + " (19.3).");
     final List<GamePiece> units = new ArrayList<>(), leaders = new ArrayList<>();
     String pr = null;
     for (GamePiece g : f) if (Land.isUnit(g)) { units.add(g); pr = printed(g); } else leaders.add(g);
@@ -626,13 +628,14 @@ final class Winter {
     if (!excess) {                                       // step 1's excess goes to the capital; step 2 may use either
       for (Map.Entry<String, Integer> r : room.entrySet()) {
         final Data.Space t = Data.SPACES.get(r.getKey());
-        if (t != null && t != s && r.getValue() > 0 && !homes.contains(t) && dist.containsKey(t.name)) forts.add(t);
+        if (t != null && t != s && (r.getValue() > 0 || !"Protestant".equals(printed)) && !homes.contains(t) && dist.containsKey(t.name)) forts.add(t);
       }
       forts.sort((a, b) -> Integer.compare(dist.get(a.name), dist.get(b.name)));
-      // only the nearest fortified spaces count (equidistant ones alike)
+      // only the nearest fortified spaces count (equidistant ones alike), and only with room: a full nearest space
+      // sends the units to the capital, not on to the next (19.3 step 2; exception 1 is the Protestant's alone)
       if (!forts.isEmpty()) {
         final int near = dist.get(forts.get(0).name);
-        forts.removeIf(t -> dist.get(t.name) != near);
+        forts.removeIf(t -> dist.get(t.name) != near || room.getOrDefault(t.name, 0) <= 0);
       }
     }
     final List<Data.Space> caps = new ArrayList<>();

@@ -55,7 +55,7 @@ final class Lessons {
      "Free, once a turn: move one formation from your capital to a space you control, along spaces you control, none in unrest, no pass, at most one sea zone crossed.",
      "10"},
     {"winter", "Winter",
-     "Ships go to the nearest port you control; land units go to a fortified space (a capital, or the nearest with room). Loaned squadrons go back. Each power but the Protestant gets 1 regular in its capital if it holds it, free of unrest.",
+     "Ships go to the nearest port you control; land units go to a capital or the nearest fortified space you control (4 at most; if it is full, the capital). Loaned squadrons go back. Each power but the Protestant gets 1 regular in its capital if it holds it, free of unrest.",
      "19.1, 19.3, 19.5"},
     {"victory", "Winning",
      "At the end of each turn: 25 VP or more wins (the highest total). From Turn 4, a power 5 VP ahead of every other wins by domination. After Turn 9 the highest total wins. A military or religious victory wins at once.",

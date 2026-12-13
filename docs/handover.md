@@ -19,6 +19,8 @@ Status on 10 December 2026:
 - Review doc: https://claude.ai/artifact/PkLhfWZw8VMkJAdMhvYpCn (R1-R2 rules, B1-B5 bots, U1-U10 UI, L1-L19 log, T1-T3).
 - v0.3.162: R1 relief forces (Land.battle reads the relief ids from the Land move state; Land.reliefLost); T2 lessons.
   Not done in R1: the "withhold the garrison" choice (inside units always join).
+- v0.3.164: R2 Winter.targets/destination: nearest friendly fortress computed over all (full ones too); full -> capital
+  only; the Protestant keeps the next-nearest rule (19.3 exception 1). Test "Winter R2" in Check.
 - v0.3.163: B1 Bot.LAST_MOVE (-30 for reversing; Coach.chose records the person's moves, T1), -20 for leaving an own
   siege; B2 Policy.capitalInDanger (pass 0.1, move home +24, build +10); B3 Policy.canStrike gates the leader clause of
   wantsWar; B4 Bot.score estep papal/ban by debater value; B5 promises only to person powers, one per turn.
