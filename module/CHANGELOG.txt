@@ -2,6 +2,12 @@ v0.3.153
 - Interception odds: the interceptor fights as the defender, with the die for defending (14 step 3).
 - Loaned squadrons take their Loaned markers with them on every naval move and retreat; a lost loaned squadron's marker comes off (9.2).
 
+v0.3.154
+- Deals between one player's own two powers say why there are no card draws, mercenaries or spaces to give (Scenario Book, Controlling 2 Powers).
+
+v0.3.152
+- Log: Diplomatic Overture says how many cards the receiver now holds; Cabot no longer named twice ("Cabot (French) (France)"); naval units counted ("3 Ottoman corsairs, Barbarossa", "1 French squadron").
+
 v0.3.150
 - The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
 

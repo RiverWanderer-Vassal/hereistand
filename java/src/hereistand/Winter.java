@@ -58,7 +58,7 @@ final class Winter {
         for (GamePiece g : o.getValue()) c = c.append(Naval.put(g, port));
         final List<String> ports = nearestPorts(pw, loc);
         if (ports.size() > 1) for (GamePiece g : o.getValue()) from.add(g.getId() + "=" + loc);
-        c = c.append(Setup.say("Winter: " + Data.the(pw) + "'s " + Naval.names(o.getValue()) + (o.getValue().size() == 1 ? " returns" : " return") + " from " + loc + " to " + port
+        c = c.append(Setup.say("Winter: " + Naval.names(o.getValue()) + (o.getValue().size() == 1 ? " returns" : " return") + " from " + loc + " to " + port
           + (ports.size() > 1 ? "; " + Data.the(pw) + " may send " + (o.getValue().size() == 1 ? "it" : "them") + " to " + String.join(" or ", ports) + " instead, as near" : "") + " (19.3)."));
       }
     }
