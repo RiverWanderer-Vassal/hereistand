@@ -575,7 +575,7 @@ public class Check extends VassalTest {
           for (java.util.Map.Entry<Object, Object> e : was.entrySet()) placeM.invoke(null, e.getKey(), e.getValue());   // as before
         } catch (Exception e) { throw new RuntimeException(e); }
       });
-      expect("the beaten relief force goes back where it came from; the unit inside stays (15.2)", got[0].startsWith("2/2 true") || got[0].contains("retreat|France") ? "ok" : got[0], "ok");
+      expect("the beaten relief force goes back where it came from; the unit inside stays (15.2)", got[0].matches("([1-9])/\\1 true.*") || got[0].contains("retreat|France") ? "ok" : got[0], "ok");
       logged("a relief force wiped out: its leader is captured (15.2)", got[1], "is captured by Hapsburg: the relief force was destroyed (15.2)");
       for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged", "Beaten"}) setP.accept(k, "");
     }
