@@ -33,7 +33,7 @@ import javax.swing.SwingConstants;
 /**
  * The module's About, in the C&amp;C UE format (Mark, 2026-12-12: "do an about for here i stand that provides similar
  * format to that in CCUE (CCN in particular), including 'how to get the game'"): the box cover (a click opens GMT's
- * page), the name and version, one line on the module and GMT's notice, then Credits, How to get the game and Licence,
+ * page), the name and version, one line on the module and GMT's notice, then Credits, Find a copy and Licence,
  * Close, and Vassal's badge at the bottom right. Help's About (the Mac's application menu About) opens it
  * (vbase.vassalfix.VassalFix.install).
  */
@@ -82,7 +82,7 @@ final class HisAbout {
     final JPanel bs = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
     bs.setOpaque(false);
     bs.add(button("Credits", () -> text(d, "Credits", "CREDITS.txt")));
-    bs.add(button("How to get the game", () -> getTheGame(d)));
+    bs.add(button("Find a copy", () -> getTheGame(d)));
     bs.add(button("Licence", () -> text(d, "Licence", "LICENSE.txt")));
     p.add(bs);
     final JPanel cs = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
@@ -114,10 +114,10 @@ final class HisAbout {
     "All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.",
     "An unofficial community project; not an official GMT Games release."};
 
-  /** How to get the game: each edition's box (a click opens its page at GMT), and under it where to find a copy:
+  /** Find a copy: each edition's box (a click opens its page at GMT), and under it where to find a copy:
    *  BoardGamePrices, GeekMarket and eBay, as CCN UE's Find a copy (the shops' sites for the player's country). */
   static void getTheGame(Window owner) {
-    final JDialog d = new JDialog(owner, "How to get the game", java.awt.Dialog.ModalityType.MODELESS);
+    final JDialog d = new JDialog(owner, "Find a copy", java.awt.Dialog.ModalityType.MODELESS);
     final JPanel p = new JPanel(new BorderLayout());
     p.setBackground(NAVY);
     p.setBorder(BorderFactory.createEmptyBorder(16, 20, 10, 20));
