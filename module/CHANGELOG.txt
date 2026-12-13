@@ -1,3 +1,6 @@
+v0.3.173
+- The Turn marker moves to the current turn on the Turn Track (it stayed on the first turn). An old save puts it right at its next action.
+
 v0.3.172
 - An army leader whose army is destroyed by an independent space or an inactive minor (e.g. Hungary at Buda) is not captured: he goes to his power's nearest fortified space or capital (designer FAQ). Suleiman had been left in Buda.
 
