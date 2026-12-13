@@ -610,6 +610,42 @@ public class Check extends VassalTest {
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { dUnits.invoke(null, "Protestant regular", 2, witt); } catch (Exception e) { throw new RuntimeException(e); } });
       final int prot0 = ((List<?>) wPieces.invoke(null, "Protestant", witt)).size();
       expect("Winter: Protestant regulars placed in Wittenberg before the League", prot0 > 0, true);
+      { // R2 (Fable review): a full nearest fortress sends units to the capital, not on to the next nearest (19.3 step 2);
+        // only the Protestant goes on to the next (exception 1)
+        final java.util.Map<?, ?> sps = (java.util.Map<?, ?>) wSpacesF.get(null);
+        final java.lang.reflect.Method ctlM = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("control", dataSpace),
+          fortM = dataSpace.getDeclaredMethod("fortified"), luM = winterC.getDeclaredMethod("landUnits", dataSpace);
+        ctlM.setAccessible(true); fortM.setAccessible(true); luM.setAccessible(true);
+        final List<?> frUnits = (List<?>) wPieces.invoke(null, "France", sps.get("Paris"));
+        final String[] r2 = {null, null, null};
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            for (Object sp : sps.values()) {
+              if (frUnits.isEmpty() || !"France".equals(ctlM.invoke(null, sp)) || (Boolean) fortM.invoke(null, sp)) continue;
+              final java.util.Map<?, ?> t0 = (java.util.Map<?, ?>) wTargets.invoke(null, "France", sp, frUnits);
+              final List<String> forts = new java.util.ArrayList<>();
+              for (Object k : t0.keySet()) if (!"Paris".equals(k)) forts.add(String.valueOf(k));
+              if (forts.size() != 1) continue;
+              final Object f = sps.get(forts.get(0));
+              final int have = (Integer) luM.invoke(null, f);
+              final java.util.Set<GamePiece> before = new java.util.HashSet<>();
+              for (Object g : (List<?>) wPieces.invoke(null, "France", f)) before.add((GamePiece) g);
+              dUnits.invoke(null, "France regular", 4 - have, f);
+              r2[0] = spName.get(sp) + " -> " + forts.get(0);
+              r2[1] = String.valueOf(((java.util.Map<?, ?>) wTargets.invoke(null, "France", sp, frUnits)).keySet());
+              for (Object g : (List<?>) wPieces.invoke(null, "France", f)) if (!before.contains(g)) new VASSAL.command.RemovePiece((GamePiece) g).execute();
+              r2[2] = String.valueOf((Integer) luM.invoke(null, f) == have);
+              break;
+            }
+          } catch (Exception e) { throw new RuntimeException(e); }
+        });
+        if (r2[0] == null) System.out.println("  (no French space with one nearest fortress)");
+        else {
+          System.out.println("  Winter R2: " + r2[0] + ", full: " + r2[1]);
+          expect("Winter: the nearest fortress full, French units may go only to the capital (19.3 step 2)", r2[1], "[Paris]");
+          expect("and the test units are gone again", r2[2], "true");
+        }
+      }
       { // Winter naval units (19.3): equally near ports are the owner's choice; dragging or the menu moves them again
         final Class<?> navalC = Class.forName("hereistand.Naval", true, cl), relC = Class.forName("hereistand.Religion", true, cl);
         final java.lang.reflect.Method nearM = winterC.getDeclaredMethod("nearestPorts", String.class, String.class),
