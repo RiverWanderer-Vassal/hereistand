@@ -159,7 +159,8 @@ final class Piracy {
     final List<String[]> ch = choices();
     if (ch.isEmpty()) return Engine.set("Piracy", "").append(Setup.say("The " + p[0] + " has nothing left to give for the other hits (16.4)."));
     if (ch.size() == 1) return award(ch.get(0), true);
-    return Setup.say("The " + p[0] + " chooses what each piracy hit costs (" + p[2] + " left; 16.4 step 5).");
+    // said once a raid, not before every hit (Fable review L13)
+    return "0,0,0".equals(p[3]) ? Setup.say("The " + p[0] + " chooses what each of the " + p[2] + " piracy hits costs (16.4 step 5).") : new NullCommand();
   }
 
   static Command award(String[] ch, boolean only) {
@@ -183,7 +184,6 @@ final class Piracy {
         given[2]++;
       }
     }
-    if (only) c = Setup.say("(The only award " + Data.the(target) + " may give for this hit.)").append(c);
     c = c.append(Engine.set("Piracy", String.join("|", p[0], p[1], String.valueOf(Integer.parseInt(p[2]) - 1),
                                                   given[0] + "," + given[1] + "," + given[2])));
     return c.append(next());

@@ -1878,7 +1878,7 @@ public class Check extends VassalTest {
     chM0.setAccessible(true);
     final String pv = run.apply("piracy", new String[] {"vp"});
     logged("a piracy VP (16.4)", pv, "The Ottoman gains 1 Piracy VP (1 in all; 16.4).");
-    logged("then the one award not yet given, by itself (16.4 step 5)", pv, "(The only award the Hapsburg may give for this hit.)");
+    logged("then the one award not yet given, by itself (16.4 step 5)", pv, "Ottoman draws 1 card at random from the Hapsburg's hand: Piracy (16.4).");
     for (int i = 0; i < 6 && pirP.invoke(null) != null; i++) {
       final java.lang.reflect.Method chM = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("choices");
       chM.setAccessible(true);
