@@ -1,3 +1,6 @@
+v0.3.150
+- The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
+
 v0.3.149
 - Spring deployment: the default formation leaves 1 unit to hold the capital (change it with the capital's checklist); the window says the deployment goes from your capital, ringed on the map.
 

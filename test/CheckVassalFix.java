@@ -160,6 +160,43 @@ final class CheckVassalFix extends VassalTest {
         }
       });
       expect("Vassal fix: the About entry opens the game's own About page", opened[0], true);
+      // the standard About pattern (vbase.about, core-rules "About"): its parts, the badge at the bottom right, fits
+      Class<?> std = null;
+      try { std = Class.forName("vbase.about.About", true, cl); } catch (ClassNotFoundException e) { /* an older base */ }
+      if (std != null) {
+        final Class<?> stdAbout = std;
+        SwingUtilities.invokeAndWait(() -> act.actionPerformed(null));
+        final Object[] got = new Object[5];
+        SwingUtilities.invokeAndWait(() -> {
+          try {
+            final JDialog d = (JDialog) m(stdAbout, "current").invoke(null);
+            if (d == null) return;   // the game draws an About of its own, not the standard one
+            got[0] = d.getTitle();
+            got[1] = buttons(d.getContentPane());
+            final BufferedImage img = new BufferedImage(d.getContentPane().getWidth(), d.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB);
+            final java.awt.Graphics2D g = img.createGraphics();
+            d.getContentPane().paint(g);
+            g.dispose();
+            if (out.isDirectory()) ImageIO.write(img, "png", new File(out, "about.png"));
+            got[2] = d.getWidth() <= java.awt.Toolkit.getDefaultToolkit().getScreenSize().width;
+            final java.awt.Component b = named(d.getContentPane(), "vassalBadge");
+            if (b != null) {
+              final java.awt.Point p = SwingUtilities.convertPoint(b.getParent(), b.getLocation(), d.getContentPane());
+              got[3] = p.x + b.getWidth() > d.getContentPane().getWidth() - 40 && p.y + b.getHeight() > d.getContentPane().getHeight() - 30;
+            }
+            got[4] = named(d.getContentPane(), "aboutText") != null;
+            d.dispose();
+          }
+          catch (Exception e) { got[0] = e.toString(); }
+        });
+        if (got[0] != null) {
+          expect("About: titled for the module", got[0], "About " + name);
+          expect("About: ends with Licence, Privacy and Close", String.valueOf(got[1]).endsWith("Licence,Privacy,Close"), true);
+          expect("About: fits the screen", got[2], true);
+          expect("About: Vassal's badge at the bottom right", got[3], true);
+          expect("About: heading and notice text below the picture", got[4], true);
+        }
+      }
     }
     // the About box: on Linux a modeless "About <module>" with Close (Windows: modal with OK; Mac: no title or button)
     if (!own && !mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
