@@ -112,6 +112,13 @@ final class Combat {
 
   /** Opens the window if either side's player could play a card; otherwise resolves at once. */
   static Command start(String kind, String att, String place, String entered) {
+    // 15.2: the units inside may join a relief force's battle or be withheld; a person decides, a bot always joins
+    if ("field".equals(kind) && Engine.enforced() && !place.equals(Engine.prop("GarrisonAsked")) && !Bot.plays(att)) {
+      final Data.Space s = Data.SPACES.get(place);
+      final int n = s == null ? 0 : Land.units(Land.garrison(s, att));
+      if (n > 0) return Engine.set("Garrison", String.join("|", kind, att, place, entered))
+        .append(Setup.say(Data.The(att) + " decides whether the " + n + " unit" + (n == 1 ? "" : "s") + " inside " + place + " join the relief force's battle (15.2)."));
+    }
     final String def = defender(kind, att, place);
     if (mayPlay(kind, "A", att, def, place, "")) {
       return Engine.set("Window", String.join("|", kind, att, place, entered, "att", "", def))
@@ -181,6 +188,23 @@ final class Combat {
   static Command janissaryWindow(String kind, String att, String place, String entered, String mods, int[] ar, int[] dr, int at, int dt, String rolls) {
     return Engine.set("Janissaries", String.join("|", kind, att, place, entered, mods, csv(ar), csv(dr), String.valueOf(at), String.valueOf(dt)))
            .append(Setup.say(rolls + " The Ottoman may now play Janissaries for " + ("field".equals(kind) ? "5" : "4") + " more dice (card 1)."));
+  }
+
+  static String[] garrisonPending() {
+    final String p = Engine.prop("Garrison");
+    return p.isEmpty() ? null : p.split("\\|", -1);
+  }
+
+  /** act("garrison", "join"|"keep"): the besieged power's answer (15.2); then the battle goes on. */
+  static Command garrisonAct(String[] a) {
+    final String[] g = garrisonPending();
+    if (g == null) return Engine.refuse("No relief battle waits for the garrison (15.2).");
+    if (!Engine.mayAct(g[1])) return Engine.refuse(Data.The(g[1]) + " decides about its garrison (15.2).");
+    final String what = a.length > 0 ? a[0] : "";
+    if (!"join".equals(what) && !"keep".equals(what)) return Engine.refuse("The garrison joins or stays inside (15.2).");
+    final Command c = Engine.set("Garrison", "").append(Engine.set("GarrisonAsked", g[2])).append(Engine.set("GarrisonKeep", "keep".equals(what) ? g[2] : ""))
+      .append(Setup.say("keep".equals(what) ? "The garrison of " + g[2] + " stays inside (15.2)." : "The garrison of " + g[2] + " joins the battle (15.2)."));
+    return c.append(start(g[0], g[1], g[2], g[3]));
   }
 
   static String[] janissaryPending() {

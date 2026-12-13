@@ -859,7 +859,21 @@ final class Land {
 
   // ------------------------------------------------------------------ Field Battle (14)
 
-  static Command battle(String att, Data.Space at, String entered) { return Combat.start("field", att, at.name, entered); }
+  static Command battle(String att, Data.Space at, String entered) {
+    return Engine.set("GarrisonAsked", "").append(Engine.set("GarrisonKeep", "")).append(Combat.start("field", att, at.name, entered));
+  }
+
+  /** The units inside a besieged space that a relief force of the same power may take into its battle (15.2): those
+   *  of the power inside, less the formation that just entered. Empty when there is no relief battle. */
+  static List<GamePiece> garrison(Data.Space at, String att) {
+    final List<GamePiece> out = new ArrayList<>();
+    if (!besieged(at.name, att)) return out;
+    final String[] lp = pending();
+    final Set<String> came = new LinkedHashSet<>();
+    if (lp != null && lp.length > 4 && at.name.equals(lp[3])) came.addAll(Arrays.asList(lp[4].split(",")));
+    for (GamePiece g : army(at, att, true)) if (!came.contains(g.getId())) out.add(g);
+    return out;
+  }
 
   /** The field battle itself (14), with the Combat cards declared (mods, see Combat). */
   static Command battle(String att, Data.Space at, String entered, String mods) {
@@ -874,7 +888,8 @@ final class Land {
     }
     final List<GamePiece> a = relief ? came : army(at, att, false);
     final List<GamePiece> inside = new ArrayList<>();
-    if (relief) for (GamePiece g : army(at, att, true)) if (!came.contains(g)) inside.add(g);
+    final boolean keep = at.name.equals(Engine.prop("GarrisonKeep"));   // withheld (15.2)
+    if (relief && !keep) for (GamePiece g : army(at, att, true)) if (!came.contains(g)) inside.add(g);
     final List<GamePiece> d = new ArrayList<>();
     final Set<String> defenders = new LinkedHashSet<>();
     for (GamePiece g : army(at, null, false)) if (atWar(att, owner(g))) { d.add(g); defenders.add(owner(g)); }

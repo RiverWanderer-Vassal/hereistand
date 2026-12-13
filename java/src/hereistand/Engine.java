@@ -421,6 +421,8 @@ final class Engine {
     if (enforced() && Land.pending() != null && "losses".equals(Land.pending()[0]) && !java.util.Set.of("loss", "mode", "bots").contains(action))
       return refuse(Data.The(Land.pending()[1]) + " first chooses its losses in " + Land.pending()[2] + " (14 step 9).");
     if (Debate.waiting() != null && !java.util.Set.of("debatesub", "mode", "bots").contains(action)) return refuse("The Protestant first decides whether to change its debater (card 7; Bullinger).");
+    if (Combat.garrisonPending() != null && !java.util.Set.of("garrison", "mode", "bots").contains(action))
+      return refuse("A relief battle waits for " + Data.the(Combat.garrisonPending()[1]) + " to decide about its garrison (15.2).");
     if (Combat.janissaryPending() != null && !WHILE_JANISSARIES.contains(action)) return refuse("A battle waits for the Ottoman to decide on Janissaries (card 1).");
     if (Combat.rowersPending() != null && !WHILE_ROWERS.contains(action))
       return refuse("A naval combat waits for " + Data.the(Combat.rowersPending()[7]) + " to decide on Professional Rowers (card 34).");
@@ -444,6 +446,7 @@ final class Engine {
       case "cp": return args.length == 0 ? refuse("Name the card.") : Actions.playForCP(args[0]);
       case "newworld": return NewWorld.act(args);
       case "janissaries": return Combat.janissaryAct(args);
+      case "garrison": return Combat.garrisonAct(args);
       case "rowers": return Naval.rollPending() != null ? Naval.rowersRollAct(args) : Combat.rowersAct(args);
       case "piracy": return Piracy.act(args);
       case "minorwar": return Minor.minorWar(args);
@@ -576,6 +579,7 @@ final class Engine {
     if (Segments.on() && !Segments.seg().isEmpty()) return (Segments.TITLE.get(Segments.seg()) + ": " + Segments.turnOf() + " to finish first (9).");
     if (Combat.window() != null) return ("A battle waits for Combat cards first (14, 15, 16).");
     if (Combat.janissaryPending() != null) return ("A battle waits for the Ottoman to decide on Janissaries (card 1).");
+    if (Combat.garrisonPending() != null) return ("A relief battle waits for the garrison decision (15.2).");
     if (Combat.rowersPending() != null || Naval.rollPending() != null) return ("A naval combat or roll waits for Professional Rowers first (card 34).");
     if (Response.window() != null) return ("A Response card may answer first.");
     if (!prop("Artillery").isEmpty()) return ("An assault waits for Siege Artillery first (15.1).");
@@ -863,7 +867,7 @@ final class Engine {
       nx = order.get((order.indexOf(nx) + 1) % order.size());
     }
     if ("Protestant".equals(pw)) c = c.append(Rulers.mary(rng()));   // Two-Player 21.3: Mary I
-    return c.append(set("SkipImpulse", String.join(",", skip))).append(set("Impulse", nx)).append(Setup.say(nx + " impulse."));
+    return c.append(set("SkipImpulse", String.join(",", skip))).append(set("Impulse", nx));   // no "X impulse." line: each play or pass names its power (Fable review L4)
   }
 
   /** Victory Determination (23.3; Two-Player 19): each power's VP, then Standard, Domination and Time Limit wins. */

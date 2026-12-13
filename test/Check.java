@@ -309,7 +309,7 @@ public class Check extends VassalTest {
     expect("only in a home space (17)", act(act, "spend", "Raise cavalry (Sipahi)", "Vienna") + refusedF.get(null), "Vienna is not an Ottoman home space (17).");
     logged("a unit is built (17.1)", act(act, "spend", "Raise cavalry (Sipahi)", "Istanbul"), "The Ottoman raises 1 cavalry in Istanbul (17.1).");
     expect("no pass after a card (11)", act(act, "pass").isEmpty() && String.valueOf(refusedF.get(null)).startsWith("Ottoman has played"), true);
-    logged("end of impulse", act(act, "done"), "Hapsburg impulse");
+    logged("end of impulse", act(act, "done"), "Ottoman ends its impulse.");
     // the religious actions (18), with CP set by hand
     final java.lang.reflect.Method setM = engine.getDeclaredMethod("set", String.class, String.class);
     setM.setAccessible(true);
@@ -578,6 +578,8 @@ public class Check extends VassalTest {
       expect("the beaten relief force goes back where it came from; the unit inside stays (15.2)", got[0].matches("([1-9])/\\1 true.*") || got[0].contains("retreat|France") ? "ok" : got[0], "ok");
       logged("a relief force wiped out: its leader is captured (15.2)", got[1], "is captured by Hapsburg: the relief force was destroyed (15.2)");
       for (String k : new String[] {"Land", "Sieges", "NewSieges", "Besieged", "Beaten"}) setP.accept(k, "");
+      // the garrison may be withheld (15.2): asked of a person, answered by act("garrison", "join"|"keep")
+      expect("no garrison question without a relief battle (15.2)", act(act, "garrison", "keep") + refusedF.get(null), "No relief battle waits for the garrison (15.2).");
     }
     setP.accept("Land", "");
     setP.accept("Played", "");

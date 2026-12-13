@@ -32,6 +32,9 @@ Status on 10 December 2026:
   "(11)" dropped; L18 Engine Turn 1 line; L19 NewWorld Cabot; L7 Steps "Undone:"; L8 Land.battle jan line; L9
   Land.tercioNote; L11 VP.decide counted line; L14 Actions.stPeters; L15 Diplo.drawMain(pw, n). Still open: L4 (one
   line per run of passes), L12 raw Vassal lines, L13 piracy merge, L15 unit placements, L16 adjectives, U5 dimming the other power's stacks, the "withhold the garrison" choice.
+- v0.3.166: 15.2 withhold choice: Combat.start asks (property Garrison; act "garrison" join|keep; GarrisonAsked/
+  GarrisonKeep reset in Land.battle(att, at, entered)); Land.garrison(at, att) = inside less the entering formation.
+  L4: Engine.nextImpulse says no "X impulse." line.
 - R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
   nearest is full; others go to the nearest or the capital.
 

@@ -1,3 +1,7 @@
+v0.3.166
+- Relief battles (15.2): you choose whether the units inside join the relief force's battle or stay inside (bots always join).
+- Log: no "X impulse." line before each impulse; each play or pass names its power.
+
 v0.3.165
 - Choice window: the choices come first; "since you last acted", the events not playable now and the lesson are one line each that opens on a click (and stays open). The title names the power whose choice it is.
 - A card's menu shows Event and N CP side by side, each greyed with its reason when it can't be played.
