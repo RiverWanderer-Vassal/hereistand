@@ -15,6 +15,13 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Lessons as you play (v0.3.158)
+- Lessons.java: ALL = 12 lessons {id, title, text, rules}, texts checked against the 2023 rules (7, 11, 13, 14, 15,
+  16.1, 18, 9, 10, 19, 23). kinds() maps the window's options/phase to lesson ids; next() = "turn" first, then the
+  first unseen kind. Seen ids in preference hisLessonsSeen (this computer); on/off hisLessons.
+- Prompt shows the lesson box (blue) at the top with "Got it" (marks seen). Training menu: on/off, read all, reset.
+- Next: strategy walkthroughs per scenario and power (plan (b)), from project files hereistand/bot-notes/strategy-notes.md.
+
 ## Training: play the bots, the coach (v0.3.157)
 - Training.java: toolbar "Training" menu (Play the bots: new game; Coach on/off). Lessons and strategy walkthroughs
   join this menu next (Mark's plan, 2026-12-13: (c) bots first, then (a) lessons, (b) walkthroughs).

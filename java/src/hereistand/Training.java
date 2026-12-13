@@ -14,7 +14,7 @@ import javax.swing.JPopupMenu;
 
 /**
  * The Training button (Mark, 2026-12-13: "the focus is training"): play the bots, with the coach (Coach).
- * Lessons and per-scenario strategy walkthroughs join this menu as they are made.
+ * Lessons as you play (Lessons). Per-scenario strategy walkthroughs join this menu next.
  */
 final class Training {
   private Training() { }
@@ -25,9 +25,10 @@ final class Training {
     final GameModule gm = GameModule.getGameModule();
     if (gm == null || button != null) return;
     Coach.install();
+    Lessons.install();
     button = new JButton("Training ▾");
     button.setFocusable(false);
-    button.setToolTipText("Play the bots, with a coach");
+    button.setToolTipText("Play the bots, the coach, lessons");
     button.addActionListener(e -> show());
     gm.getToolBar().add(button);
   }
@@ -47,6 +48,17 @@ final class Training {
     coach.setToolTipText("The play the bots would make for you, marked ★ in the choice window and ringed green on the map.");
     coach.addActionListener(e -> { Coach.set(coach.isSelected()); Prompt.refreshNow(); });
     m.add(coach);
+    m.addSeparator();
+    final JCheckBoxMenuItem les = new JCheckBoxMenuItem("Lessons as you play", Lessons.on());
+    les.setToolTipText("A short lesson in the choice window the first time each kind of step comes up.");
+    les.addActionListener(e -> { Lessons.set(les.isSelected()); Prompt.refreshNow(); });
+    m.add(les);
+    final JMenuItem all = new JMenuItem("Lessons: read them all\u2026");
+    all.addActionListener(e -> Lessons.showAll());
+    m.add(all);
+    final JMenuItem again = new JMenuItem("Start the lessons again");
+    again.addActionListener(e -> { Lessons.reset(); Prompt.refreshNow(); });
+    m.add(again);
     m.show(button, 0, button.getHeight());
   }
 
