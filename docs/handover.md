@@ -809,3 +809,8 @@ stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. B
 Mark, 2026-12-13: "I'm removing the cloudflare services from this module for now - the focus is training." Welcome.SERVICES
 = false skips PendingBadge, FairPlay, HisHands.install and TurnBased.start (code kept; HisHands.wanted also checks it).
 Kept: reports (vmcore), Discord status (local Discord app only), sealed Diet of Worms (local). Privacy page lists reports only.
+
+## Log fixes from Mark's game 26121301 (v0.3.152)
+Naval.names counts and uses adjectives; Winter's naval return line drops "France's"; NewWorld doesn't repeat the power for
+Cabot (French); Diplomatic Overture's gift line gives the receiver's hand size. Cabot's play and loss (3+1 = 4, lost at sea,
+card 99 removed) were correct.

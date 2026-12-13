@@ -253,7 +253,8 @@ final class MoreEvents {
         for (GamePiece p : DiploEvents.mainHand(st[1])) if (st[3].equals(Engine.name(p))) card = p;
         if (card == null) return Events.done();
         // the card given is not shown to the other players (FAQ): the log names only the powers
-        final Command g = Events.toHand(to, card).append(Events.done()).append(Setup.say("Diplomatic Overture: " + st[1] + " gives a card to " + to + " (card 74)."));
+        final Command g = Events.toHand(to, card).append(Events.done()).append(Setup.say("Diplomatic Overture: " + st[1] + " gives a card to " + to + "; " + to + " now holds " + Engine.hand(to).size()
+                     + " cards (card 74)."));
         return Cards.originalEdition() ? g.append(Diplo.drawMain(st[1])).append(Diplo.drawMain(st[1])) : g;
       }
       default: {

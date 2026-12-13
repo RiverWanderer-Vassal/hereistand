@@ -1,3 +1,6 @@
+v0.3.152
+- Log: Diplomatic Overture says how many cards the receiver now holds; Cabot no longer named twice ("Cabot (French) (France)"); naval units counted ("3 Ottoman corsairs, Barbarossa", "1 French squadron").
+
 v0.3.150
 - The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
 
