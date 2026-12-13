@@ -887,12 +887,18 @@ public class Check extends VassalTest {
     { // only the intercepting power is asked, not the moving one (16.1 step 4; Mark, 2026-12-11: the Ottoman was asked)
       final java.lang.reflect.Method optsM = Class.forName("hereistand.Bot", true, cl).getDeclaredMethod("options", String.class);
       optsM.setAccessible(true);
+      // on the event thread, as the bots and the actions run: Engine's side fields are shared (seen flaky 2026-12-13)
       final java.util.function.Function<String, Boolean> asked = side -> {
+        final boolean[] r = new boolean[1];
         try {
-          // the interception of the Hapsburg ships in Naples (another power the Papacy acts for may intercept too: 2P 11)
-          for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && o[0].startsWith("Hapsburg may intercept") && ("try".equals(o[3]) || "none".equals(o[3]))) return true;
-          return false;
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              // the interception of the Hapsburg ships in Naples (another power the Papacy acts for may intercept too: 2P 11)
+              for (String[] o : (List<String[]>) optsM.invoke(null, side)) if ("naval".equals(o[2]) && o.length > 3 && o[0].startsWith("Hapsburg may intercept") && ("try".equals(o[3]) || "none".equals(o[3]))) r[0] = true;
+            } catch (Exception e) { throw new RuntimeException(e); }
+          });
         } catch (Exception e) { throw new RuntimeException(e); }
+        return r[0];
       };
       // (Two-Player 11: the Papacy answers for a power it controls, so it is asked then)
       final java.lang.reflect.Method ctlM2 = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("controls", String.class, String.class);
@@ -1467,6 +1473,10 @@ public class Check extends VassalTest {
       int bad = 0;
       for (String[] l : (String[][]) allF.get(null)) if (l.length != 4 || l[2].length() > 330 || l[3].isEmpty()) bad++;
       expect("every lesson is short and names its rules", bad, 0);
+      final java.lang.reflect.Method wtM = Class.forName("hereistand.Walkthroughs", true, cl).getDeclaredMethod("text", String.class, String.class);
+      wtM.setAccessible(true);
+      expect("the 1517 walkthrough for France: its wars and VP", String.valueOf(wtM.invoke(null, "1517", "France")).contains("at war with Hapsburg and Papacy; 12 VP"), true);
+      expect("the 1532 walkthrough for England: at peace, 9 VP", String.valueOf(wtM.invoke(null, "1532", "England")).contains("at peace; 9 VP"), true);
     }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,

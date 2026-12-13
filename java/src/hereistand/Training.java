@@ -14,7 +14,7 @@ import javax.swing.JPopupMenu;
 
 /**
  * The Training button (Mark, 2026-12-13: "the focus is training"): play the bots, with the coach (Coach).
- * Lessons as you play (Lessons). Per-scenario strategy walkthroughs join this menu next.
+ * Lessons as you play (Lessons). Strategy walkthroughs per scenario and power (Walkthroughs).
  */
 final class Training {
   private Training() { }
@@ -48,6 +48,11 @@ final class Training {
     coach.setToolTipText("The play the bots would make for you, marked ★ in the choice window and ringed green on the map.");
     coach.addActionListener(e -> { Coach.set(coach.isSelected()); Prompt.refreshNow(); });
     m.add(coach);
+    m.addSeparator();
+    final JMenuItem strat = new JMenuItem("Strategy: each power's opening\u2026");
+    strat.setToolTipText("Per scenario and power: wars and VP at the start, where VP come from, a plan, spaces on the map.");
+    strat.addActionListener(e -> Walkthroughs.show());
+    m.add(strat);
     m.addSeparator();
     final JCheckBoxMenuItem les = new JCheckBoxMenuItem("Lessons as you play", Lessons.on());
     les.setToolTipText("A short lesson in the choice window the first time each kind of step comes up.");
