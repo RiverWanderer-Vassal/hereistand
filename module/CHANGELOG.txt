@@ -1,3 +1,7 @@
+v0.3.170
+- Naval Move: a fixed button on the status row while you declare moves ("Make the naval moves (2 declared)"), greyed until one is declared.
+- Declaring the last naval unit that can move makes the moves at once, no button needed (16.1).
+
 v0.3.168
 - The hand buttons stay hidden until a scenario is set up (they showed 0 cards for every power before; Mark).
 
