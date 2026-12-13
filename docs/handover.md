@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Strategy walkthroughs (v0.3.159)
+- Walkthroughs.java: window (scenario box, tab per power): start wars/VP (hard-coded from src/data/scenarios.json
+  "war"/"vp"; keep in step), VP sources (23.2), a plan per power for 1517 (also Two-Player) and 1532 (also
+  Tournament), Policy.TARGETS listed and ringed green. Own words from the rules and the bots' plans; the strategy
+  guides in project files (bot-notes) are other authors' work and stay out (asked Mark, 2026-12-13).
+
 ## Lessons as you play (v0.3.158)
 - Lessons.java: ALL = 12 lessons {id, title, text, rules}, texts checked against the 2023 rules (7, 11, 13, 14, 15,
   16.1, 18, 9, 10, 19, 23). kinds() maps the window's options/phase to lesson ids; next() = "turn" first, then the

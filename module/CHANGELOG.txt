@@ -1,3 +1,6 @@
+v0.3.159
+- Training, "Strategy: each power's opening": per scenario and power, the wars and VP at the start, where its VP come from (23.2), an opening plan, and its key spaces, which "Show on the map" rings in green.
+
 v0.3.158
 - Lessons as you play (Training): the first time each kind of step reaches you (a turn, your impulse, moving, interception, battle, siege, ships, religion, Diplomacy, Spring Deployment, Winter, winning), a short lesson with its rule numbers sits at the top of the choice window until you press Got it. Training menu: switch them off, read them all, or start them again.
 
