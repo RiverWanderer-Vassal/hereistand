@@ -628,12 +628,14 @@ public class Check extends VassalTest {
               if (forts.size() != 1) continue;
               final Object f = sps.get(forts.get(0));
               final int have = (Integer) luM.invoke(null, f);
-              final java.util.Set<GamePiece> before = new java.util.HashSet<>();
-              for (Object g : (List<?>) wPieces.invoke(null, "France", f)) before.add((GamePiece) g);
               dUnits.invoke(null, "France regular", 4 - have, f);
               r2[0] = spName.get(sp) + " -> " + forts.get(0);
               r2[1] = String.valueOf(((java.util.Map<?, ?>) wTargets.invoke(null, "France", sp, frUnits)).keySet());
-              for (Object g : (List<?>) wPieces.invoke(null, "France", f)) if (!before.contains(g)) new VASSAL.command.RemovePiece((GamePiece) g).execute();
+              final java.lang.reflect.Method loseM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("lose", List.class, int.class, String.class);
+              loseM.setAccessible(true);
+              final List<GamePiece> there = new java.util.ArrayList<>();
+              for (Object g : (List<?>) wPieces.invoke(null, "France", f)) there.add((GamePiece) g);
+              loseM.invoke(null, there, 4 - have, "France");
               r2[2] = String.valueOf((Integer) luM.invoke(null, f) == have);
               break;
             }
