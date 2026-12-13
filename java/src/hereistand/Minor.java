@@ -104,6 +104,10 @@ final class Minor {
   /** After an assault or field battle: has the Ottoman won its war with Hungary-Bohemia? (22.5) */
   static Command hungaryCheck() {
     if (Engine.twoPlayer() || "true".equals(Engine.prop("HungaryDefeated"))) return new NullCommand();
+    // 1532 and Tournament start after Mohacs (1526): Hungary-Bohemia is already a Hapsburg ally for good, the Ottoman
+    // holds Buda; 22.5 can't happen again (Hungary review, 2026-12-13)
+    final String sk = Engine.prop("ScenarioKey");
+    if (sk.startsWith("1532") || sk.startsWith("Tournament")) return new NullCommand();
     int keys = 0;
     for (String k : HUNGARIAN_KEYS) if ("Ottoman".equals(Engine.control(Data.SPACES.get(k)))) keys++;
     int regs = 0;
@@ -119,24 +123,30 @@ final class Minor {
     }
     // Hungarian units under siege are eliminated (22.5), anywhere on the map. Done before the activation below: once
     // Hungary is a Hapsburg ally its units count as Hapsburg ones and no longer match the "besieged: Hungary" entry.
+    // Married (Diplomatic Marriage): Hungary is already a Hapsburg ally, so its besieged units sit under the Hapsburg entry.
+    final List<String> unbesieged = new ArrayList<>();
     for (Data.Space s : Data.SPACES.values()) {
-      if (!Land.besieged(s.name, "Hungary")) continue;
-      final List<GamePiece> inside = new ArrayList<>();
-      for (GamePiece g : Religion.at(s)) if (Engine.name(g).startsWith("Hungary ") && Land.isUnit(g)) inside.add(g);
+      final String under = Land.besieged(s.name, "Hungary") ? "Hungary" : married && Land.besieged(s.name, "Hapsburg") ? "Hapsburg" : "";
+      final List<GamePiece> inside = new ArrayList<>(), outside = new ArrayList<>();
+      for (GamePiece g : Religion.at(s)) if (Engine.name(g).startsWith("Hungary ") && Land.isUnit(g)) (under.isEmpty() ? outside : inside).add(g);
+      if (!outside.isEmpty()) unbesieged.add(s.name);
+      if (under.isEmpty()) continue;
       if (!inside.isEmpty()) {
         c = c.append(Setup.say("The Hungarian units besieged in " + s.name + " are eliminated (22.5).")).append(Land.lose(inside, Land.units(inside), "Hungary"));
       }
-      c = c.append(Land.setBesieged(s.name, "Hungary", false)).append(Land.clearSiege(s.name));   // the siege ends too (Mark: Treachery! offered Buda)
+      // the siege ends too (Mark: Treachery! offered Buda), unless Hapsburg units are still inside
+      if ("Hungary".equals(under) || Land.units(Land.army(s, "Hapsburg", true)) == 0) c = c.append(Land.setBesieged(s.name, under, false)).append(Land.clearSiege(s.name));
     }
     // all Hungarian home spaces with Ottoman land units come under Ottoman control, keys under siege too (22.5)
     for (Data.Space s : Data.SPACES.values()) {
       if (!"Hungary".equals(s.home)) continue;
       boolean ottoman = false;
       for (GamePiece g : Land.army(s, "Ottoman", null)) if (Land.isUnit(g)) ottoman = true;
-      if (ottoman && !"Ottoman".equals(Engine.control(s))) c = c.append(Land.control("Ottoman", s));
+      if (ottoman && !"Ottoman".equals(Engine.control(s))) c = c.append(Land.control("Ottoman", s, false, "22.5"));
     }
     if (!married) c = c.append(activate0("Hungary", "Hapsburg", "Hungary's defeat"));
     c = c.append(Setup.say("Hungary-Bohemia stays a Hapsburg ally for the rest of the game (22.5)."));
+    if (!unbesieged.isEmpty()) c = c.append(Setup.say("The Hungarian units not under siege (" + String.join(", ", unbesieged) + ") stay and are run by the Hapsburgs (22.5, 22.3)."));
     final GamePiece ww = Religion.clone("War Winner 2 VP");
     final int[] at = Setup.region("Power Cards", "Ottoman Bonus VP: Ottoman");
     if (ww != null && at != null) c = c.append(Engine.map("Power Cards").placeOrMerge(ww, new Point(at[0], at[1])));

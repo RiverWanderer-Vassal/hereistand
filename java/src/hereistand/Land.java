@@ -1015,7 +1015,11 @@ final class Land {
     c = c.append(Engine.set("Land", ""));
     if (attWins) {
       final Command r = retreatOrStay(defenders, at, entered == null ? null : Data.SPACES.get(entered), false);
-      c = c.append(r).append(afterEntry(att, at));
+      c = c.append(r);
+      final String ctlAt = Engine.control(at);
+      // 14 step 12: a passive defender withdrew inside (22.1) but the winners don't outnumber it: no siege, they retreat (15.3)
+      if (at.fortified() && besieged(at.name, ctlAt) && passive(ctlAt) && units(army(at, att, false)) <= units(army(at, ctlAt, true))) c = c.append(breakSiege(att, at));
+      else c = c.append(afterEntry(att, at));
     }
     else if (at.name.equals(Engine.prop("Transported"))) {
       // 16.3 step 4: a formation beaten in the port at the end of a naval transport is eliminated, its leaders captured
@@ -1265,6 +1269,15 @@ final class Land {
     return m == null || at == null ? new NullCommand() : m.placeOrMerge(g, new Point(at[0], at[1]));
   }
 
+  /** Why a beaten attacker can't go back where it came from (14.1), for the log; "" for a defender. */
+  static String noRetreatWhy(String who, Data.Space at, Data.Space entered, boolean attackerLost) {
+    if (!attackerLost || entered == null) return "";
+    if (unrest(entered)) return " (" + entered.name + ", where it came from, is in unrest)";
+    if (hasEnemy(who, entered)) return " (" + entered.name + ", where it came from, holds enemy units)";
+    if (!friendly(who, entered)) return " (" + entered.name + ", where it came from, is " + ("Independent".equals(Engine.control(entered)) ? "independent" : the(Engine.control(entered)) + "-controlled") + ")";
+    return "";
+  }
+
   /** Legal retreat spaces (14.1). */
   static List<Data.Space> retreatSpaces(String who, Data.Space at, Data.Space entered, boolean attackerLost) {
     final List<Data.Space> out = new ArrayList<>();
@@ -1310,7 +1323,7 @@ final class Land {
           + " and where the rest retreat (14.1)."));
       }
       if (to.isEmpty()) {
-        c = c.append(Setup.say(The(who) + " has nowhere to retreat: its units are eliminated and its army leaders captured (14.1)."));
+        c = c.append(Setup.say(The(who) + " has nowhere to retreat" + noRetreatWhy(who, at, entered, attackerLost) + ": its units are eliminated and its army leaders captured (14.1)."));
         c = c.append(lose(left, units(left), who));
         String winner = "";
         for (GamePiece g : army(at, null, false)) if (atWar(who, owner(g))) { winner = owner(g); break; }
@@ -1414,7 +1427,10 @@ final class Land {
   static Command control(String pw, Data.Space s) { return control(pw, s, false); }
 
   /** transfer: the space changes hands by peace terms or a deal (9.3, 9.1): any unrest goes with the old owner. */
-  static Command control(String pw, Data.Space s, boolean transfer) {
+  static Command control(String pw, Data.Space s, boolean transfer) { return control(pw, s, transfer, "12.2"); }
+
+  /** rule: the rule the change of hands follows, for the log line. */
+  static Command control(String pw, Data.Space s, boolean transfer, String rule) {
     Command c0 = null;
     if (unrest(s)) {
       Command c = Setup.say(The(pw) + " removes the unrest in " + s.name + " (12.4).");
@@ -1423,7 +1439,7 @@ final class Land {
       c0 = c;
     }
     final String old = Engine.control(s);
-    Command c = (c0 == null ? new NullCommand() : c0).append(Setup.say(The(pw) + " takes control of " + s.name + " from " + the(old) + " (12.2)."));
+    Command c = (c0 == null ? new NullCommand() : c0).append(Setup.say(The(pw) + " takes control of " + s.name + " from " + the(old) + " (" + rule + ")."));
     final boolean prot = Religion.protestant(s);
     for (GamePiece g : Religion.at(s)) {
       if (Engine.name(g).endsWith(" control")) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
