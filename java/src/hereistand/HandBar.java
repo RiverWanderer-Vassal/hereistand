@@ -137,7 +137,8 @@ final class HandBar {
     for (java.util.Map.Entry<String, JButton> e : BUTTONS.entrySet()) {
       final String pw = e.getKey();
       final JButton b = e.getValue();
-      final boolean show = on && Engine.players().contains(pw);
+      // no hand buttons until a scenario is set up: before that every count reads 0 (Mark, 2026-12-13)
+      final boolean show = on && !Engine.prop("ScenarioKey").isEmpty() && Engine.players().contains(pw);
       if (!show && b.isVisible()) b.setVisible(false);
       if (show && !b.isVisible() && b.getIcon() != null) b.setVisible(true);
       final Map m = handMap(pw);
