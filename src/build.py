@@ -145,6 +145,10 @@ for p in K.pieces():
         # fixed in place, below the units: the rules place, flip and remove them (Mark, 2026-12-11)
         props['Layer'] = 'Control'
         traits.append(('immob;' + enc(['', 'V', 'R', 'Control marker: placed and changed by the rules'], ';'), ''))
+    elif p['name'] in ('Fortress', 'Unrest', 'Jesuit University', 'Pirate Haven', 'Piracy'):
+        # space markers likewise: never dragged off with a stack (Fable review U4: a Fortress went to sea with squadrons)
+        props['Layer'] = 'Control'
+        traits.append(('immob;' + enc(['', 'V', 'R', p['name'] + ' marker: placed and removed by the rules'], ';'), ''))
     traits.append(marker(props))
     image = '' if len(p['pics']) > 1 else p['pics'][0]
     w = 190 if p['kind'] == 'naval' else 105

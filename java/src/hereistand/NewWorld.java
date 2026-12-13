@@ -296,17 +296,18 @@ final class NewWorld {
       c = c.append(Setup.say("The " + Diplo.adj(pw) + " Exploration Underway marker flips to \"0: Charts Available\" for the rest of the game (20.2)."));
     }
     if (r <= 4) {
-      c = c.append(Setup.say(who + " is lost at sea and leaves the game (Exploration Table).")).append(gone(who));
-      return cabot ? c.append(Henry.removeCard(99)).append(Setup.say("Cabot died exploring: Sebastian Cabot leaves the game (card 99).")) : c;
+      // one line for Cabot (Fable review L19): "Cabot is lost at sea; card 99 leaves the game."
+      c = c.append(Setup.say((cabot ? "Cabot is lost at sea; card 99 leaves the game" : who + " is lost at sea and leaves the game") + " (Exploration Table).")).append(gone(who));
+      return cabot ? c.append(Henry.removeCard(99)) : c;
     }
-    if (r <= 6) return c.append(Setup.say(who + ": no new discovery; he returns to the " + pw + " pool (Exploration Table).")).append(back(who));
+    if (r <= 6) return c.append(Setup.say(who + ": no new discovery; he returns to " + Data.the(pw) + " pool (Exploration Table).")).append(back(who));
     if (r <= 9) {
       final String place = below(DISCOVERIES, r - 7);
-      if (place == null) return c.append(Setup.say(who + ": every discovery at or below " + r + " is already made; he returns to the " + pw + " pool (20.2).")).append(back(who));
+      if (place == null) return c.append(Setup.say(who + ": every discovery at or below " + r + " is already made; he returns to " + Data.the(pw) + " pool (20.2).")).append(back(who));
       return c.append(discover(pw, who, place, r - 7 != DISCOVERIES.indexOf(place)));
     }
     final List<String[]> opts = options(pw, who, flag);
-    if (opts.isEmpty()) return c.append(Setup.say(who + " has nothing left to discover; he returns to the " + pw + " pool (20.2).")).append(back(who));
+    if (opts.isEmpty()) return c.append(Setup.say(who + " has nothing left to discover; he returns to " + Data.the(pw) + " pool (20.2).")).append(back(who));
     c = c.append(Setup.say(who + " penetrates deep into South America (10 or more): " + Data.the(pw) + " chooses (Exploration Table options)."));
     if (opts.size() == 1) return c.append(choose(pw, who, flag, opts.get(0)[1], rng));
     return c.append(Engine.set("NWChoice", pw + "|" + who + "|" + flag));
@@ -358,8 +359,9 @@ final class NewWorld {
     if (r <= 9) {
       final String fate = r <= 3 ? "shipwrecked in the strait" : r == 4 ? "killed by mutineers" : r == 5 ? "sunk in a storm" : r == 6 ? "dead of scurvy"
                         : r == 7 ? "roasted by cannibals" : r == 8 ? "captured by the Portuguese" : "speared by islanders";
-      c = c.append(Setup.say(who + " is " + fate + " and leaves the game" + (strait ? "; his counter stays on the Pacific Strait" : "") + " (20.2)."));
-      if (who.startsWith("Cabot")) c = c.append(Henry.removeCard(99)).append(Setup.say("Cabot died exploring: Sebastian Cabot leaves the game (card 99)."));
+      final boolean cab = who.startsWith("Cabot");
+      c = c.append(Setup.say((cab ? "Cabot" : who) + " is " + fate + " and leaves the game" + (cab ? "; so does card 99" : "") + (strait ? "; his counter stays on the Pacific Strait" : "") + " (20.2)."));
+      if (cab) c = c.append(Henry.removeCard(99));
       if (strait) return c.append(gone(who)).append(place(who, "Pacific Strait", false));
       return c.append(gone(who));
     }
@@ -382,9 +384,9 @@ final class NewWorld {
     final String what = "Hapsburg".equals(pw) ? who + " (Hapsburg)" : "The " + who.replace(" Underway", "");
     Command c = Setup.say(what + " sets out to conquer: dice " + dice + ", " + signed(rating) + " rating" + (smallpox ? ", +2 Smallpox" : "") + " = " + r + " (20.3).");
     if (r <= 6) return c.append(Setup.say(what + ": killed by natives; the counter leaves the game (Conquests Table).")).append(gone(who));
-    if (r <= 8) return c.append(Setup.say(what + ": no conquest; back to the " + pw + " pool (Conquests Table).")).append(back(who));
+    if (r <= 8) return c.append(Setup.say(what + ": no conquest; back to " + Data.the(pw) + " pool (Conquests Table).")).append(back(who));
     final String place = below(CONQUESTS, Math.min(r, 11) - 9);
-    if (place == null) return c.append(Setup.say(what + ": every conquest at or below " + r + " is already made; back to the " + pw + " pool (20.3).")).append(back(who));
+    if (place == null) return c.append(Setup.say(what + ": every conquest at or below " + r + " is already made; back to " + Data.the(pw) + " pool (20.3).")).append(back(who));
     c = c.append(Setup.say(what + " conquers the " + place + (Math.min(r, 11) - 9 != CONQUESTS.indexOf(place) ? " (the next one open below the roll)" : "")
                            + ": " + VP.get(place) + " VP to " + Data.the(pw) + " now; it yields riches from the next Card Draw Phase (20.3, 20.4)."));
     c = c.append(setClaim(place, pw, who, "active")).append(gone(who)).append(place(who, place, false));

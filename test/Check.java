@@ -281,7 +281,7 @@ public class Check extends VassalTest {
       logged("France plays Spring Preparations: a regular in Paris (card 102)", act(act, "event", "102 Spring Preparations"), "regular added to Paris");
       act(act, "deploy", "none");
     }
-    logged("Action Phase", act(act, "next"), "Ottoman impulse (11)");
+    logged("Action Phase", act(act, "next"), "Ottoman impulse.");
     expect("Action Phase can't end before every power passes", act(act, "next") + refusedF.get(null),
            "The Action Phase goes on until every power has passed in consecutive impulses (11): Ottoman to play.");
     expect("a power holding its Home card may not pass (11)", act(act, "pass") + refusedF.get(null),
@@ -335,7 +335,7 @@ public class Check extends VassalTest {
     setP.accept("Impulse", "Papacy");
     setP.accept("CP", "8");
     for (int i = 0; i < 4; i++) act(act, "spend", "Build Saint Peter's");
-    logged("St Peter's (18)", act(act, "spend", "Build Saint Peter's"), "The track is full: 1 VP for St Peter's, 1 VP in all (18).");
+    logged("St Peter's (18)", act(act, "spend", "Build Saint Peter's"), "St Peter's complete: 1 VP (1 in all; 18).");
     expect("St Peter's VP marker", locOn("Power Cards", "St. Peter's VP"), "Papacy St Peter's: 1 SPVP");
     expect("Jesuits wait for the Society of Jesus (18)", act(act, "spend", "Found Jesuit university", "Rome") + refusedF.get(null),
            "Jesuit universities are founded only after the Society of Jesus is played (18).");
@@ -403,7 +403,7 @@ public class Check extends VassalTest {
     setP.accept("Impulse", "Papacy");
     setP.accept("CP", "2");
     act(act, "spend", "Burn books", "German");
-    logged("Tetzel's bonus (18.2)", act(act, "bonus", "Tetzel"), "The Papacy builds St Peter's: 1 CP on the track (18).");
+    logged("Tetzel's bonus (18.2)", act(act, "bonus", "Tetzel"), "St Peter's: 1 of 5 (18).");
     setP.accept("Attempts", "");
     setP.accept("Bonus", "");
     // the land war (13, 14): the Hapsburgs and France are at war in 1517
@@ -1136,7 +1136,7 @@ public class Check extends VassalTest {
     setP.accept("Played", "");
     give.accept("Papacy", 15);
     final String soj = act(act, "event", "15 Society of Jesus");
-    logged("Society of Jesus, a Mandatory Event with 2 CP (6.1)", soj, "plays 15 Society of Jesus as an event (11); then 2 CP (6.1).");
+    logged("Society of Jesus, a Mandatory Event with 2 CP (6.1)", soj, "plays 15 Society of Jesus as an event; then 2 CP (6.1).");
     expect("2 CP after a Mandatory Event (6.1)", propM.invoke(null, "CP"), "2");
     expect("the event's choice first", act(act, "spend", "Build Saint Peter's") + refusedF.get(null), "Papacy: place a Jesuit university (2 left): choose first.");
     logged("a Jesuit university placed (card 15)", firstChoice.get(), "The Papacy founds a Jesuit university in");
@@ -1496,7 +1496,7 @@ public class Check extends VassalTest {
     for (Object it : (java.util.List<?>) itemsM.invoke(null, "Hapsburg", "England")) if (String.valueOf(it).startsWith("loan:1:")) { loan = String.valueOf(it); break; }
     expect("a loan is offered with an alliance (9.2)", loan.isEmpty(), false);
     expect("no loan without an alliance in the deal (9.2)", run.apply("draft", new String[] {"England", loan}) + run.apply("propose", new String[0]),
-           "Squadrons are loaned only with an alliance announced at the same time (9.2).");
+           "This deal loans squadrons but holds no alliance: add the alliance to it (9.2: a loan comes with an alliance in the same deal).");
     logged("a loan announced with the alliance (9.2)", run.apply("draft", new String[] {"England", "ally"}) + run.apply("propose", new String[0]),
            "Hapsburg loans 1 squadron from ");
     run.apply("dseg", new String[0]);
@@ -1878,7 +1878,7 @@ public class Check extends VassalTest {
     chM0.setAccessible(true);
     final String pv = run.apply("piracy", new String[] {"vp"});
     logged("a piracy VP (16.4)", pv, "The Ottoman gains 1 Piracy VP (1 in all; 16.4).");
-    logged("then the one award not yet given, by itself (16.4 step 5)", pv, "(The only award the Hapsburg may give for this hit.)");
+    logged("then the one award not yet given, by itself (16.4 step 5)", pv, "Ottoman draws 1 card at random from the Hapsburg's hand: Piracy (16.4).");
     for (int i = 0; i < 6 && pirP.invoke(null) != null; i++) {
       final java.lang.reflect.Method chM = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("choices");
       chM.setAccessible(true);
@@ -2205,7 +2205,7 @@ public class Check extends VassalTest {
     expect("nothing else before the choice (card 1)", run.apply("pass", new String[0]), "A battle waits for the Ottoman to decide on Janissaries (card 1).");
     final String jp = run.apply("janissaries", new String[] {"play"});
     logged("Janissaries played (card 1)", jp, "The Ottoman plays Janissaries: 5 more dice (card 1).");
-    logged("the same rolls and 5 more (card 1)", jp, "rolls 7 dice");
+    logged("the same rolls and 5 more (card 1)", jp, "Janissaries: 5 more dice ");
     // Janissaries with Surprise Attack (cards 1, 29; 14 steps 6-7): the defender rolls first, the Ottoman may still add dice
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {

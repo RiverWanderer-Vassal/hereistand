@@ -647,10 +647,10 @@ final class Engine {
              .append(Rulers.removeNamed("Thomas More"));
         break;
       case "Diplomacy":
-        c = c.append(Setup.say(twoPlayer()
+        // Turn 1: Segments.start says it once ("only England negotiates ...", 8.1; Fable review L18)
+        if (twoPlayer() || t != 1) c = c.append(Setup.say(twoPlayer()
           ? "Two-Player Variant: the Papacy may end a war by Papal Bull or suing for peace; each power draws 1 Diplomatic card"
             + (t >= 2 ? ", then the Papacy and then the Protestant play 1 each." : ".")
-          : t == 1 ? "Turn 1: England negotiates with France and the Hapsburgs only (7)."
           : "Negotiation, Peace, Ransom, Excommunication and War segments (9.1 to 9.6)."));
         if (!twoPlayer()) c = c.append(Segments.start());
         if (twoPlayer()) c = c.append(set("DiploPlayed", "")).append(set("DiploForced", "")).append(set("DiploTurnCards", "")).append(diplomaticDraw());
@@ -663,7 +663,7 @@ final class Engine {
       case "Spring Deployment": c = c.append(Setup.say("Each power may move one formation from its capital to a controlled space (10).")); break;
       case "Action":
         c = c.append(set("Passes", "0")).append(set("Impulse", players().get(0))).append(Bonus.newImpulse());
-        c = c.append(Setup.say(players().get(0) + " impulse (11)."));
+        c = c.append(Setup.say(players().get(0) + " impulse."));
         break;
       case "Winter":
         c = c.append(set("Impulse", ""));
@@ -817,7 +817,7 @@ final class Engine {
     }
     final int passes = intProp("Passes", 0) + 1;
     c = c.append(set("Passes", String.valueOf(passes)));
-    c = c.append(Setup.say(pw + " passes (11).")).append(Bonus.newImpulse()).append(Henry.onPass(pw, rng()));
+    c = c.append(Setup.say(pw + " passes.")).append(Bonus.newImpulse()).append(Henry.onPass(pw, rng()));
     if (passes >= players().size()) {
       c = c.append(Setup.say("Every power has passed in consecutive impulses: the Action Phase is over (11)."));
       return c.append(next());
@@ -847,7 +847,7 @@ final class Engine {
       if (enforced()) return refuse(pw + " plays a card, for CP or as an event, or passes (11).");
       c = c.append(Setup.say("Rules check (11): " + pw + " ends its impulse without playing a card (Free play)."));
     }
-    return c.append(Actions.endOfImpulse()).append(set("Targeted", "")).append(Setup.say(pw + " ends its impulse.")).append(Luck.report("so far"))
+    return c.append(Actions.endOfImpulse()).append(set("Targeted", "")).append(Setup.say(pw + " ends its impulse."))   // luck once a turn (L1)
             .append(nextImpulse(pw));
   }
 
@@ -875,6 +875,7 @@ final class Engine {
     final String w = VP.decide(why);
     c = c.append(VP.record());
     if (!w.isEmpty()) c = c.append(Setup.say(why.toString())).append(set("Phase", "Over")).append(Luck.report("at the end of the game"));
+    else c = c.append(Luck.report("after Turn " + turn()));   // once a turn, not after every impulse (Fable review L1)
     return c;
   }
 

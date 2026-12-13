@@ -127,6 +127,6 @@ final class Luck {
     final List<String> r = ranking();
     final boolean end = when.contains("end of the game");
     if (r.isEmpty() || (!end && Engine.prop("Luck").equals(Engine.prop("LuckReported")))) return new NullCommand();   // only when it changed
-    return Engine.set("LuckReported", Engine.prop("Luck")).append(Setup.say("Luck " + when + " (dice results against the average; 1.00 is average, higher is luckier): " + String.join(", ", r) + "."));
+    return Engine.set("LuckReported", Engine.prop("Luck")).append(Setup.say("Luck " + when + ": " + String.join(", ", r) + " (1.00 is average)."));
   }
 }

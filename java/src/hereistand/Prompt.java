@@ -181,6 +181,30 @@ final class Prompt {
     return pass;
   }
 
+  /** Sections of the window the player has opened (fold). */
+  private static final java.util.Set<String> opened = new java.util.HashSet<>();
+
+  /** One line that opens on a click to show the body below it (Fable review U1). */
+  private static void fold(JPanel list, String key, String title, javax.swing.JComponent body) {
+    final boolean open = opened.contains(key);
+    final JButton t = new JButton("<html><body style='width:300px'>" + (open ? "&#9662; " : "&#9656; ") + "<b>" + title + "</b></body></html>");
+    t.setBorderPainted(false);
+    t.setContentAreaFilled(false);
+    t.setFocusPainted(false);
+    t.setMargin(new java.awt.Insets(0, 0, 0, 0));
+    t.setHorizontalAlignment(JButton.LEFT);
+    t.setAlignmentX(0f);
+    t.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+    t.addActionListener(ev -> { if (!opened.remove(key)) opened.add(key); shown = ""; refresh(); });
+    list.add(t);
+    if (open) {
+      body.setAlignmentX(0f);
+      body.setMaximumSize(new Dimension(Integer.MAX_VALUE, body.getPreferredSize().height));
+      list.add(body);
+    }
+    list.add(javax.swing.Box.createVerticalStrut(2));
+  }
+
   private static boolean namesSpace(String[] o) {
     for (int i = 3; i < o.length; i++) if (Data.SPACES.containsKey(o[i])) return true;
     return false;
@@ -194,22 +218,21 @@ final class Prompt {
       dialog.setFocusableWindowState(false);   // never takes the keyboard from the map or the chat
       dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
     }
+    dialog.setTitle("Here I Stand: " + (coachFor.isEmpty() ? "your choice" : coachFor + ", your choice"));   // the power of a two-power seat (U5)
     final JPanel list = new JPanel();
     list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
     list.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+    // the choices come first (Fable review U1): the summary, the events not playable now and the lesson are one line
+    // each, opened by a click; what is open stays open from one step to the next
     if (recap != null && !recap.isEmpty()) {
-      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>" + esc(recapFor) + ": since you last acted</b><ul style='margin-left:12px'>");
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><ul style='margin-left:12px'>");
       for (String l : recap) r.append("<li>").append(esc(l)).append("</li>");
-      final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
-      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-      list.add(h);
+      fold(list, "recap", esc(recapFor) + ": since you last acted (" + recap.size() + ")", new JLabel(r.append("</ul></body></html>").toString()));
     }
     if (!notNow.isEmpty()) {   // Mark, 2026-12-11: "why is it not letting me play Pirate Haven??"
-      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><b>Events you can't play now</b><ul style='margin-left:12px'>");
+      final StringBuilder r = new StringBuilder("<html><body style='width:300px'><ul style='margin-left:12px'>");
       for (String l : notNow) r.append("<li>").append(esc(l)).append("</li>");
-      final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
-      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-      list.add(h);
+      fold(list, "notnow", notNow.size() + (notNow.size() == 1 ? " event" : " events") + " not playable now", new JLabel(r.append("</ul></body></html>").toString()));
     }
     if (lesson != null) {   // a lesson the first time this kind of step comes (Training, Lessons)
       final String[] l = lesson;
@@ -217,17 +240,14 @@ final class Prompt {
       box.setBackground(new java.awt.Color(0xE8F0FB));
       box.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new java.awt.Color(0x3A6EA5)),
                                                        BorderFactory.createEmptyBorder(4, 6, 4, 6)));
-      box.add(new JLabel("<html><body style='width:290px'><b>Lesson: " + esc(l[1]) + "</b> (" + esc(l[3]) + ")<br>" + esc(l[2]) + "</body></html>"), BorderLayout.CENTER);
+      box.add(new JLabel("<html><body style='width:290px'>" + esc(l[2]) + " (" + esc(l[3]) + ")</body></html>"), BorderLayout.CENTER);
       final JButton got = new JButton("Got it");
       got.addActionListener(ev -> { Lessons.markSeen(l[0]); lesson = null; shown = ""; refresh(); });
       final JPanel gp = new JPanel(new BorderLayout());
       gp.setOpaque(false);
       gp.add(got, BorderLayout.EAST);
       box.add(gp, BorderLayout.SOUTH);
-      box.setAlignmentX(0f);
-      box.setMaximumSize(new Dimension(Integer.MAX_VALUE, box.getPreferredSize().height));
-      list.add(box);
-      list.add(javax.swing.Box.createVerticalStrut(6));
+      fold(list, "lesson", "<span style='color:#3A6EA5'>Lesson: " + esc(l[1]) + "</span>", box);
     }
     ChoiceLights.coach(coachPick == null ? null : java.util.Arrays.copyOfRange(coachPick, 3, coachPick.length));
     if (coachPick != null) {   // the coach's pick, with its reason (Training)

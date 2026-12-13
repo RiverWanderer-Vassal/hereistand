@@ -126,7 +126,7 @@ final class Actions {
       return Engine.refuse(card + " is a Mandatory Event: it is played as an event, never for CP (11).");
     }
     final int n = Worms.cp(p);
-    Command c = Setup.say(pw + " plays " + card + " for " + n + " CP (11).");
+    Command c = Setup.say(pw + " plays " + card + " for " + n + " CP.");   // no "(11)" on every play (L17)
     c = c.append(discard(p));
     c = c.append(Engine.set("Played", card)).append(Engine.set("CP", String.valueOf(n)));
     return c.append(Engine.set("Passes", "0"));
@@ -151,7 +151,7 @@ final class Actions {
     final String cond = Events.block(num, pw);
     if (!cond.isEmpty() && Engine.enforced()) return Engine.refuse(cond);
     final boolean mandatory = "Mandatory".equals(type);
-    Command c = Setup.say(pw + " plays " + card + " as an event (11)" + (mandatory ? "; then 2 CP (6.1)." : "."));
+    Command c = Setup.say(pw + " plays " + card + " as an event" + (mandatory ? "; then 2 CP (6.1)." : "."));
     c = c.append(discard(p)).append(Events.record(pw, num));
     // a Mandatory Event grants 2 CP once it is resolved (6.1)
     c = c.append(Engine.set("Played", card)).append(Engine.set("CP", mandatory ? "2" : "0")).append(Engine.set("Passes", "0"));
@@ -339,7 +339,7 @@ final class Actions {
     Command c = Bonus.clear().append(Engine.set("CP", String.valueOf(cp() - n)));
     if ("Translate scripture".equals(action)) c = c.append(Engine.set("Translated " + arg, String.valueOf(Engine.intProp("Translated " + arg, 0) + 1)));
     c = c.append(eff);
-    return c.append(Setup.say(pw + " has " + (cp()) + " CP left."));
+    return cp() > 0 ? c.append(Setup.say(cp() + " CP left.")) : c;   // short, and none once spent (Fable review L2)
   }
 
   // ------------------------------------------------------------------ the religious actions (18)
@@ -412,14 +412,14 @@ final class Actions {
     int cp = Engine.intProp("StPetersCP", 0) + 1, vp = Engine.intProp("StPetersVP", 0);
     String note = "";
     if (cp >= 5) {
-      if (vp < 5) { vp++; note = " The track is full: 1 VP for St Peter's, " + vp + " VP in all (18)."; }
-      else note = " The Papacy already has the most VP St Peter's gives, 5 (18).";
+      if (vp < 5) { vp++; note = "St Peter's complete: 1 VP (" + vp + " in all; 18)."; }
+      else note = "St Peter's: the Papacy already has its 5 VP (18).";
       cp = 0;
     }
     Command c = Engine.set("StPetersCP", String.valueOf(cp)).append(Engine.set("StPetersVP", String.valueOf(vp)));
     c = c.append(track("St. Peter's CP", "Papacy St Peter's: " + cp + " SPCP"));
     c = c.append(track("St. Peter's VP", "Papacy St Peter's: " + vp + " SPVP"));
-    return c.append(Setup.say("The Papacy builds St Peter's: " + cp + " CP on the track (18)." + note));
+    return c.append(Setup.say(note.isEmpty() ? "St Peter's: " + cp + " of 5 (18)." : note));   // short lines (Fable review L14)
   }
 
   /** Found Jesuit university (18): after Society of Jesus; a Catholic space with none yet. */

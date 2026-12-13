@@ -224,16 +224,35 @@ public class HisMenu extends MenuDisplayer {
       mv.addActionListener(a -> MoveTool.choose(here, mover));
       pop.insert(mv, i++);
     }
-    // a card's valid event first, above its CP play (Mark, 2026-12-10)
-    acts.sort(java.util.Comparator.comparingInt(o -> "event".equals(o[1]) ? 0 : 1));
-    for (JMenuItem it : items(acts)) pop.insert(it, i++);
+    // a card's two plays side by side, Event and CP, each greyed with its reason when it can't be played (Fable review
+    // U2: cards were played for CP, undone and replayed as events 17 times in one game)
     final String why = p == null ? "" : eventWhyNot(p, acts);
-    if (!why.isEmpty()) {   // the event can't happen now: say so, greyed, with the reason on hover
+    final String[] ev = acts.stream().filter(o -> "event".equals(o[1])).findFirst().orElse(null),
+                   cp = acts.stream().filter(o -> "cp".equals(o[1])).findFirst().orElse(null);
+    if (p != null && "card".equals(String.valueOf(p.getProperty("Kind"))) && (ev != null || cp != null)) {
+      final JPopupMenu menu = pop;
+      final javax.swing.JPanel two = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 6, 0));
+      two.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6));
+      final javax.swing.JButton eb = new javax.swing.JButton("<html><center><b>Event</b></center></html>");
+      eb.setEnabled(ev != null);
+      eb.setToolTipText(ev != null ? "Play " + Engine.name(p) + " as its event" : why.isEmpty() ? "Not playable as an event now" : why);
+      if (ev != null) eb.addActionListener(a -> { menu.setVisible(false); Guide.run("event", Arrays.copyOfRange(ev, 2, ev.length)); });
+      final javax.swing.JButton cb = new javax.swing.JButton("<html><center><b>" + Worms.cp(p) + " CP</b></center></html>");
+      cb.setEnabled(cp != null);
+      cb.setToolTipText(cp != null ? cp[0] : "Not playable for CP now");
+      if (cp != null) cb.addActionListener(a -> { menu.setVisible(false); Guide.run("cp", Arrays.copyOfRange(cp, 2, cp.length)); });
+      two.add(eb);
+      two.add(cb);
+      pop.insert(two, i++);
+      acts.removeIf(o -> o == ev || o == cp);
+    }
+    else if (!why.isEmpty()) {   // the event can't happen now: say so, greyed, with the reason on hover
       final JMenuItem no = new JMenuItem("Play as an event (not now)");
       no.setEnabled(false);
       no.setToolTipText(why);
       pop.insert(no, i++);
     }
+    for (JMenuItem it : items(acts)) pop.insert(it, i++);
     if (pop.getComponentCount() > i) pop.insert(new JPopupMenu.Separator(), i);
     if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
     final Point s = map.mapToComponent(e.getPoint());

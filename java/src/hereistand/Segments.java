@@ -249,8 +249,10 @@ final class Segments {
     // the next power after this one in Impulse Order that still has a turn in the segment
     String next = "";
     for (String o : powers(seg())) if (Land.ORDER.indexOf(o) > Land.ORDER.indexOf(pw)) { next = o; break; }
-    Command c = Setup.say(pw + " is done (" + TITLE.get(seg()) + ").");
-    if (!next.isEmpty()) return c.append(Engine.set("DealDraft", "")).append(Engine.set("DTurn", next)).append(Setup.say(next + " next (" + TITLE.get(seg()) + ")."));
+    // no "X is done" / "Y next" lines: the log names a power only when it acts (Fable review L5); the status row says
+    // whose turn it is
+    Command c = new NullCommand();
+    if (!next.isEmpty()) return c.append(Engine.set("DealDraft", "")).append(Engine.set("DTurn", next));
     final int s = SEGS.indexOf(seg());
     if ("Negotiation".equals(seg())) c = c.append(Deals.lapse());
     if (s + 1 < SEGS.size()) {
