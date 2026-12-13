@@ -1613,6 +1613,32 @@ public class Check extends VassalTest {
       final java.util.function.Predicate<Object> ottoman = o -> { try { return o != ravenna && "Ottoman".equals(ctlM.invoke(null, o)) && (boolean) forM.invoke(o); } catch (Exception e) { throw new RuntimeException(e); } };
       final Object ottTo = nbM.invoke(null, ravenna, ottoman);
       expect("an Ottoman unit displaced from Ravenna goes to an Ottoman fortified space (12.5)", ottTo == null ? "none" : ctlM.invoke(null, ottTo), "Ottoman");
+      { // FAQ (Buda): an inactive minor never captures a leader; he goes to his power's nearest fortified space (Mark,
+        // 2026-12-13: Suleiman stayed in Buda after his army was destroyed there)
+        final java.lang.reflect.Method capM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("captured", GamePiece.class, spC, String.class, String.class),
+            allyM2 = miC.getDeclaredMethod("ally", String.class);
+        capM.setAccessible(true); allyM2.setAccessible(true);
+        if (String.valueOf(allyM2.invoke(null, "Hungary")).isEmpty()) {
+          final GamePiece sul = find("Suleiman");
+          final String was = loc(sul);
+          final Object buda = ((java.util.Map<?, ?>) spF.get(null)).get("Buda");
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              capM.invoke(null, sul, buda, "Hungary", " (14 step 10).");
+            } catch (Exception e) { throw new RuntimeException(e); }
+          });
+          final String now = loc(sul);
+          final Object nowSp = ((java.util.Map<?, ?>) spF.get(null)).get(now);
+          expect("Hungary (inactive) doesn't capture Suleiman: he goes to an Ottoman fortified space (FAQ)", nowSp == null ? now : ctlM.invoke(null, nowSp), "Ottoman");
+          final Object back = ((java.util.Map<?, ?>) spF.get(null)).get(was);
+          if (back != null) {
+            final java.lang.reflect.Method plM = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("place", GamePiece.class, spC);
+            plM.setAccessible(true);
+            javax.swing.SwingUtilities.invokeAndWait(() -> { try { plM.invoke(null, sul, back); } catch (Exception e) { throw new RuntimeException(e); } });
+          }
+        }
+        else System.out.println("  (Hungary is allied here: the inactive-minor capture check is skipped)");
+      }
       // Fable review B4: Leipzig Debate names the best Papal debater rather than leaving it to chance (card 6, 18.5)
       final java.lang.reflect.Method scM = bo.getDeclaredMethod("score", String.class, String[].class);
       scM.setAccessible(true);

@@ -1041,8 +1041,7 @@ final class Land {
     if (units(rel) == 0) {
       for (GamePiece g : rel) {
         if (!isLeader(g)) continue;
-        c = c.append(Setup.say(Engine.name(g) + " is captured by " + the(winner) + ": the relief force was destroyed (15.2)."));
-        c = c.append(toCard(g, winner));
+        c = c.append(captured(g, at, winner, ": the relief force was destroyed (15.2)."));
       }
       return c;
     }
@@ -1236,11 +1235,27 @@ final class Land {
       if (units(left) > 0) continue;
       for (GamePiece g : left) {
         if (!isLeader(g)) continue;
-        c = c.append(Setup.say(Engine.name(g) + " is captured by " + the(winner) + " (14 step 10)."));
-        c = c.append(toCard(g, winner));
+        c = c.append(captured(g, at, winner, " (14 step 10)."));
       }
     }
     return c;
+  }
+
+  /** A leader taken by winner. A major power, or a minor's major ally, keeps him on its power card (14 step 10).
+   *  FAQ (Buda): independents and inactive minor powers never capture a leader; he goes to the nearest fortified
+   *  space his power controls, or his capital (as 15.1 step 11). */
+  static Command captured(GamePiece g, Data.Space at, String winner, String tail) {
+    String holder = ORDER.contains(winner) ? winner : Minor.ally(winner);
+    if (holder != null && !holder.isEmpty()) return Setup.say(Engine.name(g) + " is captured by " + the(holder) + tail).append(toCard(g, holder));
+    final String pw = Minor.unitPower(g);
+    final Data.Space to = Minor.nearestBySea(at, o -> o != at && pw.equals(Engine.control(o)) && o.fortified());
+    final String who = "Independent".equals(winner) ? "an independent space" : winner + ", an inactive minor power,";
+    if (to == null) {
+      final Command r = new RemovePiece(g);
+      r.execute();
+      return r.append(Setup.say(Engine.name(g) + " can't be captured by " + who + " and has no fortified space to go to: removed (FAQ, 15.1 step 11)."));
+    }
+    return place(g, to).append(Setup.say(Engine.name(g) + " can't be captured by " + who + ": he goes to " + to.name + " (FAQ, 15.1 step 11)."));
   }
 
   static Command toCard(GamePiece g, String power) {
