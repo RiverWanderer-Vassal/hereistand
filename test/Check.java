@@ -1449,6 +1449,7 @@ public class Check extends VassalTest {
         expect("and not for its owner (15.1, 9.2)", String.valueOf(ownN.invoke(null, sq)), "England");
       }
     }
+    oneCopy(cl, "at the start");   // Mark, 2026-12-13: "Master of Italy in my hand twice?"
     { // a seat holding two powers opens both hands (Mark, 2026-12-13: Ottoman and France)
       final Class<?> en = Class.forName("hereistand.Engine", true, cl), hb = Class.forName("hereistand.HandBar", true, cl);
       final java.lang.reflect.Field so = en.getDeclaredField("sideOverride"); so.setAccessible(true);
@@ -3402,6 +3403,7 @@ public class Check extends VassalTest {
     }
     System.out.println("    Attempts: " + prop.invoke(null, "Attempts") + "; Land: " + prop.invoke(null, "Land") + "; EventStep: " + prop.invoke(null, "EventStep"));
     expect("no bot error", err[0], "");
+    oneCopy(cl, "after a bot game");
     expect("the bots play a whole game (" + n[0] + " actions in " + (System.currentTimeMillis() - (until - 45_000)) / 1000 + " s, Turn " + prop.invoke(null, "Turn") + "; last refusal: " + stuck.get(null) + ")",
            "Over".equals(String.valueOf(prop.invoke(null, "Phase"))) || System.currentTimeMillis() >= until && Integer.parseInt(String.valueOf(prop.invoke(null, "Turn"))) >= 7
              ? "Over" : String.valueOf(prop.invoke(null, "Phase")), "Over");   // a full 9-turn game may run out of the 45 s on a slow runner: fine past Turn 7 (a stall stops far earlier)
@@ -3454,6 +3456,35 @@ public class Check extends VassalTest {
       b.append(" [").append(c.getClass().getSimpleName()).append(c instanceof javax.swing.JMenuItem ? " " + ((javax.swing.JMenuItem) c).getText() + " " + ((javax.swing.JMenuItem) c).getClientProperty("his.action") : "").append("]");
     }
     return b.toString();
+  }
+
+  /** One copy of every card in play (6.2: the discards come back into the deck each Card Draw Phase, so a card may be
+   *  dealt again the next turn, never twice at once). */
+  static void oneCopy(ClassLoader cl, String when) throws Exception {
+      // come back into the deck each Card Draw Phase, so a card may be dealt again the next turn, never twice at once)
+      final java.lang.reflect.Method cn = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("cardNumber", GamePiece.class);
+      cn.setAccessible(true);
+      // a card's place: its deck, else its map (the other game's versions of 7 cards wait in Two-Player Versions)
+      final java.util.Map<Integer, List<String>> where = new java.util.TreeMap<>();
+      final java.util.Set<String> ids = new java.util.HashSet<>();
+      for (GamePiece g : GameModule.getGameModule().getGameState().getAllPieces()) {
+        final List<GamePiece> in = g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : List.of(g);
+        for (GamePiece c : in) {
+          if (c instanceof VASSAL.counters.Stack || !ids.add(c.getId())) continue;
+          final int n = (Integer) cn.invoke(null, c);
+          if (n <= 0) continue;
+          final String at = c.getParent() instanceof VASSAL.counters.Deck ? "deck " + ((VASSAL.counters.Deck) c.getParent()).getDeckName()
+                            : c.getMap() == null ? "nowhere" : c.getMap().getMapName();
+          where.computeIfAbsent(n, k -> new java.util.ArrayList<>()).add(at);
+        }
+      }
+      final List<String> twice = new java.util.ArrayList<>();
+      for (java.util.Map.Entry<Integer, List<String>> e : where.entrySet()) {
+        final List<String> live = new java.util.ArrayList<>();
+        for (String w : e.getValue()) if (!w.equals("deck Two-Player Versions") && !w.equals("deck Removed From Game")) live.add(w);
+        if (live.size() > 1) twice.add(e.getKey() + " in " + String.join(" and ", e.getValue()));
+      }
+      expect("every card is in play once, " + when + " (" + where.size() + " cards)", String.join("; ", twice), "");
   }
 
   static String act(java.lang.reflect.Method act, String action, String... args) throws Exception {
