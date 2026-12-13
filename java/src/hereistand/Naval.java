@@ -292,9 +292,20 @@ final class Naval {
     return c.append(advance());
   }
 
+  /** Naval units and leaders for the log, counted: "3 Ottoman corsairs, Barbarossa", "1 French squadron" (Mark's game
+   *  log, 2026-12-13, had "France's France squadron" and "Ottoman corsair, Ottoman corsair, Ottoman corsair"). */
   static String names(List<GamePiece> ps) {
+    final java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<>();
+    for (GamePiece g : ps) {
+      String nm = Engine.name(g);
+      if (nm.endsWith(" squadron")) nm = Diplo.adj(nm.substring(0, nm.length() - " squadron".length())) + " squadron";
+      n.merge(nm, 1, Integer::sum);
+    }
     final List<String> out = new ArrayList<>();
-    for (GamePiece g : ps) out.add(Engine.name(g));
+    for (java.util.Map.Entry<String, Integer> e : n.entrySet()) {
+      final boolean unit = e.getKey().endsWith(" squadron") || e.getKey().endsWith(" corsair");
+      out.add(unit ? e.getValue() + " " + e.getKey() + (e.getValue() > 1 ? "s" : "") : e.getKey());
+    }
     return String.join(", ", out);
   }
 

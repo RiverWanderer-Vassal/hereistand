@@ -207,14 +207,48 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
   one-time restart (off in Preferences > Compatibility, Mac only).
 - **How a game uses it:** keep the About Screen in the buildFile (`V.documentation(x, about_image=...)`), so the
   module still has an About without the custom code (`./build.sh --plain`), and call it **first** in the game's
-  `addTo`: `if (vbase.vassalfix.VassalFix.install(null)) return;` (the standard About box), or
-  `install(MyAbout::open)` for a game that draws its own About page. When it returns true the Player is about to
+  `addTo`: `if (vbase.vassalfix.VassalFix.install(GameAbout::show)) return;` (the About pattern, "About, Start Screen
+  and Privacy" below), or `install(null)` for Vassal's plain About box. When it returns true the Player is about to
   halt for the Dock name's restart, so nothing else may be set up. `vmcore.vassalfix.VassalFix` still passes the
   call on for games not yet changed. **Pack `vbase` into the module:** `V.custom_code` in `src/vmod.py` does; a game whose
   own `build.py` copies compiled packages itself must copy `vbase` beside its package and `vmcore`, or every test
   fails with `NoClassDefFoundError: vbase/vassalfix/VassalFix` (Waterloo 200, 2026-12-09). `test/CheckVassalFix.java` (run by `VassalTest`) checks it in every build.
 - **To remove:** as vassal-base `docs/vassal-fixes.md` says, then delete `test/CheckVassalFix.java` and its line in
   `VassalTest`, and the `VassalFix.install` line in each game's `addTo`.
+
+## About, Start Screen and Privacy (every module of a published game; Mark, 2026-12-13)
+The C&C UE modules' About pattern, standard for every module (vassal-base `vbase.about`, `docs/about.md` there; the
+template's `GameAbout.java`). Fill in the game's own designer, publisher, policy and links; where the publisher has
+its own fan or licensing policy, use its wording in place of GMT's.
+- **About window** (Help > About, and About... on a Start Screen), top to bottom: the **picture** (box art, the module's
+  title and version, and no other words: all text goes below it, readable at normal size); the **heading line** "A
+  Vassal module for <Designer>'s <Game>." (no scope line); the **notice**, three short lines: "Produced under
+  <Publisher>'s Fan Creation Policy." (the policy's name links to its page), "All original game content for <Game> is
+  copyright and TM <Publisher>, and may be used only under that policy.", "Unofficial: not a <Publisher> product, and
+  not endorsed by <Publisher> or <Designer>." ("unofficial" once, nowhere else in About); the **buttons** Credits,
+  Find a copy (not in Guest builds), Licence, Privacy, Close; Vassal's logo and version small at the bottom right.
+  Text always wraps; one About window at a time. Wire it with `VassalFix.install(GameAbout::show)`.
+- **Box covers:** where the picture shows overlapping box covers (base game and expansions), each box is a click
+  area opening that box's page on the publisher's site, with a tooltip naming it. Hovering any visible part brings
+  the whole box to the front (drawn whole, drop shadow and edge) and all of it opens its page until the pointer leaves.
+  A Start Screen uses the same picture (`vbase.about.Picture`) and behaves the same way.
+- **Start Screen and scenario browser** (a game that has them): no pre-game bar at all (no Display/Style/Pieces menu,
+  no Vassal toolbar buttons, no chat); display settings stay in Preferences and on the game's toolbar on the
+  battlefield; the game toolbar appears only on the battlefield; the window opens fitted to the page, capped at the
+  screen size; Privacy is reached from About, not from the Start Screen.
+- **Privacy page** (About > Privacy): `vbase.about.Privacy.html` with only the features the module really has, in its
+  fixed order (secure dice, reporting, game files for support, how it is used, server records, turn-based games and
+  Discord, your data, last updated). Short and plain, nothing about Vassal passwords. Every statement must match what
+  the service does: when a retention period changes in the service, change the page in the same release.
+- **Outside About:** `module/LICENSE.txt` and the README carry the full notice and the "Reusing this module" section
+  ("Licences" below); the code licence split and both licence texts for GMT games; **no publisher rule book, playbook
+  or rules HTML inside the .vmod** (Help > Rules opens the publisher's own published copies; player aids and reference
+  cards used as component art may stay); the decisions recorded in the private art repo's licence note (as art-gmt
+  `GMT-VASSAL-LICENCE.md`).
+- **Checklist for a module:** picture with art, title and version only; heading, then the notice with the policy
+  linked; box areas with hover-to-front and click to the publisher's page, in About and the Start Screen; no pre-game
+  bar on the Start Screen or in the browser; Privacy lists only the module's real features, with true retention
+  periods; LICENSE/README notice and "Reusing this module"; no rule book PDFs in the package.
 
 ## Art and files
 - **Assets are saved twice:** in the repo (`assets/`, or `ART_DIR` for art that may not be committed) and in

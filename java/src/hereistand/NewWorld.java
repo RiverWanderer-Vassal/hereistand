@@ -254,7 +254,7 @@ final class NewWorld {
     cq.sort((a, b) -> cqOrder.indexOf(a[1]) - cqOrder.indexOf(b[1]));
     final List<String> q = new ArrayList<>();
     final List<String> shown = new ArrayList<>();
-    for (String[] e : ex) { q.add(String.join("|", e)); shown.add(e[2] + " (" + e[1] + ", " + RATING.get(e[2]) + ")"); }
+    for (String[] e : ex) { q.add(String.join("|", e)); shown.add((e[2].contains("(") ? e[2].replace(")", ", " + RATING.get(e[2]) + ")") : e[2] + " (" + e[1] + ", " + RATING.get(e[2]) + ")")); }
     for (String[] e : cq) {
       q.add(String.join("|", e));
       if ("Hapsburg".equals(e[1])) shown.add(e[2] + " (Hapsburg conquest, " + RATING.get(e[2]) + ")");
@@ -287,7 +287,7 @@ final class NewWorld {
     final boolean uncharted = !charted(pw) && !cabot;   // Sebastian Cabot (card 99): no -1, the marker isn't flipped
     final int dice = roll2(rng, "exploration by " + who), rating = RATING.get(who);
     final int r = dice + rating + (mercator ? 2 : 0) - (uncharted ? 1 : 0);
-    Command c = Setup.say(who + " (" + pw + ") explores: dice " + dice + ", " + signed(rating) + " rating" + (mercator ? ", +2 Mercator" : "")
+    Command c = Setup.say((who.contains("(") ? who : who + " (" + pw + ")") + " explores: dice " + dice + ", " + signed(rating) + " rating" + (mercator ? ", +2 Mercator" : "")
                           + (uncharted ? ", -1 Uncharted" : "") + " = " + r + " (20.2).");
     if (!cabot && !charted(pw)) {
       final List<String> ch = list("NWCharted", ",");

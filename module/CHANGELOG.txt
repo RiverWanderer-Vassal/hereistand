@@ -1,6 +1,12 @@
 v0.3.151
 - Deals between one player's own two powers say why there are no card draws, mercenaries or spaces to give (Scenario Book, Controlling 2 Powers).
 
+v0.3.152
+- Log: Diplomatic Overture says how many cards the receiver now holds; Cabot no longer named twice ("Cabot (French) (France)"); naval units counted ("3 Ottoman corsairs, Barbarossa", "1 French squadron").
+
+v0.3.150
+- The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
+
 v0.3.149
 - Spring deployment: the default formation leaves 1 unit to hold the capital (change it with the capital's checklist); the window says the deployment goes from your capital, ringed on the map.
 

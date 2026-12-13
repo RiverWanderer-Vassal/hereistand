@@ -251,7 +251,7 @@ final class HandBar {
     if (more == null && !BUTTONS.isEmpty()) {
       more = new JButton("More \u25BE");
       more.setFocusable(false);
-      more.setToolTipText("The less used windows and tools: charts, pieces, notes, dice, the Victory record, turn-based play, retire");
+      more.setToolTipText("The less used windows and tools: charts, pieces, notes, dice, the Victory record, retire");
       more.addActionListener(e -> showMore());
       bar.add(more);
     }

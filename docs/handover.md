@@ -805,6 +805,15 @@ Mark, 2026-12-13: make starting from the capital obvious; default to leave 1 uni
 whole formation may go), so it is only the default: Spring.defaultUnits/defaultMade (BEST), the choices' label says how many
 stay, MoveTool.choose's spinners start there, Prompt's hint names the capital. Bots deploy the same default.
 
+## Server services off (v0.3.150)
+Mark, 2026-12-13: "I'm removing the cloudflare services from this module for now - the focus is training." Welcome.SERVICES
+= false skips PendingBadge, FairPlay, HisHands.install and TurnBased.start (code kept; HisHands.wanted also checks it).
+Kept: reports (vmcore), Discord status (local Discord app only), sealed Diet of Worms (local). Privacy page lists reports only.
+
+## Log fixes from Mark's game 26121301 (v0.3.152)
+Naval.names counts and uses adjectives; Winter's naval return line drops "France's"; NewWorld doesn't repeat the power for
+Cabot (French); Diplomatic Overture's gift line gives the receiver's hand size. Cabot's play and loss (3+1 = 4, lost at sea,
+card 99 removed) were correct.
 ## Own powers' deal note (v0.3.151)
 Mark's game 26121301 (Ottoman and France, one seat): "what happened to the cards the Ottomans were supposed to give France". The
 Scenario Book (Controlling 2 Powers) bars card draws, mercenaries and spaces between one player's powers (Diplomatic Overture's

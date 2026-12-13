@@ -83,7 +83,7 @@ final class HisHands implements CommandEncoder {
     if (Engine.twoPlayer()) return false;   // Two-Player: its own Diplomatic deck too (docs/hidden-hands.md: later)
     final Object pref = GameModule.getGameModule().getPrefs().getValue(PREF);
     if (Boolean.FALSE.equals(pref)) return false;
-    try { return also.getAsBoolean() || vbase.fair.FairPlay.multiplayer() || vbase.room.TurnBased.active(); }
+    try { return also.getAsBoolean() || Welcome.SERVICES && (vbase.fair.FairPlay.multiplayer() || vbase.room.TurnBased.active()); }
     catch (RuntimeException e) { return false; }
   }
 
