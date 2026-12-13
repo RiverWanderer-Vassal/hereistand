@@ -144,8 +144,33 @@ final class Spring {
     return out;
   }
 
-  /** The ids argument for the largest formation in the capital. */
+  /** The ids argument for the default formation in the capital: the largest, leaving 1 unit behind (see keep). */
   static final String BEST = "best";
+
+  /**
+   * How many land units the default deployment takes: the largest formation, but 1 unit stays to hold the capital when
+   * there are 2 or more (Mark, 2026-12-13: "as a general rule, the default should be to leave 1 unit back in the
+   * capital"; rule 10 sets no such limit, so the player may still send them all with the checklist).
+   */
+  static int defaultUnits(List<GamePiece> army) {
+    final int all = Land.units(army.stream().filter(Land::isUnit).collect(java.util.stream.Collectors.toList()));
+    return Math.min(Land.formationUnits(army), all >= 2 ? all - 1 : all);
+  }
+
+  /** How many land units stay in the capital when n deploy. */
+  static int stay(List<GamePiece> army, int n) {
+    return Land.units(army.stream().filter(Land::isUnit).collect(java.util.stream.Collectors.toList())) - n;
+  }
+
+  /** The default formation, counters broken down to make it (5.2). */
+  static List<GamePiece> defaultMade(Data.Space s, List<GamePiece> army, Command[] made) {
+    made[0] = new NullCommand();
+    final List<GamePiece> leaders = new ArrayList<>(), us = new ArrayList<>();
+    for (GamePiece g : Land.formation(army)) if (Land.isLeader(g)) leaders.add(g);
+    for (GamePiece g : army) if (Land.isUnit(g)) us.add(g);
+    final String ids = Land.resolve(Land.spec(s, leaders, Land.want(us, defaultUnits(army))), made);
+    return ids == null ? Land.formationMade(s, army, made) : Land.byIds(ids);
+  }
 
   /** act("deploy", from, to, ids or BEST) or act("deploy", "none"). */
   static Command deploy(String[] args) {
@@ -163,10 +188,10 @@ final class Spring {
     if (BEST.equals(args[2])) {   // the checks first: breaking counters down is done at once
       if (Engine.twoPlayer() && !Set.of("German", "Italian").contains(to.language))
         return Engine.refuse("The Papacy deploys only into the German or Italian language zones (Two-Player 10).");
-      if (!reach(pw, from, Land.formationUnits(Land.army(from, pw, null))).containsKey(to.name))
+      if (!reach(pw, from, defaultUnits(Land.army(from, pw, null))).containsKey(to.name))
         return Engine.refuse(to.name + " can't be reached from " + from.name + " (10).");
     }
-    final List<GamePiece> f = BEST.equals(args[2]) ? Land.formationMade(from, Land.army(from, pw, null), made) : Land.byIds(args[2]);
+    final List<GamePiece> f = BEST.equals(args[2]) ? defaultMade(from, Land.army(from, pw, null), made) : Land.byIds(args[2]);
     if (f.isEmpty()) return Engine.refuse("Name the units to deploy (10).");
     for (GamePiece g : f) {
       if (!(Land.isUnit(g) || Land.isLeader(g)) || !pw.equals(Land.owner(g)) || !Land.army(from, pw, null).contains(g)) {
@@ -208,10 +233,10 @@ final class Spring {
       final List<GamePiece> army = Land.army(cap, pw, null);
       final List<GamePiece> f = Land.formation(army);
       if (f.isEmpty()) continue;
-      final int n = Land.formationUnits(army);
+      final int n = defaultUnits(army);
       final List<String> who = new ArrayList<>();
       for (GamePiece g : f) if (Land.isLeader(g)) who.add(Engine.name(g));
-      if (n > 0) who.add(n + " unit" + (n > 1 ? "s" : ""));
+      if (n > 0) who.add(n + " unit" + (n > 1 ? "s" : "") + (stay(army, n) > 0 ? " (" + stay(army, n) + " stay" + (stay(army, n) == 1 ? "s" : "") + " in " + cap.name + ")" : ""));
       final String label = String.join(", ", who);
       for (String to : nearestEnemyFirst(pw, reach(pw, cap, n).keySet())) {
         out.add(new String[] {"from " + cap.name + " to " + to + ": " + label, "deploy", cap.name, to, BEST});

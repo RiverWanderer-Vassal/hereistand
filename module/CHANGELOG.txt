@@ -1,6 +1,9 @@
 v0.3.150
 - The Fair Play service's features are off for now (Mark: the focus is training): no server dice, hidden hands on the server, turn-based rooms, Discord sign-in or pending-moves badge. Help > Report still works.
 
+v0.3.149
+- Spring deployment: the default formation leaves 1 unit to hold the capital (change it with the capital's checklist); the window says the deployment goes from your capital, ringed on the map.
+
 v0.3.148
 - Clicking a squadron, corsair or naval leader (left or right) opens its naval steps for that port or sea zone: start a Naval Move (1 CP), then the moves (16.1). Istanbul included.
 

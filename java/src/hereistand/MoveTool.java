@@ -101,6 +101,12 @@ final class MoveTool {
     }
     final java.util.LinkedHashMap<String, Integer> have = Land.want(st, 999), chosen = new java.util.LinkedHashMap<>();
     for (GamePiece g : best) if (Land.isUnit(g)) chosen.merge(Engine.name(g).replaceFirst(" \\(\\d\\)$", ""), Land.strength(g), Integer::sum);
+    if (spring) {   // the default leaves 1 unit in the capital (Mark, 2026-12-13); the spinners change it
+      chosen.clear();
+      final List<GamePiece> us = new ArrayList<>();
+      for (GamePiece g : st) if (Land.isUnit(g)) us.add(g);
+      chosen.putAll(Land.want(us, Spring.defaultUnits(st)));
+    }
     final java.util.Map<String, javax.swing.JSpinner> spins = new LinkedHashMap<>();
     for (java.util.Map.Entry<String, Integer> e : have.entrySet()) {
       final javax.swing.JSpinner sp = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel((int) chosen.getOrDefault(e.getKey(), 0), 0, (int) e.getValue(), 1));
