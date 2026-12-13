@@ -23,6 +23,7 @@ final class Guide {
   private static javax.swing.JComponent undo;
   private static Timer timer;
   private static javax.swing.JPanel row;
+  private static JButton sail;   // the Naval Move's own button while moves are declared (Mark, 2026-12-13)
   private static javax.swing.Popup hint;
   private static Timer hintTimer;
   private static final String HOT = "<html><center><b><font color='#0b7a0b'>Turn \u25BE<br>\u25B6 finish the phase</font></b></center></html>";
@@ -81,6 +82,10 @@ final class Guide {
     host.add(undo);
     host.add(button);
     host.add(label);
+    sail = new JButton();
+    sail.setVisible(false);
+    sail.addActionListener(e -> run("naval", "go"));
+    host.add(sail);
     label.setFont(label.getFont().deriveFont(java.awt.Font.BOLD, label.getFont().getSize2D() + 2f));
     VictoryRecord.install();   // the Victory Record Sheet, filled in by the rules (Mark, 2026-12-12)
     HandBar.install();   // the hand buttons, with counts and the pass mark (Mark, 2026-12-12)
@@ -94,7 +99,8 @@ final class Guide {
     timer.stop();
     Prompt.dispose();
     final java.awt.Container host = undo.getParent();
-    if (host != null) { host.remove(undo); host.remove(button); host.remove(label); }
+    if (host != null) { host.remove(undo); host.remove(button); host.remove(label); if (sail != null) host.remove(sail); }
+    sail = null;
     if (hintTimer != null) hintTimer.stop();
     if (hint != null) { hint.hide(); hint = null; }
     Steps.uninstall();
@@ -123,6 +129,8 @@ final class Guide {
       HandBar.standardise();   // its width follows the text, at the toolbar's one height
       button.setToolTipText(h ? "Nothing more to do in this phase: open the menu and finish it." : "The sequence of play: next phase, end the impulse, pass (PAC-2)");
     }
+    try { sailRefresh(on); }
+    catch (RuntimeException e) { /* the button must never stop the turn guide */ }
     try { VictoryRecord.refresh(); }
     catch (RuntimeException e) { /* the record must never stop the turn guide */ }
     try { HandBar.refresh(); }
@@ -131,6 +139,24 @@ final class Guide {
     catch (RuntimeException e) { /* the prompt must never stop the turn guide */ }
     try { MoveTool.springPreview(); }
     catch (RuntimeException e) { /* the lights must never stop the turn guide */ }
+  }
+
+  /** One fixed place to end a Naval Move: shown while the person declares moves, greyed until one is declared. */
+  private static void sailRefresh(boolean on) {
+    if (sail == null) return;
+    final String[] p = on ? Naval.pending() : null;
+    final boolean show = p != null && "declare".equals(p[0]) && Engine.mayAct(p[1]) && !Bot.plays(p[1]);
+    if (!show) { if (sail.isVisible()) { sail.setVisible(false); sail.getParent().revalidate(); } return; }
+    final int n = Naval.declared().size();
+    final String t = n == 0 ? "<html><b>\u2693 Naval move:</b> drag ships, or click a port or sea zone</html>"
+                            : "<html><b><font color='#0b4f9c'>\u2693 Make the naval move" + (n > 1 ? "s (" + n + " declared)" : " (1 declared)") + "</font></b></html>";
+    if (!t.equals(sail.getText())) {
+      sail.setText(t);
+      sail.setEnabled(n > 0);
+      sail.setToolTipText(n == 0 ? "Declare each move first (16.1); declaring the last unit that can move makes the moves at once."
+                                 : "All declared moves are made together; interceptions follow (16.1).");
+    }
+    if (!sail.isVisible()) { sail.setVisible(true); sail.getParent().revalidate(); }
   }
 
   private static String waitKey = "", waitText = "";

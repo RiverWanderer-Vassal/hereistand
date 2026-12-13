@@ -1,3 +1,7 @@
+v0.3.170
+- Naval Move: a fixed button on the status row while you declare moves ("Make the naval moves (2 declared)"), greyed until one is declared.
+- Declaring the last naval unit that can move makes the moves at once, no button needed (16.1).
+
 v0.3.169
 - A space's click menu names the step: "Raise regular troop in Paris (2 CP)", "Buy mercenary in Paris (1 CP)", not "French language zone (17): Paris" (the 17 was the number of spaces in that list; Mark).
 

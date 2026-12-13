@@ -192,6 +192,19 @@ final class Naval {
     return c;
   }
 
+  /** Whether any naval unit of the active power's movers is still free to be declared somewhere legal (16.1). */
+  static boolean moreToDeclare(String active) {
+    for (String pw : movers(active)) {
+      final Set<String> locs = new LinkedHashSet<>();
+      for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (isNaval(g) && pw.equals(owner(g))) locs.add(where(g));
+      for (String from : locs) {
+        if (from.isEmpty() || free(from, pw) == 0) continue;
+        for (String to : adjacent(from)) if (moveBlock(active, from, to, 1, pw).isEmpty()) return true;
+      }
+    }
+    return false;
+  }
+
   static List<String> declared() {
     final String[] p = pending();
     return p == null || p[2].isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(p[2].split(";")));
@@ -246,8 +259,10 @@ final class Naval {
           if (!err.isEmpty()) return Engine.refuse(err);
           final List<String> d = declared();
           d.add(a[1] + ">" + a[2] + ">" + n + ">" + power);
-          return setState("declare", p[1], String.join(";", d))
+          final Command c = setState("declare", p[1], String.join(";", d))
                  .append(Setup.say(p[1] + " declares " + n + " " + Diplo.adj(power) + " naval unit" + (n == 1 ? "" : "s") + " from " + a[1] + " to " + a[2] + " (16.1)."));
+          // the last unit that could move is declared: the moves are made at once, no button needed (Mark, 2026-12-13)
+          return moreToDeclare(p[1]) ? c : c.append(Setup.say("Every naval unit that can move is declared: the moves are made (16.1).")).append(execute(p[1]));
         }
         if ("go".equals(what)) {
           if (declared().isEmpty()) return Engine.refuse("Declare at least one move first (16.1).");
