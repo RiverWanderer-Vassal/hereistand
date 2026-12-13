@@ -74,7 +74,8 @@ final class Steps {
     final String what = STEPS.size() > 0 ? STEPS.lastLabel() : null;
     while (TAGS.contains(STEPS.size()) && STEPS.canUndo()) { TAGS.remove(STEPS.size()); STEPS.requestUndo(); }
     if (STEPS.canUndo()) STEPS.requestUndo();
-    if (what != null) GameModule.getGameModule().sendAndLog(Setup.say(Engine.mySide() + " undoes: " + what));
+    // one plain line (Fable review L7): "Undone: France buys 1 mercenary in Grenoble."
+    if (what != null) GameModule.getGameModule().sendAndLog(Setup.say("Undone: " + what));
   }
 
   /** A free drag on the map (no rules step): the player's own; a card from a hand is a reveal. */

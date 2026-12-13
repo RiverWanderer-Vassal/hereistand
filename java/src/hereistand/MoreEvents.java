@@ -56,11 +56,11 @@ final class MoreEvents {
       case 18: return dragut();
       case 74: {
         if (Cards.originalEdition()) {   // 2010 card: give a card first (not Home or Mandatory), then draw 2
-          if (giveable(pw).isEmpty()) return Diplo.drawMain(pw).append(Diplo.drawMain(pw))
+          if (giveable(pw).isEmpty()) return Diplo.drawMain(pw, 2)
                                              .append(Setup.say("Diplomatic Overture: " + pw + " has no card to give and draws 2 cards (card 74, original edition)."));
           return Events.set("overture", pw, "1", "").append(Setup.say("Diplomatic Overture: " + pw + " gives a card to another power, then draws 2 cards (card 74, original edition)."));
         }
-        final Command c = Diplo.drawMain(pw).append(Diplo.drawMain(pw));
+        final Command c = Diplo.drawMain(pw, 2);
         if (giveable(pw).isEmpty()) return c.append(Setup.say("Diplomatic Overture: " + pw + " has no card to give (card 74; FAQ)."));
         return c.append(Events.set("overture", pw, "1", "")).append(Setup.say("Diplomatic Overture: " + pw + " draws 2 cards, then gives a card to another power (card 74)."));
       }
@@ -77,7 +77,7 @@ final class MoreEvents {
       case 96: {
         final String who = circumnavigator();
         if (who.isEmpty()) return Setup.say("Sale of Moluccas: no power has completed the circumnavigation; no effect (card 96).");
-        return Diplo.drawMain(who).append(Diplo.drawMain(who)).append(Setup.say("Sale of Moluccas: " + who + ", who completed the circumnavigation, draws 2 cards (card 96)."));
+        return Diplo.drawMain(who, 2).append(Setup.say("Sale of Moluccas: " + who + ", who completed the circumnavigation, draws 2 cards (card 96)."));
       }
       case 100:
         return Events.set("ships", pw, "2", "").append(Setup.say("Shipbuilding: " + pw + " adds 2 squadrons in controlled home ports"

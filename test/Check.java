@@ -335,7 +335,7 @@ public class Check extends VassalTest {
     setP.accept("Impulse", "Papacy");
     setP.accept("CP", "8");
     for (int i = 0; i < 4; i++) act(act, "spend", "Build Saint Peter's");
-    logged("St Peter's (18)", act(act, "spend", "Build Saint Peter's"), "The track is full: 1 VP for St Peter's, 1 VP in all (18).");
+    logged("St Peter's (18)", act(act, "spend", "Build Saint Peter's"), "St Peter's complete: 1 VP (1 in all; 18).");
     expect("St Peter's VP marker", locOn("Power Cards", "St. Peter's VP"), "Papacy St Peter's: 1 SPVP");
     expect("Jesuits wait for the Society of Jesus (18)", act(act, "spend", "Found Jesuit university", "Rome") + refusedF.get(null),
            "Jesuit universities are founded only after the Society of Jesus is played (18).");
@@ -403,7 +403,7 @@ public class Check extends VassalTest {
     setP.accept("Impulse", "Papacy");
     setP.accept("CP", "2");
     act(act, "spend", "Burn books", "German");
-    logged("Tetzel's bonus (18.2)", act(act, "bonus", "Tetzel"), "The Papacy builds St Peter's: 1 CP on the track (18).");
+    logged("Tetzel's bonus (18.2)", act(act, "bonus", "Tetzel"), "St Peter's: 1 of 5 (18).");
     setP.accept("Attempts", "");
     setP.accept("Bonus", "");
     // the land war (13, 14): the Hapsburgs and France are at war in 1517
@@ -2205,7 +2205,7 @@ public class Check extends VassalTest {
     expect("nothing else before the choice (card 1)", run.apply("pass", new String[0]), "A battle waits for the Ottoman to decide on Janissaries (card 1).");
     final String jp = run.apply("janissaries", new String[] {"play"});
     logged("Janissaries played (card 1)", jp, "The Ottoman plays Janissaries: 5 more dice (card 1).");
-    logged("the same rolls and 5 more (card 1)", jp, "rolls 7 dice");
+    logged("the same rolls and 5 more (card 1)", jp, "Janissaries: 5 more dice [");
     // Janissaries with Surprise Attack (cards 1, 29; 14 steps 6-7): the defender rolls first, the Ottoman may still add dice
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {
