@@ -1,3 +1,6 @@
+v0.3.169
+- A space's click menu names the step: "Raise regular troop in Paris (2 CP)", "Buy mercenary in Paris (1 CP)", not "French language zone (17): Paris" (the 17 was the number of spaces in that list; Mark).
+
 v0.3.168
 - The hand buttons stay hidden until a scenario is set up (they showed 0 cards for every power before; Mark).
 

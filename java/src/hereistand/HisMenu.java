@@ -384,7 +384,15 @@ public class HisMenu extends MenuDisplayer {
     if (card && "cp".equals(o[2])) return "Play for CP: " + o[1];
     if (card && "event".equals(o[2])) return "Play as an event";
     final String[] path = o[0].split(" > ");
-    final String last = path[path.length - 1];
+    int k = path.length - 1;
+    // "French language zone (17)" is only the long list's grouping (17 spaces), not the step: name the step itself,
+    // "Raise regular troop in Paris" (Mark, 2026-12-13: the menu said neither that it builds a unit nor which)
+    while (k > 0 && (path[k].matches(".* language zone \\(\\d+\\)") || path[k].matches("Spaces outside the language zones \\(\\d+\\)"))) k--;
+    final String last = path[k].replaceFirst("^[A-Za-z]+: ", "");
+    if (k < path.length - 1) {
+      final java.util.regex.Matcher m = java.util.regex.Pattern.compile("(.*) \\((\\d+ CP)\\)$").matcher(last);
+      return m.matches() ? m.group(1) + " in " + o[1] + " (" + m.group(2) + ")" : last + " in " + o[1];
+    }
     return last.isEmpty() ? o[1] : last + ": " + o[1];
   }
 
