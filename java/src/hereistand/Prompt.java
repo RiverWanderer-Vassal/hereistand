@@ -40,6 +40,7 @@ final class Prompt {
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
   private static String autoPass = "";
   private static String[] coachPick;
+  private static String[] lesson;
   private static String coachFor = "";      // the submenu the window shows ("a > b"), empty for the top level
 
   /** What the rules are waiting on, as one string: when it changes the window is rebuilt. */
@@ -151,6 +152,8 @@ final class Prompt {
     notNow = "Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && Actions.played().isEmpty()
              ? Guide.NOT_NOW.getOrDefault(me, List.of()) : List.of();
     recapFor = me;   // the start of this player's impulse (11)
+    lesson = Lessons.next(Lessons.kinds(Engine.phase(), "Action".equals(Engine.phase()) && me.equals(Engine.prop("Impulse")) && Actions.played().isEmpty(),
+                                        spending(me), Guide.personOptions()));
     show(opts, later, hint);
   }
 
@@ -207,6 +210,24 @@ final class Prompt {
       final JLabel h = new JLabel(r.append("</ul></body></html>").toString());
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
       list.add(h);
+    }
+    if (lesson != null) {   // a lesson the first time this kind of step comes (Training, Lessons)
+      final String[] l = lesson;
+      final JPanel box = new JPanel(new BorderLayout(0, 4));
+      box.setBackground(new java.awt.Color(0xE8F0FB));
+      box.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new java.awt.Color(0x3A6EA5)),
+                                                       BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+      box.add(new JLabel("<html><body style='width:290px'><b>Lesson: " + esc(l[1]) + "</b> (" + esc(l[3]) + ")<br>" + esc(l[2]) + "</body></html>"), BorderLayout.CENTER);
+      final JButton got = new JButton("Got it");
+      got.addActionListener(ev -> { Lessons.markSeen(l[0]); lesson = null; shown = ""; refresh(); });
+      final JPanel gp = new JPanel(new BorderLayout());
+      gp.setOpaque(false);
+      gp.add(got, BorderLayout.EAST);
+      box.add(gp, BorderLayout.SOUTH);
+      box.setAlignmentX(0f);
+      box.setMaximumSize(new Dimension(Integer.MAX_VALUE, box.getPreferredSize().height));
+      list.add(box);
+      list.add(javax.swing.Box.createVerticalStrut(6));
     }
     ChoiceLights.coach(coachPick == null ? null : java.util.Arrays.copyOfRange(coachPick, 3, coachPick.length));
     if (coachPick != null) {   // the coach's pick, with its reason (Training)

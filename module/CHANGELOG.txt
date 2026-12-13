@@ -1,3 +1,6 @@
+v0.3.158
+- Lessons as you play (Training): the first time each kind of step reaches you (a turn, your impulse, moving, interception, battle, siege, ships, religion, Diplomacy, Spring Deployment, Winter, winning), a short lesson with its rule numbers sits at the top of the choice window until you press Got it. Training menu: switch them off, read them all, or start them again.
+
 v0.3.157
 - Training button: "Play the bots: new game" and the coach. The coach marks the play the bots would make for you (★ in the choice window, its spaces ringed green on the map) with a short reason, and after each turn shows a review: how often you took its pick, where you differed, and the VP. Switch it off in the Training menu or Preferences.
 

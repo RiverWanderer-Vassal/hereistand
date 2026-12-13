@@ -1458,6 +1458,15 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      final Class<?> le = Class.forName("hereistand.Lessons", true, cl);
+      final java.lang.reflect.Method kindsM = le.getDeclaredMethod("kinds", String.class, boolean.class, boolean.class, List.class);
+      kindsM.setAccessible(true);
+      final List<?> wk = (List<?>) kindsM.invoke(null, "Winter", false, false, java.util.Collections.<String[]>singletonList(new String[] {"", "Fight", "fight"}));
+      expect("lessons for a battle in Winter: battle first, then Winter, victory, a turn", String.valueOf(wk), "[battle, winter, victory, turn]");
+      final java.lang.reflect.Field allF = le.getDeclaredField("ALL"); allF.setAccessible(true);
+      int bad = 0;
+      for (String[] l : (String[][]) allF.get(null)) if (l.length != 4 || l[2].length() > 330 || l[3].isEmpty()) bad++;
+      expect("every lesson is short and names its rules", bad, 0);
     }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,
