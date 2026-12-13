@@ -2410,7 +2410,7 @@ public class Check extends VassalTest {
     logged("Diplomatic Overture (card 74)", ov, "Diplomatic Overture: England draws 2 cards, then gives a card to another power (card 74).");
     final String[] oc = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
     run.apply("estep", java.util.Arrays.copyOfRange(oc, 2, oc.length));
-    logged("the card given, unnamed (card 74; FAQ)", run.apply("estep", new String[] {"power", "France"}), "Diplomatic Overture: England gives a card to France (card 74).");
+    logged("the card given, unnamed (card 74; FAQ)", run.apply("estep", new String[] {"power", "France"}), "Diplomatic Overture: England gives a card to France; France now holds ");
     final String sb = playEv.apply("Hapsburg", 100);
     logged("Shipbuilding (card 100)", sb, "Shipbuilding: Hapsburg adds 2 squadrons in controlled home ports (card 100).");
     for (int j = 0; j < 2 && String.valueOf(prop.invoke(null, "EventStep")).startsWith("ships"); j++) {
