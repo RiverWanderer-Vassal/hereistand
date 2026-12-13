@@ -145,7 +145,14 @@ final class Naval {
     return new Point(z[0], z[1]);
   }
 
-  static Command put(GamePiece g, String loc) { return Engine.map(Religion.EUROPE).placeOrMerge(g, point(loc)); }
+  /** Puts a naval piece in a port or sea zone; a loaned squadron takes one of its receiver's Loaned markers with it (9.2;
+   *  Mark, 2026-12-13: "loaned ships didn't take their markers during a naval move"). */
+  static Command put(GamePiece g, String loc) {
+    final GamePiece mark = Loans.marker(g);
+    Command c = Engine.map(Religion.EUROPE).placeOrMerge(g, point(loc));
+    if (mark != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(mark, point(loc)));
+    return c;
+  }
 
   static List<String> beaten() { return Engine.prop("NavalBeaten").isEmpty() ? List.of() : Arrays.asList(Engine.prop("NavalBeaten").split(",")); }
 
@@ -654,6 +661,8 @@ final class Naval {
     if (lost.size() == ships(side)) for (GamePiece g : side) if (isNavalLeader(g)) gone.add(g);
     final int[] at = Setup.region(Religion.EUROPE, "Turn " + Math.min(9, Engine.turn() + 1));
     for (GamePiece g : gone) {
+      final GamePiece mark = Loans.marker(g);   // a loaned squadron lost: its Loaned marker comes off (9.2)
+      if (mark != null) { final Command r = new RemovePiece(mark); r.execute(); c = c.append(r); }
       if (at != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(g, new Point(at[0], at[1])));
       else { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
     }
