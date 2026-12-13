@@ -24,6 +24,14 @@ Status on 10 December 2026:
 - v0.3.163: B1 Bot.LAST_MOVE (-30 for reversing; Coach.chose records the person's moves, T1), -20 for leaving an own
   siege; B2 Policy.capitalInDanger (pass 0.1, move home +24, build +10); B3 Policy.canStrike gates the leader clause of
   wantsWar; B4 Bot.score estep papal/ban by debater value; B5 promises only to person powers, one per turn.
+- v0.3.165: U1 Prompt.fold (collapsed sections, Prompt.opened); U2 HisMenu card popup Event | N CP buttons; U3
+  Guide.confirmEnd; U4 build.py immob + Layer=Control for Fortress/Unrest/Jesuit University/Pirate Haven/Piracy; U5
+  Prompt title names the power, Winter.block message; U6/U7 Guide.hint (popup by the pointer, 5 s) for refusals and
+  click hints; U8 Deals.propose message; U9 MoveTool room labels, Winter.fullNote short; U10 HandBar tooltip.
+  L1 Luck in Engine.victory; L2 Actions CP left; L3 Events no extra line; L5 Segments.done silent; L17 Land.lose(rule),
+  "(11)" dropped; L18 Engine Turn 1 line; L19 NewWorld Cabot. Still open: L4 (one line per run of passes), L6-L16
+  except as above (undo lines, Buda double battle, Tercios dice, victory line, raw Vassal lines, piracy/St Peter's
+  merges, batched placements, adjectives), U5 dimming the other power's stacks, the "withhold the garrison" choice.
 - R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
   nearest is full; others go to the nearest or the capital.
 
