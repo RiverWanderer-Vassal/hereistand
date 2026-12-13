@@ -86,23 +86,22 @@ FP.image(os.path.join(IMG, 'forcepool.png'))
 
 
 def die_faces():
-    """images/die1.png to die6.png for the log (Setup.dice; Mark, 2026-12-12): white faces, black pips, drawn here."""
+    """images/dieR1..6.png and dieB1..6.png for the log (Setup.dice): the game's red and blue dice, white pips well in from
+    the edge (Mark, 2026-12-13), 22 px; drawn large here, then scaled down smooth."""
     from PIL import Image, ImageDraw
-    size = 18
+    size, k = 22, 4
     pips = {1: [(1, 1)], 2: [(0, 0), (2, 2)], 3: [(0, 0), (1, 1), (2, 2)], 4: [(0, 0), (2, 0), (0, 2), (2, 2)],
             5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)], 6: [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)]}
-    for n, ps in pips.items():
-        k = 4   # drawn large, then scaled down smooth
-        im = Image.new('RGBA', (size * k, size * k), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.rounded_rectangle((k, k, size * k - k - 1, size * k - k - 1), radius=4 * k, fill=(255, 255, 255, 255),
-                            outline=(30, 30, 30, 255), width=k + 1)
-        for cx, cy in ps:
-            x, y = (4.6 + cx * 4.4) * k, (4.6 + cy * 4.4) * k
-            r = 1.6 * k
-            d.ellipse((x - r, y - r, x + r, y + r), fill=(0, 0, 0, 255))
-        im.resize((size, size), Image.LANCZOS).save(os.path.join(IMG, f'die{n}.png'))
-
+    for tag, face, edge in (('R', (196, 30, 36, 255), (110, 10, 14, 255)), ('B', (28, 72, 170, 255), (12, 34, 92, 255))):
+        for n, ps in pips.items():
+            im = Image.new('RGBA', (size * k, size * k), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.rounded_rectangle((k, k, size * k - k - 1, size * k - k - 1), radius=5 * k, fill=face, outline=edge, width=k)
+            for cx, cy in ps:   # pips at 30, 50 and 70% of the die: clear of the rounded edge
+                x, y = (6.6 + cx * 4.4) * k, (6.6 + cy * 4.4) * k
+                r = 1.75 * k
+                d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 255))
+            im.resize((size, size), Image.LANCZOS).save(os.path.join(IMG, f'die{tag}{n}.png'))
 
 die_faces()
 

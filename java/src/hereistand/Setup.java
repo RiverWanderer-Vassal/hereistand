@@ -320,20 +320,21 @@ final class Setup {
     final StringBuffer l = new StringBuffer();
     // the numbers stay too, small and grey: the saved text copy of the log (vmcore.ChatLog reads the window's text,
     // where a picture is only a blank) keeps the dice (coordinator, 2026-12-12: the saved logs stay clean and whole)
-    while (m.find()) m.appendReplacement(l, java.util.regex.Matcher.quoteReplacement(faces(m.group(1).split(", "))
+    int set = 0;   // the game's red and blue dice: in a line, the first roll red, the next blue, and so on (attacker, then defender)
+    while (m.find()) m.appendReplacement(l, java.util.regex.Matcher.quoteReplacement(faces(m.group(1).split(", "), set++ % 2 == 0 ? 'R' : 'B')
                                                      + " <font color='#777777'>[" + m.group(1) + "]</font>"));
     m.appendTail(l);
     m = DICE_SUM.matcher(l.toString());
     final StringBuffer s = new StringBuffer();
-    while (m.find()) m.appendReplacement(s, java.util.regex.Matcher.quoteReplacement("rolls " + faces(new String[] {m.group(1), m.group(2)}) + " " + m.group(1) + "+" + m.group(2)));
+    while (m.find()) m.appendReplacement(s, java.util.regex.Matcher.quoteReplacement("rolls " + faces(new String[] {m.group(1), m.group(2)}, 'R') + " " + m.group(1) + "+" + m.group(2)));
     m.appendTail(s);
     return s.toString();
   }
 
-  /** Die-face pictures (images/die1.png to die6.png, drawn by src/build.py). */
-  static String faces(String[] d) {
+  /** Die-face pictures, red (R) or blue (B) with white pips (images/dieR1.png ..., drawn by src/build.py). */
+  static String faces(String[] d, char colour) {
     final StringBuilder b = new StringBuilder();
-    for (String n : d) b.append("<img src='die").append(n.trim()).append(".png'>");
+    for (String n : d) b.append("<img src='die").append(colour).append(n.trim()).append(".png'>");
     return b.toString();
   }
 

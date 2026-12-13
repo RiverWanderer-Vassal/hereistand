@@ -2152,8 +2152,8 @@ public class Check extends VassalTest {
     // a Combat card in the dealt Ottoman hand opens the window first: declare none (21.7, 14)
     for (int i = 0; i < 2 && !String.valueOf(prop.invoke(null, "Window")).isEmpty(); i++) fwf0 += "\n" + run.apply("combat", new String[] {"done"});
     final String fwf = fwf0;
-    logged("Fight Foreign War (21.7)", fwf, "Revolt in Egypt (21.7): the Ottoman rolls 3 dice <img src='die6.png'><img src='die6.png'><img src='die6.png'> <font color='#777777'>[6, 6, 6]</font>, "
-           + "<b><font color='#c00000'>3 hits</font></b>; the Egyptians roll 3 dice <img src='die1.png'><img src='die1.png'><img src='die1.png'> "
+    logged("Fight Foreign War (21.7)", fwf, "Revolt in Egypt (21.7): the Ottoman rolls 3 dice <img src='dieR6.png'><img src='dieR6.png'><img src='dieR6.png'> <font color='#777777'>[6, 6, 6]</font>, "
+           + "<b><font color='#c00000'>3 hits</font></b>; the Egyptians roll 3 dice <img src='dieB1.png'><img src='dieB1.png'><img src='dieB1.png'> "
            + "<font color='#777777'>[1, 1, 1]</font>, <b><font color='#c00000'>0 hits</font></b>.");   // die faces, results in bold red (Mark, 2026-12-12)
     logged("the war is won (21.7)", fwf, "Revolt in Egypt is over: the Ottoman wins 1 War Winner VP");
     expect("no foreign war left (21.7)", String.valueOf(prop.invoke(null, "ForeignWars")), "");
