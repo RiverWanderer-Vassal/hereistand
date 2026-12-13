@@ -1,6 +1,9 @@
 v0.3.149
 - Spring deployment: the default formation leaves 1 unit to hold the capital (change it with the capital's checklist); the window says the deployment goes from your capital, ringed on the map.
 
+v0.3.148
+- Clicking a squadron, corsair or naval leader (left or right) opens its naval steps for that port or sea zone: start a Naval Move (1 CP), then the moves (16.1). Istanbul included.
+
 v0.3.147
 - Choice window: the map lights where the enemy move comes from (red) and its target (yellow); pointing at an option lights the spaces it names (cyan), e.g. Lyon or Marseille for an interception.
 - Surprise Attack: the side that rolled first is not shown rolling again in the field battle line.
