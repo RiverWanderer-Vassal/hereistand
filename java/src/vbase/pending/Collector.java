@@ -38,6 +38,12 @@ public final class Collector {
   /** The longest a server may take, all told. */
   static final long DEADLINE_MS = 20_000;
 
+  /**
+   * Ask every server on the next pass, whatever its interval says: set by the helper as it starts and by its menu's
+   * Refresh (Mark, 13 Dec 2026), cleared after that pass.
+   */
+  public volatile boolean askAll;
+
   /** The last problem per source (unreadable file, server down), for the helper's menu; empty when all is well. */
   public final Map<String, String> problems = new LinkedHashMap<>();
 
@@ -105,6 +111,7 @@ public final class Collector {
       final java.util.Set<String> seenPaths = new java.util.HashSet<>();
       out.removeIf(i -> i.entry.open != null && !seenPaths.add(i.entry.open));
     }
+    if (askServers) askAll = false;
     out.sort(Comparator.comparingLong((Item i) -> i.entry.since == 0 ? Long.MAX_VALUE : i.entry.since)
       .thenComparing(i -> i.entry.label()));
     return out;
@@ -133,7 +140,13 @@ public final class Collector {
     final Object srv = m.get("server");
     if (srv instanceof Map) {
       final Map<?, ?> s = (Map<?, ?>) srv;
-      final Map<?, ?> cache = askServers ? askIfDue(name, s, now) : readCache(name);
+      long written = 0;
+      try {
+        written = Files.getLastModifiedTime(f).toMillis();
+      } catch (IOException x) {
+        // unknown: as if not written since
+      }
+      final Map<?, ?> cache = askServers ? askIfDue(name, s, now, written) : readCache(name);
       if (cache != null && Json.num(cache, "checked", 0) > reported) waiting = Json.list(cache, "waiting");
       if (cache != null && Json.str(cache, "error") != null) problems.put(name, "server: " + Json.str(cache, "error"));
     }
@@ -230,12 +243,27 @@ public final class Collector {
     }
   }
 
-  /** Asks the server when its interval has passed since the last try; keeps the answer (or the error) in the cache. */
-  private Map<?, ?> askIfDue(String source, Map<?, ?> s, long now) {
+  /**
+   * Asks the server when it is due; keeps the answer (or the error) in the cache. Due: on {@link #askAll} (the helper
+   * starting, its Refresh); else, when the last answer said the player has no unfinished games there ({@code active}
+   * 0), only once the module has written its source file again (it started), at most once a minute; else when its
+   * interval has passed (Mark, 13 Dec 2026: "it still needs to refresh every so often - 5 minutes seems ok").
+   *
+   * @param written when the module last wrote this source's file (epoch ms; 0 unknown)
+   */
+  private Map<?, ?> askIfDue(String source, Map<?, ?> s, long now, long written) {
     final Map<?, ?> old = readCache(source);
     final long every = Math.max(60, Json.num(s, "every", 300)) * 1000L;
     final long tried = old == null ? 0 : Json.num(old, "tried", 0);
-    if (old != null && now - tried < every && tried <= now) return old;   // a clock set back counts as due
+    final boolean clockBack = tried > now;
+    final boolean asked = Json.num(s, "refresh", 0) > tried;   // a module asked for it (Pending.refresh): it started, a move
+    if (old != null && !askAll && !clockBack && !asked) {
+      if (Boolean.TRUE.equals(old.get("idle"))) {
+        if (written <= tried || now - tried < 60_000L) return old;
+      } else if (now - tried < every) {
+        return old;
+      }
+    }
     final String url = Json.str(s, "url");
     if (url == null) return old;
     final Map<String, String> headers = new LinkedHashMap<>();
@@ -253,9 +281,19 @@ public final class Collector {
       }
       c.put("checked", now);
       c.put("waiting", l);
+      // no unfinished games there: no timed checks until the module starts again or Refresh
+      if (Json.num((Map<?, ?>) o, "active", -1) == 0 && l.isEmpty()) c.put("idle", true);
     } catch (IOException | RuntimeException x) {
-      // keep the last good answer, say why this one failed
-      if (old != null) {
+      final String why = String.valueOf(x.getMessage());
+      if (why.startsWith("HTTP 401") || why.startsWith("HTTP 403")) {
+        // the key no longer reads (signed out, or replaced): nothing waits from it, and no timed checks until the
+        // module gives a new key (Pending.serverWorks says so) or the player presses Refresh
+        c.put("checked", now);
+        c.put("waiting", new ArrayList<>());
+        c.put("idle", true);
+        c.put("refused", true);
+      } else if (old != null) {
+        // keep the last good answer, say why this one failed
         c.put("checked", Json.num(old, "checked", 0));
         c.put("waiting", Json.list(old, "waiting"));
       }

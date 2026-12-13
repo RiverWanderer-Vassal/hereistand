@@ -122,6 +122,11 @@ and is reported in the chat log (⚠), never blocked and never a popup. Solo, ho
   commands; put `roll.note` in the roll's log line; record the step as revealed for Undo. Never `new Random()` or
   Vassal's RNG for a game roll (picking at random from a roll: `roll.more()`).
 - **Privacy:** never a player's name or Vassal password in a description or label.
+- **Discord sign-in and bans (Mark, 2026-12-13):** secured games in this project's modules need the player signed in
+  with Discord (Tools > Sign in with Discord…); Mark bans players from his Discord server and the service refuses
+  them. vbase does it all: unsigned, the roll is made here (logged as not secured) and the sign-in window is offered;
+  banned, the chat says so and rolls are made here. A module that starts service games itself (hidden hands) handles
+  `DiceService.Refused.signIn()` and `banned()` the same way, never a dead end.
 
 ## Turn-based play (every module; Mark, 2026-12-09)
 Players on different computers can play turn by turn, days apart, through the Fair Play service's rooms, as the C&C UE
@@ -244,6 +249,13 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
   GMT's three-line notice (`"notice"` in module.json) in Vassal's About box and in `module/LICENSE.txt`. Here I
   Stand (from v0.3.129) is the first. A core file never carries the fan licence.
 - Neither licence covers the publisher's art, rules or text (`docs/copyright.md`).
+- **Reusing this module** (Mark, 2026-12-12): every GMT module, whatever its code's licence, says in its `LICENSE`,
+  `README.md` and `module/LICENSE.txt` (inside the .vmod) that GMT's content may be reused only under GMT's Fan
+  Creation Policy, else by asking GMT (licensing@gmtgames.com); `new-module.sh --publisher GMT` writes it. Every other module has the same section in `README.md` and
+  `module/LICENSE.txt` (Mark, 2026-12-12: "that can apply to any module"): the publisher's content may be reused only
+  under that publisher's own fan or electronic-module terms, linked, where it has published any; where it has none
+  (checked and recorded in `docs/copyright.md`; never guessed), the section says to ask the publisher or present
+  rights holder before reusing any of it. The module's code stays under the licence in `LICENSE`.
 
 ## Workflow
 - A branch and pull request per change, test results in the description; a release PR carries

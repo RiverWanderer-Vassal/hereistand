@@ -107,6 +107,7 @@ public final class Pending {
       final Map<String, Object> s = new LinkedHashMap<>();
       s.put("url", url);
       s.put("every", (long) Math.max(60, everySeconds));
+      s.put("refresh", clock.getAsLong());   // a new or changed server is asked at once
       if (headers != null && !headers.isEmpty()) s.put("headers", new LinkedHashMap<>(headers));
       m.put("server", s);
     }
@@ -185,6 +186,35 @@ public final class Pending {
     }
     m.put("recent", l);
     });
+  }
+
+  /**
+   * Has the helper ask this source's server at its next look (within seconds), whatever its interval: a module that
+   * starts or learns of a move calls it. Nothing when the source has no server.
+   */
+  @SuppressWarnings("unchecked")
+  public static boolean refresh(String source) {
+    return edit(source, m -> {
+      final Object s = m.get("server");
+      if (s instanceof Map) ((Map<String, Object>) s).put("refresh", clock.getAsLong());
+    });
+  }
+
+  /**
+   * Whether the source has a server whose key still works, as far as the helper knows: false when there is none, or
+   * the server last refused its key (signed out, or another key replaced it). A module then gives it a new key.
+   */
+  public static boolean serverWorks(String source) {
+    final Object s = read(source).get("server");
+    if (!(s instanceof Map)) return false;
+    try {
+      final Path c = folder().resolve("cache").resolve(safe(source) + ".json");
+      if (!Files.isRegularFile(c)) return true;
+      final Object o = Json.parse(new String(Files.readAllBytes(c), StandardCharsets.UTF_8));
+      return !(o instanceof Map && Boolean.TRUE.equals(((Map<?, ?>) o).get("refused")));
+    } catch (IOException | RuntimeException x) {
+      return true;
+    }
   }
 
   /** Forgets the source altogether (e.g. the player turned the badge off for this module). */

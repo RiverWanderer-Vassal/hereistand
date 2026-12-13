@@ -1,3 +1,6 @@
+v0.3.144
+- Core b8e0ae8 (vassal-base v0.14.0): Fair Play needs Discord sign-in. Hidden hands offer sign-in when the service asks for it, and say so plainly when an account is banned; either way the hands stay on every computer.
+
 v0.3.143
 - About: "How to get the game" is now "Find a copy".
 

@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * Client of the Fair Play service (docs/fair-play.md): a game id, and a signed seed for each roll.
- * POST /games {module, label} -&gt; {gameId}; POST /games/{id}/rolls {n, actionHash} -&gt; {n, seed, sig};
+ * POST /games {module, label, secret?} -&gt; {gameId}; POST /games/{id}/rolls {n, actionHash} -&gt; {n, seed, sig};
  * GET /games/{id}/audit (?format=json). Numbers run 1, 2, 3 ... per game and each is bound to one roll.
  * The same calls as the C&amp;C UE modules' ccue.vassal.DiceService.
  */
@@ -33,9 +33,25 @@ public final class DiceService {
     private static final long serialVersionUID = 1L;
     public final int status;
     public Refused(int status, String msg) { super(msg); this.status = status; }
+    /** The module's games need the player signed in with Discord (Tools > Sign in with Discord…); they are not. */
+    public boolean signIn() { return status == 401; }
+    /** The player's account is banned from Fair Play (Mark bans through his Discord server). */
+    public boolean banned() { return status == 403 && String.valueOf(getMessage()).toLowerCase().contains("banned"); }
     /** A capacity limit, not cheating: the roll may be made here, unsecured. */
     public boolean capacity() { return status == 503 || (status == 409 && String.valueOf(getMessage()).contains("limit")); }
   }
+
+  /**
+   * The player's secret for the service (the one /players/* take: vbase.room's Identity notes secret), sent with a new
+   * game so the service knows who started it; null when there is none. Modules whose games need Discord sign-in
+   * are refused without a signed-in player (Refused.signIn).
+   */
+  public static volatile java.util.function.Supplier<String> player = () -> {
+    try { return vbase.room.Identity.local().notesSecret(); } catch (Throwable t) { return null; }
+  };
+
+  /** Opens the module's "Sign in with Discord" window (set by vbase.room's TurnBased); null when there is none. */
+  public static volatile Runnable signInWindow;
 
   private static String base() { return url.replaceAll("/+$", ""); }
 
@@ -68,7 +84,10 @@ public final class DiceService {
    */
   public static String newGame(String module, String label) throws Exception {
     final String l = label == null ? "" : label.length() > 200 ? label.substring(0, 200) : label;
-    return field(post("/games", "{\"module\":" + quote(module) + ",\"label\":" + quote(l) + "}"), "gameId");
+    String secret = null;
+    try { secret = player.get(); } catch (RuntimeException ignored) { }
+    return field(post("/games", "{\"module\":" + quote(module) + ",\"label\":" + quote(l)
+      + (secret != null && secret.matches("[0-9a-f]{32,128}") ? ",\"secret\":" + quote(secret) : "") + "}"), "gameId");
   }
 
   /**
