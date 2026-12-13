@@ -135,6 +135,10 @@ public class HisMenu extends MenuDisplayer {
       if (at != null) spaceMenu(at, map.mapToComponent(e.getPoint()));
       return;
     }
+    if (Naval.isNaval(p) || Naval.isNavalLeader(p)) {   // ships: their naval steps where they are (Mark, 2026-12-13: Istanbul)
+      navalMenu(p, map.mapToComponent(e.getPoint()));
+      return;
+    }
     if (!(Land.isUnit(p) || Land.isLeader(p))) return;
     final Data.Space here = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
     final String mover = MoveTool.mover(here);
@@ -196,6 +200,14 @@ public class HisMenu extends MenuDisplayer {
         return;
       }
     }
+    if (p != null && Religion.EUROPE.equals(map.getMapName()) && (Naval.isNaval(p) || Naval.isNavalLeader(p)) && of(p).isEmpty()) {
+      final String loc = Naval.where(p);
+      if (!loc.isEmpty() && (!ofLoc(loc).isEmpty() || Guide.personOptions().stream().anyMatch(o -> o.length > 3 && "spend".equals(o[2]) && "Naval move".equals(o[3])))) {
+        e.consume();
+        if (e.getID() == MouseEvent.MOUSE_PRESSED) navalMenu(p, map.mapToComponent(e.getPoint()));
+        return;
+      }
+    }
     final List<String[]> acts = p == null ? new ArrayList<>() : of(p);
     // click-to-move: the checklist of units and leaders in the space, then the lit destinations (MoveTool; 13.1)
     final Data.Space here = p == null || !Religion.EUROPE.equals(map.getMapName()) ? null
@@ -249,6 +261,50 @@ public class HisMenu extends MenuDisplayer {
     final JMenuItem no = new JMenuItem("Not now");
     pop.add(no);
     pop.show(m.getView(), where.x, where.y);
+  }
+
+  /**
+   * A click on a naval unit or naval leader: the naval steps for its port or sea zone (16.1), found from where it is on
+   * the map (Naval.where), not from the space name Vassal gives it: a ship in a port stack under or beside land units,
+   * or in a sea zone, has no space of its own (Mark, 2026-12-13: "click method for designating a naval move does not
+   * work on Istanbul"). With no Naval Move under way, offer to start one (1 CP), then the moves.
+   */
+  static void navalMenu(GamePiece p, Point where) {
+    final String loc = Naval.where(p);
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    if (loc.isEmpty() || m == null) return;
+    final List<String[]> here = ofLoc(loc);
+    final boolean start = here.isEmpty() && Guide.personOptions().stream().anyMatch(o -> o.length > 3 && "spend".equals(o[2]) && "Naval move".equals(o[3]));
+    if (here.isEmpty() && !start) return;
+    final JPopupMenu pop = new JPopupMenu(loc);
+    final JMenuItem title = new JMenuItem(loc);
+    title.setEnabled(false);
+    pop.add(title);
+    pop.addSeparator();
+    if (start) {
+      final JMenuItem nm = new JMenuItem("Naval move from " + loc + " (1 CP)...");
+      nm.addActionListener(a -> {
+        Guide.run("spend", "Naval move");
+        javax.swing.SwingUtilities.invokeLater(() -> { if (!ofLoc(loc).isEmpty()) navalMenu(p, where); });
+      });
+      pop.add(nm);
+    }
+    for (JMenuItem it : items(here)) pop.add(it);
+    pop.add(new JMenuItem("Not now"));
+    pop.show(m.getView(), where.x, where.y);
+  }
+
+  /** The guide's choices that name this port or sea zone (moves of land units left out). */
+  static List<String[]> ofLoc(String loc) {
+    final List<String[]> out = new ArrayList<>();
+    for (String[] o : Guide.personOptions()) {
+      if ("move".equals(o[2]) || !Arrays.asList(o).subList(3, o.length).contains(loc)) continue;
+      final String[] r = new String[o.length - 1];
+      r[0] = text(o, false);
+      System.arraycopy(o, 2, r, 1, o.length - 2);
+      out.add(r);
+    }
+    return out;
   }
 
   /** The person's "Control unfortified space" step for this space now (12.2), or null. */

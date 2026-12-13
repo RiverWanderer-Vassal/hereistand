@@ -1548,6 +1548,35 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method ownerM = navC.getDeclaredMethod("owner", VASSAL.counters.GamePiece.class);
     final java.lang.reflect.Method isNavM = navC.getDeclaredMethod("isNaval", VASSAL.counters.GamePiece.class);
     putM.setAccessible(true); ownerM.setAccessible(true); isNavM.setAccessible(true);
+    { // every port and sea zone: a ship put there is found there, the place its click menu is for (Mark, 2026-12-13: Istanbul)
+      final java.lang.reflect.Method whereM = navC.getDeclaredMethod("where", VASSAL.counters.GamePiece.class);
+      whereM.setAccessible(true);
+      final java.lang.reflect.Method clM = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+      clM.setAccessible(true);
+      final Class<?> dataC = Class.forName("hereistand.Data", true, cl);
+      final java.lang.reflect.Field spF = dataC.getDeclaredField("SPACES"), seF = dataC.getDeclaredField("SEAS");
+      spF.setAccessible(true); seF.setAccessible(true);
+      final java.util.List<String> locs = new java.util.ArrayList<>(((java.util.Map<String, ?>) seF.get(null)).keySet());
+      final Class<?> spaceC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Field seasF = spaceC.getDeclaredField("seas");
+      seasF.setAccessible(true);
+      for (java.util.Map.Entry<String, ?> en : ((java.util.Map<String, ?>) spF.get(null)).entrySet()) {
+        if (!((java.util.Collection<?>) seasF.get(en.getValue())).isEmpty()) locs.add(en.getKey());
+      }
+      final StringBuilder wrong = new StringBuilder();
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          final GamePiece sq = (GamePiece) clM.invoke(null, "Ottoman squadron");
+          for (String l : locs) {
+            putM.invoke(null, sq, l);
+            final String w = String.valueOf(whereM.invoke(null, sq));
+            if (!w.equals(l)) wrong.append(l).append(" -> ").append(w).append("; ");
+          }
+          new VASSAL.command.RemovePiece(sq).execute();
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a ship in every port and sea zone (" + locs.size() + ") is found there (16.1)", wrong.toString(), "");
+    }
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {
         final java.util.Set<String> moved = new java.util.HashSet<>();

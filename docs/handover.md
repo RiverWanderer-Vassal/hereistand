@@ -794,3 +794,9 @@ interception targets (yellow); hovering an option lights the spaces in its args 
 hide/Later clear. MoveTool.ring is shared. Surprise Attack (29): the engine rolled once (checked); the field battle line
 now says the first roller "rolled first (Surprise Attack, above)" with its hits instead of re-listing its dice, first
 roller first.
+
+## Naval click (v0.3.148)
+Mark: "click method for designating a naval move does not work on Istanbul". A click on a ship did nothing (HisMenu only
+handled land units and leaders; a ship-topped stack, as Istanbul's, gave no menu). HisMenu.navalMenu: left or right click on
+a naval unit or leader lists ofLoc(Naval.where(p)): the naval steps naming its port/sea, or "Naval move from X (1 CP)" first.
+Check.java puts a ship in every port and sea zone and checks Naval.where finds it there (no geometry clash; none found).
