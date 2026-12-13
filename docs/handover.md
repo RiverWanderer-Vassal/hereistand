@@ -15,6 +15,14 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Assault blockade and piracy dice (v0.3.156)
+- 15.1 blockade: Land.squadrons counts Naval.of(loc, power), so loaned squadrons count for the receiver (9.2) and a
+  minor's for its ally; corsairs never. Any defender squadron in an adjacent sea zone blocks; with defender squadrons
+  in the port, the attacker needs more in the adjacent sea zones. Mark's Barcelona case (2026-12-13): France had
+  loaned Ottoman squadrons in the Gulf of Lyon; they were not counted before.
+- 16.4 step 2: a squadron in a port adjacent to the piracy zone rolls 1 die even if the port is besieged; only the
+  fortress die excludes unrest/siege (keys never give it). Checked for Mark, no change.
+
 ## Original edition (v0.3.126)
 Mark, 2026-12-12, sent the 2010 rule book, Scenario Book and reference card (art-gmt here-i-stand/art/rules/,
 project files hereistand/rules-2010 with .txt extracts) and the 2010 card manifest rozzwell.com/his2010manifest

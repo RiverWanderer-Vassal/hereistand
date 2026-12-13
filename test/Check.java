@@ -1430,6 +1430,18 @@ public class Check extends VassalTest {
       });
       expect("the Loaned marker moves with its squadron (9.2)", seen[1], seen[0]);
       expect("and back again", seen[2].split("/")[0], seen[2].split("/").length > 1 ? seen[2].split("/")[1] : "?");
+      // 15.1 blockade counts a loaned squadron for its receiver, not its owner (9.2; Mark, 2026-12-13, Barcelona)
+      final Class<?> ld = Class.forName("hereistand.Land", true, cl), dt = Class.forName("hereistand.Data", true, cl);
+      final java.lang.reflect.Method sqN = ld.getDeclaredMethod("squadrons", String.class, Class.forName("hereistand.Data$Space", true, cl), boolean.class);
+      sqN.setAccessible(true);
+      final java.lang.reflect.Field spF = dt.getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object port = ((java.util.Map<?, ?>) spF.get(null)).get(String.valueOf(whereN.invoke(null, sq)));
+      expect("the loaned squadron is in a port", port == null, false);
+      if (port != null) {
+        expect("a loaned squadron counts for its receiver (15.1, 9.2)", (int) sqN.invoke(null, "England", port, true) >= 1, true);
+        final java.lang.reflect.Method ownN = nv.getDeclaredMethod("owner", GamePiece.class); ownN.setAccessible(true);
+        expect("and not for its owner (15.1, 9.2)", String.valueOf(ownN.invoke(null, sq)), "England");
+      }
     }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,

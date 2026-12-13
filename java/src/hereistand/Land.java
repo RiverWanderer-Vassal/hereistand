@@ -11,6 +11,7 @@ import VASSAL.counters.GamePiece;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1365,18 +1366,13 @@ final class Land {
 
   // ------------------------------------------------------------------ Assault (15.1) and breaking a siege (15.3)
 
-  /** Squadrons of a power in the sea zones next to a port (15.1 blockade), and in the port itself. */
+  /** Squadrons a power commands in the sea zones next to a port (15.1 blockade), or in the port itself: loaned
+   *  squadrons count for their receiver (9.2: "treated just like any other naval squadron" of it), a minor's for its
+   *  ally (22.3); corsairs never count (15.1). */
   static int squadrons(String power, Data.Space s, boolean inPort) {
     int n = 0;
-    final Map m = Engine.map(Religion.EUROPE);
-    for (GamePiece g : Engine.pieces(m)) {
-      if (!(power + " squadron").equals(Engine.name(g))) continue;
-      final Point pt = g.getPosition();
-      if (inPort) { if (Math.abs(pt.x - s.x) <= 45 && Math.abs(pt.y - s.y) <= 45) n++; continue; }
-      for (String sea : s.seas) {
-        final int[] z = Data.SEAS.get(sea);
-        if (z != null && Math.abs(pt.x - z[0]) <= 60 && Math.abs(pt.y - z[1]) <= 60) n++;
-      }
+    for (String loc : inPort ? Collections.singletonList(s.name) : s.seas) {
+      for (GamePiece g : Naval.of(loc, power)) if (Engine.name(g).endsWith(" squadron")) n++;
     }
     return n;
   }
@@ -1399,9 +1395,11 @@ final class Land {
     if (!anyTime && newSieges().contains(s.name + ":" + pw)) return "No assault in the impulse the siege began (15.1).";
     if (Arrays.asList(Engine.prop("Assaulted").split(";")).contains(s.name)) return s.name + " has been assaulted this impulse (15.1).";
     if (!loc(pw, s)) return "No line of communication to " + s.name + " (15.1, 12.1).";
-    if (squadrons(ctl, s, false) > 0 && squadrons(ctl, s, true) == 0) return ctl + " has squadrons next to " + s.name + ": no assault (15.1).";
-    if (squadrons(ctl, s, true) > 0 && squadrons(pw, s, false) <= squadrons(ctl, s, true)) {
-      return ctl + " has squadrons in " + s.name + "; " + pw + " needs more in the sea zones next to it (15.1).";
+    final int near = squadrons(ctl, s, false), in = squadrons(ctl, s, true), ours = squadrons(pw, s, false);
+    if (near > 0) return ctl + " has " + near + " squadron" + (near == 1 ? "" : "s") + " in " + String.join(" or ", s.seas) + ", next to " + s.name + ": no assault while it does (15.1).";
+    if (in > 0 && ours <= in) {
+      return ctl + " has " + in + " squadron" + (in == 1 ? "" : "s") + " in " + s.name + "; " + pw + " needs more than that in "
+          + String.join(" or ", s.seas) + " and has " + ours + " (15.1; loaned squadrons count, corsairs don't).";
     }
     return "";
   }
