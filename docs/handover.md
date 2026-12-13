@@ -800,3 +800,8 @@ Mark: "click method for designating a naval move does not work on Istanbul". A c
 handled land units and leaders; a ship-topped stack, as Istanbul's, gave no menu). HisMenu.navalMenu: left or right click on
 a naval unit or leader lists ofLoc(Naval.where(p)): the naval steps naming its port/sea, or "Naval move from X (1 CP)" first.
 Check.java puts a ship in every port and sea zone and checks Naval.where finds it there (no geometry clash; none found).
+
+## Server services off (v0.3.150)
+Mark, 2026-12-13: "I'm removing the cloudflare services from this module for now - the focus is training." Welcome.SERVICES
+= false skips PendingBadge, FairPlay, HisHands.install and TurnBased.start (code kept; HisHands.wanted also checks it).
+Kept: reports (vmcore), Discord status (local Discord app only), sealed Diet of Worms (local). Privacy page lists reports only.
