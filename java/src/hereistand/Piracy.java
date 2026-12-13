@@ -157,10 +157,10 @@ final class Piracy {
     if (p == null) return new NullCommand();
     if (Integer.parseInt(p[2]) <= 0) return Engine.set("Piracy", "");
     final List<String[]> ch = choices();
-    if (ch.isEmpty()) return Engine.set("Piracy", "").append(Setup.say("The " + p[0] + " has nothing left to give for the other hits (16.4)."));
+    if (ch.isEmpty()) return Engine.set("Piracy", "").append(Setup.say(Data.The(p[0]) + " has nothing left to give for the other hits (16.4)."));
     if (ch.size() == 1) return award(ch.get(0), true);
     // said once a raid, not before every hit (Fable review L13)
-    return "0,0,0".equals(p[3]) ? Setup.say("The " + p[0] + " chooses what each of the " + p[2] + " piracy hits costs (16.4 step 5).") : new NullCommand();
+    return "0,0,0".equals(p[3]) ? Setup.say(Data.The(p[0]) + " chooses what each of the " + p[2] + " piracy hits costs (16.4 step 5).") : new NullCommand();
   }
 
   static Command award(String[] ch, boolean only) {
@@ -202,7 +202,7 @@ final class Piracy {
   static Command act(String[] a) {
     final String[] p = pending();
     if (p == null) return Engine.refuse("No piracy hits wait for an award (16.4).");
-    if (!Engine.mayAct(p[0])) return Engine.refuse("The " + p[0] + " chooses (16.4 step 5).");
+    if (!Engine.mayAct(p[0])) return Engine.refuse(Data.The(p[0]) + " chooses (16.4 step 5).");
     for (String[] ch : choices()) {
       if (a.length > 0 && ch[1].equals(a[0]) && (ch.length < 3 || (a.length > 1 && ch[2].equals(a[1])))) return award(ch, false);
     }
