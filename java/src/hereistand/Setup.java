@@ -297,6 +297,20 @@ final class Setup {
 
   private static final java.util.regex.Pattern ONE_DICE = java.util.regex.Pattern.compile("(?<![0-9])1 dice\\b");
   private static final java.util.regex.Pattern ONE_HITS = java.util.regex.Pattern.compile("(?<![0-9])1 hits\\b");
+  /** Counter names read as English in the log (Fable review L16): "France squadron" -> "French squadron". The pieces
+   *  keep their names; only the text changes. */
+  private static final java.util.regex.Pattern ADJ = java.util.regex.Pattern.compile(
+    "\\b(France|England|Papacy)(?= (regulars?|mercenar(?:y|ies)|squadrons?|cavalry|corsairs?|units?|leaders?|hand|Home card|control)\\b)");
+  private static final java.util.Map<String, String> ADJECTIVE = java.util.Map.of("France", "French", "England", "English", "Papacy", "Papal");
+  private static final java.util.regex.Pattern THE_POWER = java.util.regex.Pattern.compile("\\b([Tt]he) (France|England)\\b");
+
+  static String english(String text) {
+    final java.util.regex.Matcher m = ADJ.matcher(text);
+    final StringBuffer b = new StringBuffer();
+    while (m.find()) m.appendReplacement(b, ADJECTIVE.get(m.group(1)));
+    m.appendTail(b);
+    return THE_POWER.matcher(b.toString()).replaceAll("$2");
+  }
 
   private static final java.util.regex.Pattern DICE_LIST = java.util.regex.Pattern.compile("\\[([1-6](?:, [1-6])*)\\]");
   private static final java.util.regex.Pattern DICE_SUM = java.util.regex.Pattern.compile("\\brolls ([1-6])\\+([1-6])\\b");
@@ -341,7 +355,7 @@ final class Setup {
   static Command say(String text) {
     final Chatter chat = GameModule.getGameModule().getChatter();
     text = ONE_HITS.matcher(ONE_DICE.matcher(text).replaceAll("1 die")).replaceAll("1 hit");   // "1 die", "1 hit"
-    text = dice(text);
+    text = dice(english(text));
     final Command c = new Chatter.DisplayText(chat, "* " + text);
     c.execute();
     return c;

@@ -1,3 +1,6 @@
+v0.3.167
+- Log reads as English: "French squadron", "English regulars", "Papal units", "France" rather than "the France" (counter names stay as they are).
+
 v0.3.166
 - Relief battles (15.2): you choose whether the units inside join the relief force's battle or stay inside (bots always join).
 - Log: no "X impulse." line before each impulse; each play or pass names its power.
