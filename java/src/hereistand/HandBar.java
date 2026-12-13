@@ -88,8 +88,14 @@ final class HandBar {
   private static void open(String pw) {
     final Map m = handMap(pw);
     if (m != null && m.getLaunchButton() != null && m.getLaunchButton().isEnabled()) { m.getLaunchButton().doClick(); return; }
+    // a seat that holds two powers (Scenario Book, Games with 3 to 5 players: "Ottoman and France") opens both hands,
+    // even when Vassal set the hand's button before this player took the seat (Mark, 2026-12-13)
+    if (m != null && m.getLaunchButton() != null && mayOpen(pw)) { m.getLaunchButton().setEnabled(true); m.getLaunchButton().doClick(); return; }
     GameModule.getGameModule().warn("The " + pw + " hand is seen only by its player (6.2): " + state(pw)[0] + ".");
   }
+
+  /** This player's seat holds the power (its own, or one of a combined seat's two). */
+  static boolean mayOpen(String pw) { return Engine.myPowers().contains(pw); }
 
   /** {tooltip summary, cards, home, pass mark ("may", "passed", "")}. */
   static String[] state(String pw) {

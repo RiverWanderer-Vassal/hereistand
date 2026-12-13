@@ -1449,6 +1449,41 @@ public class Check extends VassalTest {
         expect("and not for its owner (15.1, 9.2)", String.valueOf(ownN.invoke(null, sq)), "England");
       }
     }
+    { // a seat holding two powers opens both hands (Mark, 2026-12-13: Ottoman and France)
+      final Class<?> en = Class.forName("hereistand.Engine", true, cl), hb = Class.forName("hereistand.HandBar", true, cl);
+      final java.lang.reflect.Field so = en.getDeclaredField("sideOverride"); so.setAccessible(true);
+      final java.lang.reflect.Method mo = hb.getDeclaredMethod("mayOpen", String.class); mo.setAccessible(true);
+      final Object was = so.get(null);
+      so.set(null, "Ottoman and France");
+      final String got = mo.invoke(null, "Ottoman") + "/" + mo.invoke(null, "France") + "/" + mo.invoke(null, "Hapsburg");
+      so.set(null, was);
+      expect("Ottoman and France opens both hands, not the Hapsburg's", got, "true/true/false");
+    }
+    { // a Trace Italienne fortress stays when the space changes hands, at peace or otherwise (Mark, 2026-12-13, Valencia)
+      final Class<?> mi = Class.forName("hereistand.Military", true, cl), ld = Class.forName("hereistand.Land", true, cl),
+          dt = Class.forName("hereistand.Data", true, cl), sp = Class.forName("hereistand.Data$Space", true, cl), rl = Class.forName("hereistand.Religion", true, cl);
+      final java.lang.reflect.Method trM = mi.getDeclaredMethod("trace", sp), ctlM = ld.getDeclaredMethod("control", String.class, sp, boolean.class),
+          atM = rl.getDeclaredMethod("at", sp), fortM = sp.getDeclaredMethod("fortified");
+      trM.setAccessible(true); ctlM.setAccessible(true); atM.setAccessible(true); fortM.setAccessible(true);
+      final java.lang.reflect.Field spF = dt.getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object val = ((java.util.Map<?, ?>) spF.get(null)).get("Valencia");
+      final String[] seen = new String[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) trM.invoke(null, val));
+          java.awt.Point before = null;
+          for (Object g : (List<?>) atM.invoke(null, val)) if ("Fortress".equals(((GamePiece) g).getName())) before = ((GamePiece) g).getPosition();
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) ctlM.invoke(null, "France", val, true));
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) ctlM.invoke(null, "Hapsburg", val, true));
+          java.awt.Point after = null;
+          for (Object g : (List<?>) atM.invoke(null, val)) if ("Fortress".equals(((GamePiece) g).getName())) after = ((GamePiece) g).getPosition();
+          seen[0] = before + " " + after;
+          seen[1] = String.valueOf(fortM.invoke(val));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the Fortress marker is still in Valencia, in the same place, after it changes hands twice", seen[0].startsWith("null") || !seen[0].split(" ")[0].equals(seen[0].split(" ")[1]) ? seen[0] : "same", "same");
+      expect("and Valencia is still fortified", seen[1], "true");
+    }
     { // the coach (Training): a pick for every power with options, and a reason for each option without failing
       final Class<?> co = Class.forName("hereistand.Coach", true, cl), bo = Class.forName("hereistand.Bot", true, cl);
       final java.lang.reflect.Method pickM = co.getDeclaredMethod("pick", String.class, List.class), whyM = co.getDeclaredMethod("why", String.class, String[].class),
