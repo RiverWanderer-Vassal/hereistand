@@ -1541,10 +1541,16 @@ public class Check extends VassalTest {
       final Class<?> en = Class.forName("hereistand.Engine", true, cl), hb = Class.forName("hereistand.HandBar", true, cl);
       final java.lang.reflect.Field so = en.getDeclaredField("sideOverride"); so.setAccessible(true);
       final java.lang.reflect.Method mo = hb.getDeclaredMethod("mayOpen", String.class); mo.setAccessible(true);
-      final Object was = so.get(null);
-      so.set(null, "Ottoman and France");
-      final String got = mo.invoke(null, "Ottoman") + "/" + mo.invoke(null, "France") + "/" + mo.invoke(null, "Hapsburg");
-      so.set(null, was);
+      final String[] gotA = {""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> {   // on the EDT: a bot acting there sets Engine.botSide
+        try {
+          final Object was = so.get(null);
+          so.set(null, "Ottoman and France");
+          gotA[0] = mo.invoke(null, "Ottoman") + "/" + mo.invoke(null, "France") + "/" + mo.invoke(null, "Hapsburg");
+          so.set(null, was);
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final String got = gotA[0];
       expect("Ottoman and France opens both hands, not the Hapsburg's", got, "true/true/false");
     }
     { // a Trace Italienne fortress stays when the space changes hands, at peace or otherwise (Mark, 2026-12-13, Valencia)
@@ -1592,6 +1598,21 @@ public class Check extends VassalTest {
       txM.setAccessible(true);
       expect("space menu: the build step and its unit", txM.invoke(null, new String[] {"France: spend CP (5 left) > Buy mercenary (1 CP) > French language zone (17)", "Paris", "spend", "Buy mercenary", "Paris"}, false),
              "Buy mercenary in Paris (1 CP)");
+      // 12.5: displaced units go to their own power's nearest fortified space, sea zones counting as spaces (Mark,
+      // 2026-12-13: an Ottoman regular displaced from Ravenna went to French Milan)
+      final Class<?> miC = Class.forName("hereistand.Minor", true, cl), daC = Class.forName("hereistand.Data", true, cl),
+          enC = Class.forName("hereistand.Engine", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method nbM = miC.getDeclaredMethod("nearestBySea", spC, java.util.function.Predicate.class),
+          ctlM = enC.getDeclaredMethod("control", spC), forM = spC.getDeclaredMethod("fortified");
+      nbM.setAccessible(true); ctlM.setAccessible(true); forM.setAccessible(true);
+      final java.lang.reflect.Field spF = daC.getDeclaredField("SPACES"), nmF = spC.getDeclaredField("name");
+      spF.setAccessible(true); nmF.setAccessible(true);
+      final Object ravenna = ((java.util.Map<?, ?>) spF.get(null)).get("Ravenna");
+      final java.util.function.Predicate<Object> raOrMi = o -> { try { final Object n = nmF.get(o); return "Ragusa".equals(n) || "Genoa".equals(n); } catch (Exception e) { throw new RuntimeException(e); } };
+      expect("displacement counts sea zones (12.5): Ravenna is nearer Ragusa (by the Adriatic) than Genoa", nmF.get(nbM.invoke(null, ravenna, raOrMi)), "Ragusa");
+      final java.util.function.Predicate<Object> ottoman = o -> { try { return o != ravenna && "Ottoman".equals(ctlM.invoke(null, o)) && (boolean) forM.invoke(o); } catch (Exception e) { throw new RuntimeException(e); } };
+      final Object ottTo = nbM.invoke(null, ravenna, ottoman);
+      expect("an Ottoman unit displaced from Ravenna goes to an Ottoman fortified space (12.5)", ottTo == null ? "none" : ctlM.invoke(null, ottTo), "Ottoman");
       // Fable review B4: Leipzig Debate names the best Papal debater rather than leaving it to chance (card 6, 18.5)
       final java.lang.reflect.Method scM = bo.getDeclaredMethod("score", String.class, String[].class);
       scM.setAccessible(true);
