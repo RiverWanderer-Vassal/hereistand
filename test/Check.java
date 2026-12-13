@@ -786,6 +786,33 @@ public class Check extends VassalTest {
       }
     }
     expect("Corsair Raid done", String.valueOf(propM.invoke(null, "DiploStep")), "");
+    // Shipbuilding (210): both squadrons in one port, offered first (Mark, 2026-12-12)
+    papalDiplo.accept("210");
+    logged("Shipbuilding (210)", act(act, "diplo", "210 Shipbuilding"), "Shipbuilding: the Papacy builds up to 2 squadrons");
+    {
+      final java.lang.reflect.Method bc = dev.getDeclaredMethod("buildChoices", String.class);
+      bc.setAccessible(true);
+      final List<?> ports = (List<?>) bc.invoke(null, "Papacy");
+      if (!ports.isEmpty()) {
+        final String[] q = String.valueOf(ports.get(0)).split("\\|");
+        final java.util.function.Supplier<java.util.Set<GamePiece>> squads = () -> {
+          final java.util.Set<GamePiece> out = new java.util.HashSet<>();
+          for (Map m : Map.getMapList()) for (GamePiece g : m.getAllPieces()) {
+            final List<GamePiece> in = g instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) g).asList() : List.of(g);
+            for (GamePiece h : in) if ((q[0] + " squadron").equals(String.valueOf(h.getProperty("BasicName")))) out.add(h);
+          }
+          return out;
+        };
+        final java.util.Set<GamePiece> before = squads.get();
+        logged("both Papal squadrons in one port", act(act, "dstep", "buildall", q[0], q[1]), "Papacy builds 2 ");
+        final java.util.Set<GamePiece> added = squads.get();
+        added.removeAll(before);
+        expect("2 squadrons built", added.size(), 2);
+        javax.swing.SwingUtilities.invokeAndWait(() -> { for (GamePiece g : added) new VASSAL.command.RemovePiece(g).execute(); });   // the naval checks that follow
+        expect("the Protestant builds next", String.valueOf(propM.invoke(null, "DiploStep")).startsWith("ships|Protestant"), true);
+      }
+      while (String.valueOf(propM.invoke(null, "DiploStep")).startsWith("ships")) act(act, "dstep", "done");
+    }
     // minor powers (22.2, 22.4): Andrea Doria, Venetian Alliance, Diplomatic Marriage
     final java.lang.reflect.Method allyM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("ally", String.class);
     allyM.setAccessible(true);

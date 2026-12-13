@@ -759,3 +759,8 @@ DiploEvents "ships", a dstep) is not covered yet.
   act loss <kind>|cheapest; Land.afterLosses runs the rest of the battle). v0.3.60: assaults too (stages SA/SD, rest = space~attacker~controller~hits; Land.assaultTail). Naval battles need no
   choice: 16.2 step 8 fixes the order (squadrons per 2 hits, then corsairs; loaned and allied squadrons go first, logged).
   Foreign wars: only the power's own units, cheapest first.
+
+
+## Shipbuilding, both in one port (v0.3.142)
+Diplomacy card 210 (DiploEvents step "ships") now offers "Both squadrons in X" (act buildall) before the one-at-a-time
+builds, as Events.allHere does for the main-deck placements (Mark, 2026-12-12). Test in Check.java after Corsair Raid.
