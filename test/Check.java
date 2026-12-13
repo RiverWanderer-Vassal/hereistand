@@ -1596,14 +1596,21 @@ public class Check extends VassalTest {
       expect("Leipzig Debate: the bot names Eck before Tetzel, and either before chance", eck > tetzel && tetzel > chance, true);
       // Fable review B1 and T1: a move straight back where the army came from is worth 30 less
       final String[] back = {"", "Move to Linz", "move", "Vienna", "Linz", ""};
-      final double fresh = (double) scM.invoke(null, "Hapsburg", (Object) back);
+      final double[] sc = new double[2];
       final java.lang.reflect.Field lmF = bo.getDeclaredField("LAST_MOVE");
       lmF.setAccessible(true);
       @SuppressWarnings("unchecked") final java.util.Map<String, String> lastM = (java.util.Map<String, String>) lmF.get(null);
-      lastM.put("Hapsburg", "Linz>Vienna");
-      final double undo = (double) scM.invoke(null, "Hapsburg", (Object) back);
-      lastM.remove("Hapsburg");
-      expect("a bot move that only undoes its last move scores 30 less", Math.round(fresh - undo), 30L);
+      // both scores on the event thread, where the bots act, so nothing moves between them
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          final String was = lastM.remove("Hapsburg");
+          sc[0] = (double) scM.invoke(null, "Hapsburg", (Object) back);
+          lastM.put("Hapsburg", "Linz>Vienna");
+          sc[1] = (double) scM.invoke(null, "Hapsburg", (Object) back);
+          if (was == null) lastM.remove("Hapsburg"); else lastM.put("Hapsburg", was);
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a bot move that only undoes its last move scores 30 less", Math.round(sc[0] - sc[1]), 30L);
       final Class<?> le = Class.forName("hereistand.Lessons", true, cl);
       final java.lang.reflect.Method kindsM = le.getDeclaredMethod("kinds", String.class, boolean.class, boolean.class, List.class);
       kindsM.setAccessible(true);
@@ -2692,7 +2699,7 @@ public class Check extends VassalTest {
     logged("Mercator's Map (card 50)", pickOpt.apply("Explore for France"), "Mercator's Map: +2 on France's voyage of exploration (card 50).");
     expect("a Mercator voyage under way (card 50)", pp.apply("NWUnderway"), "France:explore:mercator");
     playEv.apply("Hapsburg", 77);
-    logged("Fountain of Youth cancels it (card 77)", pickOpt.apply("Cancel the France voyage"), "Fountain of Youth (card 77): The French voyage of exploration is cancelled");
+    logged("Fountain of Youth cancels it (card 77)", pickOpt.apply("Cancel the French voyage"), "Fountain of Youth (card 77): The French voyage of exploration is cancelled");
     expect("the voyage is gone (card 77)", pp.apply("NWUnderway"), "");
     final java.lang.reflect.Method nwBlock = Class.forName("hereistand.NewWorld", true, cl).getDeclaredMethod("block", String.class, String.class);
     nwBlock.setAccessible(true);
