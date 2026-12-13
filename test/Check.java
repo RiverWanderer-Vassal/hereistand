@@ -1443,6 +1443,22 @@ public class Check extends VassalTest {
         expect("and not for its owner (15.1, 9.2)", String.valueOf(ownN.invoke(null, sq)), "England");
       }
     }
+    { // the coach (Training): a pick for every power with options, and a reason for each option without failing
+      final Class<?> co = Class.forName("hereistand.Coach", true, cl), bo = Class.forName("hereistand.Bot", true, cl);
+      final java.lang.reflect.Method pickM = co.getDeclaredMethod("pick", String.class, List.class), whyM = co.getDeclaredMethod("why", String.class, String[].class),
+          optM = bo.getDeclaredMethod("options", String.class);
+      pickM.setAccessible(true); whyM.setAccessible(true); optM.setAccessible(true);
+      int powers = 0, picks = 0;
+      for (String pw : new String[] {"Ottoman", "Hapsburg", "England", "France", "Papacy", "Protestant"}) {
+        final List<?> opts = (List<?>) optM.invoke(null, pw);
+        if (opts.isEmpty()) continue;
+        powers++;
+        final Object pk = pickM.invoke(null, pw, opts);
+        if (pk != null) picks++;
+        for (Object o : opts) whyM.invoke(null, pw, (Object) o);
+      }
+      expect("the coach picks for every power with a choice", picks, powers);
+    }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,
            "England announces a deal with Papacy: the Papacy grants Henry VIII a divorce.");

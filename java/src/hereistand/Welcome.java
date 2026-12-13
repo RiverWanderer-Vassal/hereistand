@@ -34,6 +34,7 @@ public class Welcome extends AbstractConfigurable implements GameComponent {
     GameReports.install();   // every game logged; Help > Report and the test report (core-rules, "Reporting")
     Guide.install();         // the turn guide in the toolbar (Engine)
     Bot.install();           // the bots, on the computer that switched them on
+    Training.install();      // the Training button: play the bots, the coach
     HisDiscord.install();    // Discord status: the Discord app on this computer only, no server
     // sealed choices: the Diet of Worms cards (core-rules, "Sealed choices"; 18.1)
     vbase.sealed.Sealed.start(Worms.HOST);
@@ -84,6 +85,7 @@ public class Welcome extends AbstractConfigurable implements GameComponent {
     vmcore.Reports.uninstall();
     Guide.uninstall();
     Bot.uninstall();
+    Training.uninstall();
     if (SERVICES) vbase.badge.PendingBadge.stop();
   }
 

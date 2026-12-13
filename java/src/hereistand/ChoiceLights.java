@@ -24,7 +24,8 @@ final class ChoiceLights implements Drawable {
   private ChoiceLights() { }
 
   static final Color ENEMY = new Color(255, 40, 0);
-  private static final Set<String> from = new LinkedHashSet<>(), target = new LinkedHashSet<>(), hover = new LinkedHashSet<>();
+  private static final Set<String> from = new LinkedHashSet<>(), target = new LinkedHashSet<>(), hover = new LinkedHashSet<>(), coach = new LinkedHashSet<>();
+  static final Color COACH = new Color(0, 170, 70);
   private static ChoiceLights on;
 
   /** The enemy move behind the step now open, if any: its source and target spaces. */
@@ -51,7 +52,15 @@ final class ChoiceLights implements Drawable {
     repaint();
   }
 
+  /** The coach's pick: the spaces it names, ringed green (null clears). */
+  static void coach(String[] args) {
+    coach.clear();
+    if (args != null) for (String a : args) if (Data.SPACES.containsKey(a)) coach.add(a);
+    install();
+  }
+
   static void clear() {
+    coach.clear();
     from.clear();
     target.clear();
     hover.clear();
@@ -71,10 +80,11 @@ final class ChoiceLights implements Drawable {
   }
 
   @Override public void draw(Graphics g, Map map) {
-    if (from.isEmpty() && target.isEmpty() && hover.isEmpty()) return;
+    if (from.isEmpty() && target.isEmpty() && hover.isEmpty() && coach.isEmpty()) return;
     final Graphics2D g2 = (Graphics2D) g.create();
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     final double z = map.getZoom() * map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX();
+    for (String s : coach) if (!hover.contains(s)) MoveTool.ring(g2, map, Data.SPACES.get(s), COACH, z);
     for (String s : from) MoveTool.ring(g2, map, Data.SPACES.get(s), ENEMY, z);
     for (String s : target) MoveTool.ring(g2, map, Data.SPACES.get(s), MoveTool.TWO, z);
     for (String s : hover) MoveTool.ring(g2, map, Data.SPACES.get(s), MoveTool.FROM, z);

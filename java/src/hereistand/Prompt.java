@@ -38,7 +38,9 @@ final class Prompt {
   private static List<String> notNow = List.of();   // cards whose event can't be played now, with the reason    // the power the summary is for  // the impulse this computer passed for its player (no cards, 11)      // "Since your last impulse" lines, at the start of the player's impulse
   /** "Let it go on" for this player's Response windows on moves, assaults and naval moves, until this key changes: the
    *  impulse ("i#turn#impulse#card") or the turn ("t#turn"). Kept on this computer only: declining is always legal (6.1). */
-  private static String autoPass = "";      // the submenu the window shows ("a > b"), empty for the top level
+  private static String autoPass = "";
+  private static String[] coachPick;
+  private static String coachFor = "";      // the submenu the window shows ("a > b"), empty for the top level
 
   /** What the rules are waiting on, as one string: when it changes the window is rebuilt. */
   private static String step(String me) {
@@ -80,6 +82,9 @@ final class Prompt {
   }
 
   /** Called twice a second by the turn guide. */
+  /** Builds the window again now (the coach switched on or off). */
+  static void refreshNow() { shown = ""; dismissed = ""; ChoiceLights.coach(null); refresh(); }
+
   static void refresh() {
     final GameModule gm = GameModule.getGameModule();
     if (java.awt.GraphicsEnvironment.isHeadless()) return;
@@ -91,6 +96,7 @@ final class Prompt {
     Recap.track(own);   // what changed since each of this player's powers last acted (impulse, Diplomacy, deployment)
     final String me = current();
     if (me.isEmpty() || !Engine.players().contains(me) || Bot.plays(me)) { hide(); return; }
+    Coach.maybeReview(me);   // the turn just ended, reviewed (Training)
     // the player asked not to be asked again this impulse or turn: answer "let it go on" for them (6.1)
     final String[] rw = Response.window();
     if (rw != null && me.equals(Response.responder(rw)) && quiet(rw) && (autoPass.equals(impulseKey()) || autoPass.equals(turnKey()))) {
@@ -104,6 +110,8 @@ final class Prompt {
     shown = now;
     if (!waiting(me)) { hide(); return; }
     List<String[]> opts = Guide.personOptions();
+    coachFor = me;
+    coachPick = Coach.on() ? Coach.pick(me, opts) : null;   // from every option, the map's too
     String hint = "";
     if (spending(me)) {
       // spending CP: the steps that name a space are on the map (click a stack to move it; right-click a space or a
@@ -200,6 +208,15 @@ final class Prompt {
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
       list.add(h);
     }
+    ChoiceLights.coach(coachPick == null ? null : java.util.Arrays.copyOfRange(coachPick, 3, coachPick.length));
+    if (coachPick != null) {   // the coach's pick, with its reason (Training)
+      final String why = Coach.why(coachFor, coachPick);
+      final JLabel h = new JLabel("<html><body style='width:300px'><span style='color:#007a33'><b>Coach:</b> " + esc(coachPick[1])
+                                  + (why.isEmpty() ? "" : ". " + esc(why)) + "</span></body></html>");
+      h.setToolTipText("The play the bots would make for you; its spaces are ringed in green. Turn it off in the Training menu.");
+      h.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+      list.add(h);
+    }
     if (!hint.isEmpty()) {
       final JLabel h = new JLabel("<html><body style='width:300px'>" + esc(hint) + "</body></html>");
       h.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
@@ -241,7 +258,8 @@ final class Prompt {
         list.add(h);
       }
       for (String[] o : e.getValue()) {
-        final JButton b = new JButton("<html><body style='width:280px'>" + esc(o[1]) + "</body></html>");
+        final boolean pick = coachPick != null && java.util.Arrays.equals(o, coachPick);
+        final JButton b = new JButton("<html><body style='width:280px'>" + (pick ? "<span style='color:#007a33'>&#9733;</span> " : "") + esc(o[1]) + "</body></html>");
         b.setAlignmentX(0f);
         b.setHorizontalAlignment(JButton.LEFT);
         final String action = o[2];
@@ -252,7 +270,9 @@ final class Prompt {
           @Override public void mouseEntered(java.awt.event.MouseEvent ev) { ChoiceLights.hover(args); }
           @Override public void mouseExited(java.awt.event.MouseEvent ev) { ChoiceLights.hover(null); }
         });
-        b.addActionListener(ev -> { drill = ""; ChoiceLights.hover(null); Guide.run(action, args); shown = ""; refresh(); });
+        final String[] cp = coachPick;
+        final String who = coachFor;
+        b.addActionListener(ev -> { drill = ""; ChoiceLights.hover(null); Coach.chose(who, o, cp); Guide.run(action, args); shown = ""; refresh(); });
         list.add(b);
       }
       for (String sub : subs.getOrDefault(e.getKey(), java.util.Set.of())) {
