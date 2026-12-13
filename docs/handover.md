@@ -29,9 +29,9 @@ Status on 10 December 2026:
   Prompt title names the power, Winter.block message; U6/U7 Guide.hint (popup by the pointer, 5 s) for refusals and
   click hints; U8 Deals.propose message; U9 MoveTool room labels, Winter.fullNote short; U10 HandBar tooltip.
   L1 Luck in Engine.victory; L2 Actions CP left; L3 Events no extra line; L5 Segments.done silent; L17 Land.lose(rule),
-  "(11)" dropped; L18 Engine Turn 1 line; L19 NewWorld Cabot. Still open: L4 (one line per run of passes), L6-L16
-  except as above (undo lines, Buda double battle, Tercios dice, victory line, raw Vassal lines, piracy/St Peter's
-  merges, batched placements, adjectives), U5 dimming the other power's stacks, the "withhold the garrison" choice.
+  "(11)" dropped; L18 Engine Turn 1 line; L19 NewWorld Cabot; L7 Steps "Undone:"; L8 Land.battle jan line; L9
+  Land.tercioNote; L11 VP.decide counted line; L14 Actions.stPeters; L15 Diplo.drawMain(pw, n). Still open: L4 (one
+  line per run of passes), L12 raw Vassal lines, L13 piracy merge, L15 unit placements, L16 adjectives, U5 dimming the other power's stacks, the "withhold the garrison" choice.
 - R2 reading checked (19.3 step 2 vs exception 1): only the Protestant moves on to the next nearest fortress when the
   nearest is full; others go to the nearest or the capital.
 
