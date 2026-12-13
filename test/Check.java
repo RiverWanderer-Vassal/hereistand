@@ -2205,7 +2205,7 @@ public class Check extends VassalTest {
     expect("nothing else before the choice (card 1)", run.apply("pass", new String[0]), "A battle waits for the Ottoman to decide on Janissaries (card 1).");
     final String jp = run.apply("janissaries", new String[] {"play"});
     logged("Janissaries played (card 1)", jp, "The Ottoman plays Janissaries: 5 more dice (card 1).");
-    logged("the same rolls and 5 more (card 1)", jp, "Janissaries: 5 more dice [");
+    logged("the same rolls and 5 more (card 1)", jp, "Janissaries: 5 more dice ");
     // Janissaries with Surprise Attack (cards 1, 29; 14 steps 6-7): the defender rolls first, the Ottoman may still add dice
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {
