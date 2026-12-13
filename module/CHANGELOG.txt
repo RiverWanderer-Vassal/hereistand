@@ -1,3 +1,9 @@
+v0.3.174 (Hungary review)
+- 1532 and Tournament: no false "Ottoman defeats Hungary-Bohemia" (and 2 VP) at the first battle; Hungary was defeated before these scenarios.
+- After a Diplomatic Marriage, besieged Hungarian units are eliminated at Hungary's defeat (22.5).
+- A passive defender (Hungary, an independent) that withdraws inside a fortress the winners don't outnumber: no siege, the winners retreat (14 step 12, 15.3).
+- Log: Hungary's defeat cites 22.5 for the control changes, says which Hungarian units stay for the Hapsburgs, and "nowhere to retreat" says why (e.g. Mohacs is Hungary-controlled).
+
 v0.3.173
 - The Turn marker moves to the current turn on the Turn Track (it stayed on the first turn). An old save puts it right at its next action.
 

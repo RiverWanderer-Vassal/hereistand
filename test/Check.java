@@ -3328,6 +3328,12 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method prop = engine.getDeclaredMethod("prop", String.class);
     prop.setAccessible(true);
     expect("1532: the Schmalkaldic League has formed (21.6)", prop.invoke(null, "Schmalkaldic"), "true");
+    { // Hungary review 2: 1532 starts after Mohacs: no 22.5 defeat (and no 2 VP) at the first battle
+      final java.lang.reflect.Method hc = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("hungaryCheck");
+      hc.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { hc.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("1532: no Hungary-Bohemia defeat (22.5) at set-up", prop.invoke(null, "HungaryDefeated"), "");
+    }
     final Class<?> rel = Class.forName("hereistand.Religion", true, cl);
     final Class<?> data = Class.forName("hereistand.Data", true, cl);
     final java.lang.reflect.Field sf = data.getDeclaredField("SPACES");
