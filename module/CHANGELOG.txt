@@ -1,3 +1,6 @@
+v0.3.176
+- Splitting a stack (Winter, moves, Spring) makes up the units going and those staying together, and if the counters run short, first remakes the power's other stacks with fewer counters to free small ones (5.2). "5 of 6 regulars" from Marseille had been refused.
+
 v0.3.175
 - Hands: cards you may play as their event now are framed green. A click on a card in your hand offers Event or CP straight away (right-click still works).
 - The "Your impulse" lesson says so.

@@ -109,6 +109,29 @@ final class Counters {
     return minorChange(pw, total, others, faces, 0, new ArrayList<>());
   }
 
+  /** Every way the minor's counter mix makes up total (biggest faces first). */
+  static List<List<Integer>> minorChanges(String pw, int total, List<Integer> others, String type) {
+    final List<List<Integer>> out = new ArrayList<>();
+    minorAll(pw, total, others, Land.DENOMS.getOrDefault(type, List.of(1)), 0, new ArrayList<>(), out);
+    return out;
+  }
+
+  private static void minorAll(String pw, int left, List<Integer> others, List<Integer> faces, int from, List<Integer> sofar, List<List<Integer>> out) {
+    if (out.size() > 200) return;
+    if (left == 0) {
+      final List<Integer> all = new ArrayList<>(others);
+      all.addAll(sofar);
+      if (fits(pw, all)) out.add(new ArrayList<>(sofar));
+      return;
+    }
+    for (int i = from; i < faces.size(); i++) {
+      if (faces.get(i) > left) continue;
+      sofar.add(faces.get(i));
+      minorAll(pw, left - faces.get(i), others, faces, i, sofar, out);
+      sofar.remove(sofar.size() - 1);
+    }
+  }
+
   private static List<Integer> minorChange(String pw, int left, List<Integer> others, List<Integer> faces, int from,
       List<Integer> sofar) {
     if (left == 0) {
@@ -193,7 +216,18 @@ final class Counters {
    * counters that already add up to n are used as they are. Returns the command, or null when the counter mix can't
    * make it (5.2).
    */
-  static Command split(String type, Data.Space s, int n, List<GamePiece> moving) {
+  static Command split(String type, Data.Space s, int n, List<GamePiece> moving) { return split(type, s, n, moving, true); }
+
+  /** This type's stacks in every other space made up with the fewest counters (only while no move or battle holds
+   *  pieces by id). */
+  static Command tidyOthers(String type, Data.Space s) {
+    if (!Engine.prop("Land").isEmpty()) return new NullCommand();
+    Command c = new NullCommand();
+    for (Data.Space o : Data.SPACES.values()) if (o != s) c = c.append(tidy(type, o));
+    return c;
+  }
+
+  private static Command split(String type, Data.Space s, int n, List<GamePiece> moving, boolean retry) {
     final List<GamePiece> here = stack(type, s);
     final int total = Land.units(here);
     if (n <= 0) return new NullCommand();
@@ -203,12 +237,21 @@ final class Counters {
     final String pw = power(type);
     Command c = new NullCommand();
     if (MINOR.containsKey(pw)) {
-      final List<Integer> go = minorChange(pw, n, minorInUse(pw, here), type);
-      if (go == null) return null;
-      final List<Integer> others = new ArrayList<>(minorInUse(pw, here));
-      others.addAll(go);
-      final List<Integer> stay = minorChange(pw, total - n, others, type);
-      if (stay == null) return null;
+      List<Integer> go = null, stay = null;
+      for (List<Integer> g : minorChanges(pw, n, minorInUse(pw, here), type)) {   // going and staying made up together (5.2)
+        final List<Integer> others = new ArrayList<>(minorInUse(pw, here));
+        others.addAll(g);
+        final List<Integer> st = minorChange(pw, total - n, others, type);
+        if (st != null) { go = g; stay = st; break; }
+      }
+      if (go == null && !retry) return null;
+      if (go == null) {
+        final Command t = tidyOthers(type, s);
+        if (t.isNull()) return null;
+        final Command r = split(type, s, n, moving, false);
+        if (r == null) { t.getUndoCommand().execute(); return null; }
+        return t.append(r);
+      }
       for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
       for (int d : stay) { final GamePiece g = Religion.clone(type + " (" + d + ")"); if (g != null) c = c.append(Land.place(g, s)); }
       for (int d : go) { final GamePiece g = Religion.clone(type + " (" + d + ")"); if (g != null) { c = c.append(Land.place(g, s)); moving.add(g); } }
@@ -216,12 +259,23 @@ final class Counters {
     }
     if (!LAND.containsKey(pw)) return null;
     final int[] free = free(pw, here);
-    final int[] go = change(n, free, type);
-    if (go == null) return null;
-    final int[] left = free.clone();
-    for (int i = 0; i < 4; i++) left[i] -= go[i];
-    final int[] stay = change(total - n, left, type);
-    if (stay == null) return null;
+    int[] go = null, stay = null;
+    for (int[] g : changes(n, free, type)) {   // the units going and those staying are made up together (5.2)
+      final int[] left = free.clone();
+      for (int i = 0; i < 4; i++) left[i] -= g[i];
+      final int[] st = change(total - n, left, type);
+      if (st != null && (go == null || sum(g) + sum(st) < sum(go) + sum(stay))) { go = g; stay = st; }
+    }
+    if (go == null && !retry) return null;
+    if (go == null) {
+      // the pool is short: make up this power's other stacks of the type with the fewest counters, which frees
+      // small ones (5.2; Mark, 2026-12-13: "a 6 for 1 swap will work"), then try once more
+      final Command t = tidyOthers(type, s);
+      if (t.isNull()) return null;
+      final Command r = split(type, s, n, moving, false);
+      if (r == null) { t.getUndoCommand().execute(); return null; }
+      return t.append(r);
+    }
     for (GamePiece g : here) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
     c = c.append(place(type, stay, s));
     for (int d : DENOMS) {
@@ -248,16 +302,32 @@ final class Counters {
     return null;
   }
 
-  /** How to make up `total` from the free counters, biggest first: counts per denomination index, or null. */
+  /** How to make up `total` from the free counters with the fewest counters: counts per denomination index, or null. */
   static int[] change(int total, int[] free, String type) {
-    final int[] use = new int[4];
+    final List<int[]> all = changes(total, free, type);
+    return all.isEmpty() ? null : all.get(0);
+  }
+
+  /** Every way to make up `total` from the free counters, fewest counters first (a greedy pick could use up the
+   *  counter the units staying behind need: Mark, 2026-12-13, 5 of 6 regulars refused). */
+  static List<int[]> changes(int total, int[] free, String type) {
     final List<Integer> printed = Land.DENOMS.getOrDefault(type, List.of(1));
-    int left = total;
-    for (int d : DENOMS) {
-      if (!printed.contains(d)) continue;
-      while (left >= d && use[idx(d)] < free[idx(d)]) { use[idx(d)]++; left -= d; }
+    final List<int[]> out = new ArrayList<>();
+    changes(total, free, printed, 0, new int[4], out);
+    out.sort(java.util.Comparator.comparingInt(Counters::sum));
+    return out;
+  }
+
+  private static void changes(int left, int[] free, List<Integer> printed, int di, int[] use, List<int[]> out) {
+    if (left == 0) { out.add(use.clone()); return; }
+    if (di >= DENOMS.length || out.size() > 200) return;
+    final int d = DENOMS[di];
+    final int max = printed.contains(d) ? Math.min(free[idx(d)], left / d) : 0;
+    for (int k = max; k >= 0; k--) {
+      use[idx(d)] = k;
+      changes(left - k * d, free, printed, di + 1, use, out);
     }
-    return left == 0 ? use : null;
+    use[idx(d)] = 0;
   }
 
   /** The most units of this type that can be added to the space now, the stack made up again if need be. */
