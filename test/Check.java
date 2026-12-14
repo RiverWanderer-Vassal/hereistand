@@ -2139,6 +2139,16 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method evStep = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("step");
     final java.lang.reflect.Method evCh = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
     evStep.setAccessible(true); evCh.setAccessible(true);
+    { // Mark, 2026-12-14: events judged on the board (Unpaid Mercenaries, Unsanitary Camp); never against ourselves
+      final Class<?> botC = Class.forName("hereistand.Bot", true, cl);
+      final java.lang.reflect.Method foeM = botC.getDeclaredMethod("foe", String.class, String.class);
+      final java.lang.reflect.Method evM = botC.getDeclaredMethod("eventValue", String.class, int.class);
+      foeM.setAccessible(true); evM.setAccessible(true);
+      expect("harming our own units counts against the play", foeM.invoke(null, "France", "France"), -1.0);
+      final double um = (Double) evM.invoke(null, "France", 106);
+      System.out.println("  Unpaid Mercenaries worth to France now: " + um);
+      expect("Unpaid Mercenaries: worth nothing, or more than its 3 CP", um == 0 || um > 44, true);
+    }
     { // the coach's discard, directly: Andrea Doria's event (Genoa) is worth more to France than The Wartburg's CP
       final java.lang.reflect.Method wm = Class.forName("hereistand.Bot", true, cl).getDeclaredMethod("worth", String.class, String.class, VASSAL.counters.GamePiece.class);
       wm.setAccessible(true);

@@ -420,6 +420,16 @@ final class Military {
   }
 
   /** "space|power" for each major power's stack of land units (allied minors count with it). */
+  /** A power's land units (or only its mercenaries) in a space or Foreign War card, as counted for the bots. */
+  static int unitsAt(String space, String pw, boolean mercOnly) {
+    int n = 0;
+    for (Data.Space s : spacesAndWars()) {
+      if (!s.name.equals(space)) continue;
+      for (GamePiece g : Land.army(s, pw, null)) if (Land.isUnit(g) && (!mercOnly || "mercenary".equals(Land.kind(g)))) n += Land.strength(g);
+    }
+    return n;
+  }
+
   static List<String> campChoices() {
     final List<String> out = new ArrayList<>();
     for (Data.Space s : spacesAndWars()) {
