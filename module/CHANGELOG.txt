@@ -1,3 +1,6 @@
+v0.3.188
+- Card review fixes, part 1: Maurice of Saxony only for the Hapsburgs or the Protestant; Roxelana gives the Ottoman 4 CP plus one free assault by Suleiman's formation; Dissolution of the Monasteries lets England draw 2 cards (six-player card); Defender of the Faith played by England draws England 1 card; Janissaries never in unrest or a pirate haven, and may go on Ottoman foreign war cards; a Mandatory Event is never picked for a discard (Spanish Inquisition, Thomas More, Sack of Rome); Julia Gonzaga needs Barbary Pirates; Corsair Raid's lost card is drawn at random, never a Home card.
+
 v0.3.187
 - Pirate Haven may be played as an event by any power; the Ottoman resolves it (6.1). It was refused to everyone but the Ottoman.
 

@@ -233,13 +233,11 @@ final class WorldEvents {
     return null;
   }
 
-  /** Spaces Suleiman's formation may assault for free: fortified, besieged, as 15.1 allows, siege begun this impulse too. */
-  static List<Data.Space> roxelanaTargets() {
-    final List<Data.Space> out = new ArrayList<>();
+  /** Whether Suleiman is in this space (Roxelana's free assault, card 42). */
+  static boolean suleimanAt(String space) {
     final GamePiece s = suleiman();
     final Data.Space at = s == null ? null : WarEvents.spaceOf(s);
-    if (at != null && Land.assaultBlock("Ottoman", at, true).isEmpty()) out.add(at);
-    return out;
+    return at != null && at.name.equals(space);
   }
 
   static boolean suleimanReturnable() {
@@ -269,8 +267,7 @@ final class WorldEvents {
   static String block(int n, String pw) {
     switch (n) {
       case 42:
-        if ("Ottoman".equals(pw) && roxelanaTargets().isEmpty()) return "Roxelana: Suleiman's formation has no space it may assault now (card 42).";
-        return "";
+        return "";   // any power, 4 CP (card review P2: the Ottoman too, with a free assault for Suleiman's formation)
       case 48: return galleonPowers().isEmpty() ? "Every power already has Galleons (card 48)." : "";
       case 49: return raiderPowers().isEmpty() ? "No power may place a Raider: England, France or the Protestant needs a home port under Protestant influence and no Raider in play (card 49)." : "";
       case 50: return mercatorPowers().isEmpty() ? "No power may launch a voyage of exploration now (card 50; 20.2)." : "";
@@ -301,7 +298,9 @@ final class WorldEvents {
     switch (n) {
       case 42:
         if ("Ottoman".equals(pw)) {
-          return Events.set("roxelana", "Ottoman", "1", "").append(Setup.say("Roxelana: Suleiman's formation may make one free assault, even on a space put under siege this impulse (card 42; FAQ)."));
+          // "May be played by any player as 4 CPs. If played by Ottoman, formation with Suleiman gets one free assault"
+          return Engine.set("CP", "4").append(Engine.set("Roxelana", "1"))
+                 .append(Setup.say("Roxelana: the Ottoman has 4 CP, and Suleiman's formation may make one assault at no CP cost this impulse, even on a space put under siege this impulse (card 42)."));
         }
         {
           final Command c = Engine.set("CP", "4").append(Setup.say("Roxelana: " + pw + " has 4 CP and may spend 2 of them to send Suleiman to Istanbul (card 42)."));
@@ -417,18 +416,18 @@ final class WorldEvents {
   static Command spanishInquisition() {
     Command c = Events.flips("spanish", "Catholic", 2, "Spanish Inquisition: 2 Protestant spaces in the Spanish language zone back to Catholic (card 58).");
     if (spanishCards().isEmpty()) {
-      c = c.append(Setup.say("Spanish Inquisition: England and the Protestant have no card the Hapsburgs may discard (card 58; FAQ: never a Home card)."));
+      c = c.append(Setup.say("Spanish Inquisition: England and the Protestant have no card the Hapsburgs may discard (card 58; FAQ: never a Home card; 6.1: never a Mandatory Event)."));
       return c.append(afterSpanishDiscard());
     }
     c = c.append(HisHands.show("England", "Hapsburg", "Spanish Inquisition (card 58)")).append(HisHands.show("Protestant", "Hapsburg", "Spanish Inquisition (card 58)"));
     return c.append(Events.set("spaninq", "Hapsburg", "1", "")).append(Setup.say("Spanish Inquisition: the Hapsburgs review the English and Protestant hands and pick a card to discard (card 58)."));
   }
 
-  /** "power~card" the Hapsburgs may discard: never a Home card (FAQ). */
+  /** "power~card" the Hapsburgs may discard: never a Home card (FAQ) or a Mandatory Event (6.1). */
   static List<String[]> spanishCards() {
     final List<String[]> out = new ArrayList<>();
     for (String pw : List.of("England", "Protestant")) {
-      for (GamePiece p : Events.drawable(pw)) if (!HisHands.isHidden(p)) out.add(new String[] {pw, Engine.name(p), Engine.name(p)});
+      for (GamePiece p : Events.discardable(pw)) if (!HisHands.isHidden(p)) out.add(new String[] {pw, Engine.name(p), Engine.name(p)});
       // hidden hands: the cards the service showed the Hapsburgs (HisHands.show)
       for (String[] k : HisHands.shown(pw, "Hapsburg")) out.add(new String[] {pw, k[0], k[1]});
       if (HisHands.on() && HisHands.slots(pw).size() > 0 && HisHands.shown(pw, "Hapsburg").isEmpty()) {
@@ -470,6 +469,13 @@ final class WorldEvents {
     return c.append(Events.set("janegrey", pw, "1", names));
   }
 
+  /** Thomas More's discard: England chooses, never a Home card or Mandatory Event; skipped if only those are left (6.1). */
+  static Command moreDiscard() {
+    final List<GamePiece> l = Events.discardable("England");
+    if (l.isEmpty()) return Setup.say("Thomas More: England holds only Home cards and Mandatory Events, so it discards nothing (6.1).");
+    return Events.set("morediscard", "England", "1", "");
+  }
+
   static Command thomasMore(String pw) {
     final boolean executed = "England".equals(pw) || "Protestant".equals(pw);
     if (executed) {
@@ -479,7 +485,7 @@ final class WorldEvents {
       final GamePiece m = Religion.clone("Thomas More");
       if (at != null && m != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, new Point(at[0], at[1] + 30)));
       c = c.append(Diplo.drawMain("England"));
-      return c.append(Events.set("morediscard", "England", "1", ""));
+      return c.append(moreDiscard());
     }
     Command c = Setup.say("Thomas More: the Papacy calls a debate with 1 extra die each round, 3 if it is in England (card 112).");
     if (Henry.status() >= 2) c = c.append(Henry.removeCard(112)).append(Setup.say("Henry has married Anne Boleyn: Thomas More leaves the game (card 112)."));
@@ -488,13 +494,12 @@ final class WorldEvents {
 
   // ------------------------------------------------------------------ steps
 
-  static final List<String> STEPS = List.of("roxelana", "roxelana2", "galleons", "raiders", "mercator", "plantations", "potosi", "fountain", "cibola",
+  static final List<String> STEPS = List.of("roxelana2", "galleons", "raiders", "mercator", "plantations", "potosi", "fountain", "cibola",
                                             "governor", "spaninq", "spandebate", "janegrey", "morediscard", "moredebate", "scots");
 
   static String title(String[] st) {
     if (!STEPS.contains(st[0])) return null;
     switch (st[0]) {
-      case "roxelana": return "Ottoman: Roxelana, a free assault?";
       case "roxelana2": return st[1] + ": Roxelana, send Suleiman to Istanbul for 2 CP?";
       case "galleons": return st[1] + ": Galleons, for which power?";
       case "raiders": return st[1] + ": Huguenot Raiders, for which power?";
@@ -518,10 +523,6 @@ final class WorldEvents {
   static boolean choices(String[] st, List<String[]> out) {
     if (!STEPS.contains(st[0])) return false;
     switch (st[0]) {
-      case "roxelana":
-        for (Data.Space s : roxelanaTargets()) out.add(new String[] {"Assault " + s.name + " (no CP)", "estep", "space", s.name});
-        out.add(new String[] {"No assault", "estep", "none"});
-        break;
       case "roxelana2":
         out.add(new String[] {"Send Suleiman to Istanbul (2 of the 4 CP)", "estep", "send"});
         out.add(new String[] {"Keep all 4 CP", "estep", "none"});
@@ -559,7 +560,7 @@ final class WorldEvents {
         }
         break;
       }
-      case "morediscard": for (GamePiece p : Events.drawable("England")) out.add(new String[] {"Discard " + Engine.name(p), "estep", "card", Engine.name(p)}); break;
+      case "morediscard": for (GamePiece p : Events.discardable("England")) out.add(new String[] {"Discard " + Engine.name(p), "estep", "card", Engine.name(p)}); break;
       default:
         for (GamePiece g : raidLeaders()) for (Data.Space s : scottishHomes()) {
           out.add(new String[] {Engine.name(g) + " to " + s.name + ", then 3 CP", "estep", "leader", Engine.name(g), s.name});
@@ -578,11 +579,6 @@ final class WorldEvents {
     for (String[] o : ch) if (Arrays.equals(Arrays.copyOfRange(o, 2, o.length), a)) ok = true;
     if (!ok) return Engine.refuse(title(st) + ": choose one of the options offered.");
     switch (st[0]) {
-      case "roxelana": {
-        if ("none".equals(what)) return Events.done().append(Setup.say("Roxelana: no assault (card 42)."));
-        final Data.Space s = Data.SPACES.get(arg);
-        return Events.done().append(Setup.say("Roxelana: Suleiman's formation assaults " + s.name + " at no CP cost (card 42).")).append(Land.assault("Ottoman", s, rng));
-      }
       case "roxelana2": {
         if ("none".equals(what)) return Events.done().append(Setup.say("Roxelana: " + st[1] + " keeps all 4 CP (card 42)."));
         final Data.Space ist = Data.SPACES.get("Istanbul");
@@ -634,6 +630,7 @@ final class WorldEvents {
       }
       case "morediscard": {
         final GamePiece p = inHand("England", arg);
+        if (p == null || !Events.discardable("England").contains(p)) return Engine.refuse("Choose a card that is neither a Home card nor a Mandatory Event (6.1).");
         return Events.done().append(Response.discard(p)).append(Setup.say("Thomas More: England discards " + arg + " (card 112)."));
       }
       default: {

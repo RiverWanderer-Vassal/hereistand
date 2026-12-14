@@ -868,12 +868,11 @@ public class Check extends VassalTest {
     logged("Corsair Raid (203)", act(act, "diplo", "203 Corsair Raid"), "Corsair Raid: <img src='die");   // the dice as faces (Setup.dice)
     seeded.set(null, null);
     for (int i = 0; i < 4 && String.valueOf(propM.invoke(null, "DiploStep")).startsWith("corsair"); i++) {
-      final java.lang.reflect.Method mh = dev.getDeclaredMethod("mainHand", String.class);
+      final java.lang.reflect.Method mh = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("drawable", String.class);
       mh.setAccessible(true);
       final List<?> hand = (List<?>) mh.invoke(null, "Protestant");
-      if (!hand.isEmpty()) {
-        final String cn = String.valueOf(((GamePiece) hand.get(0)).getProperty("BasicName"));
-        logged("a Corsair Raid hit", act(act, "dstep", "card", cn), "Protestant discards " + cn + " (Corsair Raid).");
+      if (!hand.isEmpty()) {   // card review S8: random, never a Home card
+        logged("a Corsair Raid hit", act(act, "dstep", "card", "random"), "(Corsair Raid; FAQ: never a Home card).");
       }
       else {
         final java.lang.reflect.Method ms = dev.getDeclaredMethod("squadronChoices", String.class);
@@ -2144,6 +2143,27 @@ public class Check extends VassalTest {
       wb.setAccessible(true);
       expect("France may play Pirate Haven as an event (6.1)", String.valueOf(wb.invoke(null, 89, "France")).contains("Only the Ottoman"), false);
     }
+    { // card review 2026-12-14: Julia Gonzaga (S1), Mandatory Events never chosen for a discard (E11), Janissaries spaces (E8)
+      final java.lang.reflect.Method mb = Class.forName("hereistand.MoreEvents", true, cl).getDeclaredMethod("block", int.class, String.class);
+      final java.lang.reflect.Method bb = Class.forName("hereistand.Rulers", true, cl).getDeclaredMethod("barbary");
+      mb.setAccessible(true); bb.setAccessible(true);
+      expect("Julia Gonzaga needs Barbary Pirates (card 84)", String.valueOf(mb.invoke(null, 84, "Ottoman")).isEmpty(), (Boolean) bb.invoke(null));
+      final java.lang.reflect.Method dc = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("discardable", String.class);
+      final java.lang.reflect.Method ty = Class.forName("hereistand.Cards", true, cl).getDeclaredMethod("type", GamePiece.class);
+      dc.setAccessible(true); ty.setAccessible(true);
+      int mand = 0;
+      for (String pw : List.of("Ottoman", "Hapsburg", "England", "France", "Papacy", "Protestant")) {
+        for (Object g : (List<?>) dc.invoke(null, pw)) if ("Mandatory".equals(ty.invoke(null, g))) mand++;
+      }
+      expect("no Mandatory Event offered for a chosen discard (6.1)", mand, 0);
+      final java.lang.reflect.Method js = Class.forName("hereistand.Military", true, cl).getDeclaredMethod("janissarySpaces");
+      final java.lang.reflect.Method un = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("unrest", Class.forName("hereistand.Data$Space", true, cl));
+      final java.lang.reflect.Method hv = Class.forName("hereistand.MoreEvents", true, cl).getDeclaredMethod("haven", Class.forName("hereistand.Data$Space", true, cl));
+      js.setAccessible(true); un.setAccessible(true); hv.setAccessible(true);
+      int bad = 0;
+      for (Object sp : (List<?>) js.invoke(null)) if ((Boolean) un.invoke(null, sp) || (Boolean) hv.invoke(null, sp)) bad++;
+      expect("Janissaries never in unrest or a pirate haven (card 1; FAQ)", bad, 0);
+    }
     { // Mark, 2026-12-14: events judged on the board (Unpaid Mercenaries, Unsanitary Camp); never against ourselves
       final Class<?> botC = Class.forName("hereistand.Bot", true, cl);
       final java.lang.reflect.Method foeM = botC.getDeclaredMethod("foe", String.class, String.class);
@@ -3003,6 +3023,12 @@ public class Check extends VassalTest {
     // Roxelana played by another power (card 42)
     final String rx = playEv.apply("Hapsburg", 42);
     logged("Roxelana: 4 CP (card 42)", rx, "Roxelana: Hapsburg has 4 CP");
+    setP.accept("EventStep", "");
+    // card review P2: the Ottoman gets the 4 CP too, and a free assault with Suleiman's formation
+    final String rxo = playEv.apply("Ottoman", 42);
+    logged("Roxelana by the Ottoman: 4 CP (card 42)", rxo, "Roxelana: the Ottoman has 4 CP");
+    expect("Roxelana's free assault armed", String.valueOf(((java.util.function.Supplier<Object>) () -> { try { final java.lang.reflect.Method m = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("prop", String.class); m.setAccessible(true); return m.invoke(null, "Roxelana"); } catch (Exception e) { throw new RuntimeException(e); } }).get()), "1");
+    setP.accept("Roxelana", "");
     setP.accept("EventStep", "");
     // Scots Raid (card 97)
     final java.lang.reflect.Method actM = Class.forName("hereistand.Minor", true, cl).getDeclaredMethod("activate", String.class, String.class, String.class);

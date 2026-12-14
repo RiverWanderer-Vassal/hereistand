@@ -269,8 +269,10 @@ final class Actions {
     final String raid = WorldEvents.raidSpendBlock(action, arg);
     if (!raid.isEmpty()) return Engine.refuse(raid);
     final String bonus = Bonus.active();
-    int n = "Found Jesuit university".equals(action) && "Loyola".equals(bonus) ? 2 : costFor(action, pw);
-    if (n == 0) return Engine.refuse(pw + " can't take the " + action + " action (11.1, Action Summary).");
+    // Roxelana (card 42): Suleiman's formation makes one assault at no CP cost this impulse
+    final boolean rox = "Assault or foreign war".equals(action) && "Ottoman".equals(pw) && "1".equals(Engine.prop("Roxelana")) && WorldEvents.suleimanAt(arg);
+    int n = rox ? 0 : "Found Jesuit university".equals(action) && "Loyola".equals(bonus) ? 2 : costFor(action, pw);
+    if (n == 0 && !rox) return Engine.refuse(pw + " can't take the " + action + " action (11.1, Action Summary).");
     if (n > cp()) return Engine.refuse(action + " costs " + n + " CP; " + pw + " has " + cp() + " left (11.1).");
     String err = "";
     Command eff;
@@ -306,9 +308,11 @@ final class Actions {
         final Data.Space s = Data.SPACES.get(arg);
         if (s == null) return Engine.refuse("Name the space to assault (15.1).");
         final String by = Land.besieger(pw, s);
-        err = Land.assaultBlock(by, s);
+        err = rox ? Land.assaultBlock(by, s, true) : Land.assaultBlock(by, s);
         if (err.isEmpty()) { final Command w = Response.offer("assault", pw, action, arg); if (w != null) return w; }
-        eff = err.isEmpty() ? Land.assault(by, s, Engine.rng()) : null;
+        eff = !err.isEmpty() ? null : rox
+          ? Engine.set("Roxelana", "").append(Setup.say("Roxelana: Suleiman's formation assaults " + s.name + " at no CP cost (card 42).")).append(Land.assault(by, s, Engine.rng()))
+          : Land.assault(by, s, Engine.rng());
         break;
       }
       case "Call theological debate":

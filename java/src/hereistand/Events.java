@@ -85,6 +85,13 @@ final class Events {
     return out;
   }
 
+  /** Cards a player may choose to discard from that hand: never a Home card or a Mandatory Event (6.1; card review E11). */
+  static List<GamePiece> discardable(String pw) {
+    final List<GamePiece> out = new ArrayList<>();
+    for (GamePiece p : drawable(pw)) if (HisHands.isHidden(p) || !"Mandatory".equals(Cards.type(p))) out.add(p);
+    return out;
+  }
+
   /** A card at random from that hand to the discard pile (a Mandatory Event drawn this way is not triggered, 6.1). */
   static Command randomDiscard(String from, String why) {
     final List<GamePiece> h = drawable(from);
@@ -176,7 +183,9 @@ final class Events {
   static Command start(int n, String pw, Random rng) {
     switch (n) {
       case 11:
-        return attempts("Counter Reformation", ALL_ZONES, 3, "", "Defender of the Faith: the Papacy makes 3 Counter Reformation attempts in all language zones (card 11).");
+        // "If played by England, English player draws 1 extra card after the Counter Reformation attempts." (card review E6)
+        return attempts("Counter Reformation", ALL_ZONES, 3, "England".equals(pw) && !Engine.twoPlayer() ? "defender" : "",
+                        "Defender of the Faith: the Papacy makes 3 Counter Reformation attempts in all language zones" + ("England".equals(pw) ? "; then England draws 1 card" : "") + " (card 11).");
       case 15:
         return Engine.set("SocietyOfJesus", "true").append(jesuitStep("Society of Jesus: the Papacy places 2 Jesuit universities in Catholic spaces; it may now found more (card 15)."));
       case 17:
@@ -216,6 +225,9 @@ final class Events {
         return commit("Cranmer").append(attempts("Reformation", "English", 4, "englishhome,bcp-" + pw,
                 "Book of Common Prayer: 4 Reformation attempts in English home spaces, Calais included (card 62)."));
       case 63:
+        if (!Engine.twoPlayer())   // the six-player card: England draws 2, then 3 attempts (card review E1)
+          return Diplo.drawMain("England", 2).append(Setup.say("Dissolution of the Monasteries: England draws 2 cards (card 63)."))
+                 .append(attempts("Reformation", "English", 3, "", "Dissolution of the Monasteries: 3 Reformation attempts in the English language zone (card 63)."));
         return randomDiscard("Papacy", "Dissolution of the Monasteries")
                .append(attempts("Reformation", "English", 3, "", "Dissolution of the Monasteries: 3 Reformation attempts in the English language zone (card 63; Two-Player)."));
       case 64: return unrestStep(pw, "pilgrimage", 5, "Pilgrimage of Grace: unrest on up to 5 unoccupied English home spaces (card 64).");
@@ -295,6 +307,7 @@ final class Events {
   static Command afterAttempts(String flags) {
     for (String f : flags.split(",")) {
       if ("marydebate".equals(f)) return Rulers.maryDebate(Engine.rng());
+      if ("defender".equals(f)) return Diplo.drawMain("England", 1).append(Setup.say("Defender of the Faith: England draws 1 card (card 11)."));
       if (!f.startsWith("bcp-")) continue;
       final String pw = f.substring(4);
       final int r = Religion.die(Engine.rng(), "event");
