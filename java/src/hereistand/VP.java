@@ -105,6 +105,31 @@ final class VP {
     return total(pw);
   }
 
+  /** Victory as it stands, in one short line (Mark, issue 121: "easier to tell what true win condition is for 3 player
+   *  mode"): each power's VP as it counts for victory, a capped one shown "25, counts 21", then the targets (23.3). */
+  static String standing() {
+    final List<String> ps = Engine.players();
+    final List<String> each = new ArrayList<>();
+    String lead = "";
+    double hi = -1;
+    for (String pw : ps) {
+      final int v = total(pw), c = forVictory(pw);
+      each.add(pw + " " + (c == v ? String.valueOf(v) : v + ", counts " + c));
+      final double d = domination(pw);
+      if (d > hi) { hi = d; lead = pw; }
+    }
+    final int standard = "Tournament".equals(Engine.prop("ScenarioKey")) ? 23 : 25;
+    final int margin = Engine.twoPlayer() ? 8 : Cards.originalEdition() && "Tournament".equals(Engine.prop("ScenarioKey")) ? 4 : 5;
+    // the nearest rival for Domination is the best power of another player
+    double rival = -1;
+    for (String o : ps) if (!o.equals(lead) && !Engine.samePlayer(lead, o)) rival = Math.max(rival, domination(o));
+    final String gap = rival < 0 ? "" : " " + lead + " leads by " + fmt(hi - rival) + ".";
+    return "Victory: " + String.join("; ", each) + ". Wins at " + standard + "; from Turn 4, a " + margin + " VP lead"
+           + " over every other player." + gap;
+  }
+
+  private static String fmt(double d) { return d == Math.rint(d) ? String.valueOf((int) d) : String.format(java.util.Locale.ROOT, "%.1f", d); }
+
   /** The Victory Determination Phase (23.3; Two-Player 19). Returns the winner, or "" if the game goes on. */
   static String decide(StringBuilder why) {
     final List<String> ps = Engine.players();

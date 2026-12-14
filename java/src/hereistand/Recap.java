@@ -240,6 +240,10 @@ final class Recap {
     final String m0 = a.get("vp:" + me), m1 = b.get("vp:" + me);
     if (m0 != null && !m0.equals(m1)) out.add("Your victory points: " + m0 + " to " + m1 + ".");
     if (!vp.isEmpty()) out.add("Other powers' victory points: " + String.join("; ", vp) + ".");
+    // a player with two powers: how victory really stands (Scenario Book, Controlling 2 Powers; Mark, issue 121)
+    boolean two = false;
+    for (String o : Engine.players()) if (Engine.samePlayer(me, o)) two = true;
+    if (two && (m0 != null && !m0.equals(m1) || !vp.isEmpty())) out.add(VP.standing());
     if (!a.get("prot").equals(b.get("prot"))) out.add("Spaces under Protestant influence: " + a.get("prot") + " to " + b.get("prot") + ".");
     if (out.isEmpty()) out.add("Nothing has changed for you since your last turn to act.");
     return out;
