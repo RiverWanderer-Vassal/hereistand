@@ -30,7 +30,7 @@ own key; the host never sees talks), 5 cross-game player profiles (opt-in, Disco
   TalkMemory as "table talk, <kind>"; a threat adds a grudge once a turn. Talks read that memory in Negotiation.
 
 ## Trial (phase 1)
-By hand, with a key in ANTHROPIC_API_KEY:
+By hand, with a key in HIS_CLAUDE_API_KEY (or ANTHROPIC_API_KEY):
     TEST_PROPS="-Dbot.six=true -Dbot.human=France -Dbot.seed=N -Dclaude.trial=honest|liar|hard -Dbot.ms=3000000 -Dtest.watchdog.ms=3600000" ./build.sh
 A second Claude (TalkTrial) plays France's talks with a persona; out/claude-trial.txt has every exchange, cost, time per
 call, final VP and each bot's grudge against France. Baseline: the same seed without -Dclaude.trial (built-in
