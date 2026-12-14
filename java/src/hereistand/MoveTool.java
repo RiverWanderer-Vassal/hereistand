@@ -219,6 +219,11 @@ final class MoveTool {
    * puts the lights out; a click on the capital then gives the checklist of units, as before. Once per power a turn.
    */
   static void springPreview() {
+    if (stale()) {   // Mark, 2026-12-14: the deployment lights stayed after the phase was over
+      if (javax.swing.SwingUtilities.isEventDispatchThread()) disarm();
+      else javax.swing.SwingUtilities.invokeLater(() -> { if (stale()) disarm(); });
+      return;
+    }
     if (!Engine.enforced() || !"Spring Deployment".equals(Engine.prop("Phase")) || armed()) return;
     final String pw = Spring.next();
     final String key = Engine.turn() + ":" + pw;
@@ -242,6 +247,16 @@ final class MoveTool {
     javax.swing.SwingUtilities.invokeLater(() -> { if (!armed()) arm(from, Spring.BEST, to, "deploy"); });
   }
 
+  private static String armedFor = "";   // the power whose Spring Deployment is lit
+
+  /** Lights left from a step that is over: a deployment once that power has deployed or the phase ended, Winter after Winter. */
+  static boolean stale() {
+    if (!armed()) return false;
+    if ("deploy".equals(action)) return !"Spring Deployment".equals(Engine.phase()) || !Spring.next().equals(armedFor);
+    if ("winter".equals(action)) return !"Winter".equals(Engine.phase());
+    return false;
+  }
+
   static void arm(Data.Space s, String which, java.util.Map<String, Integer> to, String act) {
     final Map m = Engine.map(Religion.EUROPE);
     if (m == null) return;
@@ -249,6 +264,7 @@ final class MoveTool {
     from = s;
     ids = which;
     action = act;
+    armedFor = "deploy".equals(act) ? Spring.next() : "";
     lit.putAll(to);
     armedSea.clear();
     if ("move".equals(act)) for (String n : to.keySet()) if (sea.containsKey(n)) armedSea.put(n, sea.get(n));
