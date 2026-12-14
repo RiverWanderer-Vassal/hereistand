@@ -36,6 +36,7 @@ public class Welcome extends AbstractConfigurable implements GameComponent {
     Bot.install();           // the bots, on the computer that switched them on
     Training.install();      // the Training button: play the bots, the coach
     ClaudeSettings.install();   // Tools > Claude diplomacy: the optional Claude talks (Talks)
+    TableTalk.install();        // "@France ..." in the chat: Claude bots answer in public (9.1)
     HisDiscord.install();    // Discord status: the Discord app on this computer only, no server
     // sealed choices: the Diet of Worms cards (core-rules, "Sealed choices"; 18.1)
     vbase.sealed.Sealed.start(Worms.HOST);

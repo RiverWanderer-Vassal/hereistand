@@ -4097,7 +4097,11 @@ public class Check extends VassalTest {
         if (Integer.parseInt(m.group(2)) < -1 && bad.isEmpty()) bad = m.group(1);
       }
       String json;
+      if (req.contains("\"summary\"")) script[0] = "table";
       switch (script[0]) {
+        case "table":
+          json = "{\\\"reply\\\":\\\"Mind your own borders.\\\",\\\"kind\\\":\\\"threat\\\",\\\"summary\\\":\\\"France threatens war\\\"}";
+          break;
         case "offer-bad":
           script[0] = "talk";
           json = "{\\\"reply\\\":\\\"Take it all.\\\",\\\"action\\\":\\\"offer\\\",\\\"items\\\":[\\\"" + bad + "\\\"],\\\"promises\\\":[]}";
@@ -4161,6 +4165,24 @@ public class Check extends VassalTest {
     });
     expect("a promise is remembered", String.valueOf(prop.invoke(null, "TalkMemory")).contains("|they promised|no war on me"), true);
     logged("talks over", act(act, "talksdone"), "The talks with the bots are over.");
+    { // table talk (phase 3): "@pope ..." in the chat; the bot answers in public, remembers, and a threat is a grudge
+      final Class<?> tt = Class.forName("hereistand.TableTalk", true, cl);
+      final java.lang.reflect.Method addr = tt.getDeclaredMethod("addressed", String.class), ans = tt.getDeclaredMethod("answer", String.class, String.class, String.class);
+      addr.setAccessible(true); ans.setAccessible(true);
+      expect("chat addressed to a bot by any of its names", addr.invoke(null, "<Mark> - @pope and @France, beware"), List.of("Papacy"));
+      expect("the module's own lines are never answered", addr.invoke(null, "* @Papacy"), List.of());
+      final Object grudge0 = prop.invoke(null, "Grudges");
+      final VASSAL.command.Command said = (VASSAL.command.Command) ans.invoke(null, "Papacy", "France", "@pope I will march on Rome");
+      final StringBuilder l = new StringBuilder();
+      chat(said, l);
+      logged("the bot answers in the public chat (9.1)", l.toString(), "Papacy to France: \u201cMind your own borders.\u201d (table talk, not binding, 9.1).");
+      javax.swing.SwingUtilities.invokeAndWait(() -> GameModule.getGameModule().sendAndLog(said));
+      expect("the threat is remembered", String.valueOf(prop.invoke(null, "TalkMemory")).contains("|Papacy|France|table talk, threat|France threatens war"), true);
+      expect("and held against France", String.valueOf(prop.invoke(null, "Grudges")).length() > String.valueOf(grudge0).length(), true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) set.invoke(null, "Grudges", String.valueOf(grudge0))); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+    }
     // put the game back as it was for the tests after this one
     javax.swing.SwingUtilities.invokeAndWait(() -> {
       try {

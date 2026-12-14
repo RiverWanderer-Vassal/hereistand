@@ -1,3 +1,6 @@
+v0.3.196
+- Table talk with Claude bots (with Claude diplomacy on): write "@France, the Hapsburgs are massing at Milan" (or @pope, @Ottomans, @Luther...) in the chat at any time; the bot answers in the chat, in character, for all to see (9.1). Nothing said binds anyone; the bot remembers promises, threats and warnings, and holds a threat against you.
+
 v0.3.195
 - Claude diplomacy (optional, off by default): with your own Claude API key (Tools > Claude diplomacy…), talk privately with each bot power in the Negotiation Segment. The bot bargains in character within limits its own engine sets; every deal is checked by the rules and still announced and confirmed as 9.1 says. The bots wait until you choose "Talks are over". Bots remember offers, promises and whether deals were kept. The key stays on your computer; a per-game spending cap (default $5).
 

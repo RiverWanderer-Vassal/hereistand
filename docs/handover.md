@@ -15,6 +15,9 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Claude table talk (v0.3.196)
+- "@France ..." in the chat: the bot answers in public, remembers, a threat is a grudge (TableTalk; docs/claude-diplomacy.md).
+
 ## Claude diplomacy, solo (v0.3.195)
 - Optional, off by default; the player's own Claude API key (Tools > Claude diplomacy). Private talks with bot powers in
   the Negotiation Segment only (9.1); the engine sets the bot's limits and checks every term; agreed deals are announced
