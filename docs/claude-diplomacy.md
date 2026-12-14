@@ -38,3 +38,12 @@ diplomacy). -Dclaude.fake=true runs the harness with a stand-in (numbers meaning
 steps ignore its agreements (Talks.trialBreaker).
 Measure: deals carried out outside the rules or the bot's limits (target 0), VP vs baseline, liar punished, $ and
 seconds per reply for Haiku 5.5 and Sonnet 5.5 (-Dclaude.model=claude-haiku-5-5).
+
+## Trial results (phase 1, 2026-12-14, v0.3.198)
+Report: https://claude.ai/artifact/MsB6pdMmqidBTi42YnBk96. 33 games (Sonnet honest 8, liar 8, hard 4; Haiku 5; baseline
+8), $12.13 for both Claudes. No deal outside the rules or the bot's limits. France VP: built-in 19.2, Sonnet honest 17.8,
+liar 16.1 (grudges 21 vs 12: punished). The leak: Claude bots' greedy offers (towns for peace) that the stand-in took;
+once 8 towns for white peace gave the Hapsburgs a military win. Sonnet about $0.10 a turn of talks for both sides, Haiku
+about $0.007; both about 2 s a reply. Not fixed: bot stalls (14 of 33 games, 2 of 8 baselines), "VP 21 to 1" on a
+military win, seeds don't replay exactly (compare groups). Runs: build once, then `java ... Check` per game from its own
+directory (./build.sh runs the game twice, on two Vassal versions, paying twice).
