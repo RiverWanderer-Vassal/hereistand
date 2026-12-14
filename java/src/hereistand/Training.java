@@ -53,6 +53,10 @@ final class Training {
     strat.setToolTipText("Per scenario and power: wars and VP at the start, where VP come from, a plan, spaces on the map.");
     strat.addActionListener(e -> Walkthroughs.show());
     m.add(strat);
+    final JMenuItem guide = new JMenuItem("Strategy by power\u2026");
+    guide.setToolTipText("Each power's tips, openings, cards to want, and what differs between the editions.");
+    guide.addActionListener(e -> StrategyGuide.show());
+    m.add(guide);
     m.addSeparator();
     final JCheckBoxMenuItem les = new JCheckBoxMenuItem("Lessons as you play", Lessons.on());
     les.setToolTipText("A short lesson in the choice window the first time each kind of step comes up.");

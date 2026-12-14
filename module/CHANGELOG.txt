@@ -1,3 +1,6 @@
+v0.3.194
+- Training, "Strategy by power": a window with a tab per power (tips, both scenario openings, cards to want, where VP come from) and what differs for that power between the 500th Anniversary and original (2010) editions; it opens on the game's own edition and can switch.
+
 v0.3.193
 - Lessons (Training) follow the order of Ed Beach's "Learning Here I Stand in 20 Minutes or Less" (C3i Magazine, 2006): first powers and VP, the map and control, units and leaders, and a turn, one at a time; then each step's lesson when it first comes. New lessons: card types, building units, the New World. Credits name each source (C3i; the strategy guides from BoardGameGeek).
 

@@ -1946,6 +1946,16 @@ public class Check extends VassalTest {
       expect("the 1532 walkthrough for England: at peace, 9 VP", String.valueOf(wtM.invoke(null, "1532", "England")).contains("at peace; 9 VP"), true);
       expect("the 1532 walkthrough has the guides' Turn 4-5 openings (Mark, 2026-12-14)", String.valueOf(wtM.invoke(null, "1532", "Papacy")).contains("excommunicate Calvin first"), true);
       expect("the 1517 walkthrough has tips, no 1532 turns", String.valueOf(wtM.invoke(null, "1517", "France")).contains("<b>Tips:</b>") && !String.valueOf(wtM.invoke(null, "1517", "France")).contains("Turns 4 and 5"), true);
+      final java.lang.reflect.Method sgM = Class.forName("hereistand.StrategyGuide", true, cl).getDeclaredMethod("text", String.class, boolean.class);
+      sgM.setAccessible(true);
+      expect("strategy by power, France, original: Patron of the Arts is a die roll (Mark, 2026-12-14)", String.valueOf(sgM.invoke(null, "France", true)).contains("3-6 = 1 VP"), true);
+      expect("strategy by power, France, 500th: the Chateau Table", String.valueOf(sgM.invoke(null, "France", false)).contains("Chateau Table for VP"), true);
+      expect("strategy by power, Hapsburg: Imperial Coronation wanted only in the 500th", String.valueOf(sgM.invoke(null, "Hapsburg", false)).contains("Imperial Coronation.")
+             && !String.valueOf(sgM.invoke(null, "Hapsburg", true)).contains("Imperial Coronation, ") && !String.valueOf(sgM.invoke(null, "Hapsburg", true)).contains("Coronation."), true);
+      int noted = 0;
+      for (String pw : new String[] {"Ottoman", "Hapsburg", "England", "France", "Papacy", "Protestant"})
+        if (String.valueOf(sgM.invoke(null, pw, true)).contains("Original edition (2010):") && String.valueOf(sgM.invoke(null, pw, false)).contains("500th Anniversary Edition:")) noted++;
+      expect("strategy by power: every power has notes for both editions", noted, 6);
     }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,
