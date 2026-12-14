@@ -528,6 +528,12 @@ final class Policy {
 
   /** Adding this item to the draft with that partner: worth it when the bot gains, or when it buys the partner's yes. */
   static double draftScore(String pw, String partner, String it) {
+    // a deal agreed in talks with a person (Talks): exactly that deal, before any other with that partner
+    final List<String> agreed = it == null ? null : Talks.toAnnounce(pw, partner);
+    if (agreed != null) {
+      if (!Deals.draftPartner().isEmpty() && !partner.equals(Deals.draftPartner())) return -5;
+      return agreed.contains(it) && !(partner.equals(Deals.draftPartner()) && Deals.draft().contains(it)) ? 30 : -5;
+    }
     if (it == null || offeredNow(pw).contains(partner)) return -5;
     final String kind = it.split(":")[0];
     if (!OFFERS.contains(kind) && !"cards".equals(kind)) return -5;
@@ -552,6 +558,8 @@ final class Policy {
     final String b = Deals.draftPartner();
     if (b.isEmpty()) return -5;
     final List<String> d = Deals.draft();
+    final List<String> agreed = Talks.toAnnounce(pw, b);
+    if (agreed != null) return new java.util.HashSet<>(agreed).equals(new java.util.HashSet<>(d)) && Deals.check(pw, b, d).isEmpty() ? 40 : -5;
     return value(pw, pw, b, d) > 0 && value(b, pw, b, d) >= 0 && Deals.check(pw, b, d).isEmpty() ? 25 : -5;
   }
 

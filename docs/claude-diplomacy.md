@@ -1,0 +1,32 @@
+# Claude diplomacy (optional)
+
+Plan (Mark accepted 2026-12-14, "crack on"): https://claude.ai/artifact/98cKbUEB19WV5ZdHpH7PCD
+Phases: 1 trial, 2 solo Claude diplomacy, 3 table talk, 4 online secret talks on the Fair Play service (each player's
+own key; the host never sees talks), 5 cross-game player profiles (opt-in, Discord-keyed).
+
+## How it works (phase 2, v0.3.195)
+- Tools > "Claude diplomacy…" (ClaudeSettings): on/off, the player's Claude API key, model (Sonnet 5.5 default, Haiku
+  5.5, Opus 5.5), most a game may spend (default $5). Java preferences on this computer only; never in a save, log,
+  report or room. Standard Java HTTP (Claude.java), no SDK jar: vassal-base rule "standard Java and Vassal's API only".
+- Negotiation Segment (9.1, the only private talk): Talks.open sets TalkOpen when a person here has a bot partner; the
+  bots wait (Bot.step) until "Talks are over". Guide offers "Talk privately with X (Claude)" (TalkWindow, local).
+- Claude gets: SYSTEM (rules 9.1 and FAQ limits, persona, JSON answer), the brief (VP, wars, alliances, grudge, the
+  legal TERMS from Deals.items with each term's worth to the bot from Policy.itemValue, MEMORY of this person) and the
+  talk. It answers talk/offer/accept/reject with term ids. Talks.why re-checks: known ids, Deals.check, worth >= 0 to
+  the bot; a refused offer is asked again once with the reason, then stands as talk.
+- Agreed deals: property Agreed. The proposer (earlier in Impulse Order) drafts and announces exactly that deal
+  (Policy.draftScore/proposeScore), the partner confirms it (Bot "confirm" 30). Deals.answer -> Talks.answered (kept,
+  or broken + grudge); Deals.lapse -> Talks.close (not carried out = broken by whoever owed the next step).
+- Memory: TalkMemory lines turn|bot|person|kind|text (offers, agreed, promises, kept, broken), last 300. Solo: in the
+  save (a global property). Not hidden from someone who opens the save in an editor; online secrecy is phase 4.
+- Spend: ClaudeSpend; the window shows it; Talks.say refuses past the cap.
+
+## Trial (phase 1)
+By hand, with a key in ANTHROPIC_API_KEY:
+    TEST_PROPS="-Dbot.six=true -Dbot.human=France -Dbot.seed=N -Dclaude.trial=honest|liar|hard -Dbot.ms=3000000 -Dtest.watchdog.ms=3600000" ./build.sh
+A second Claude (TalkTrial) plays France's talks with a persona; out/claude-trial.txt has every exchange, cost, time per
+call, final VP and each bot's grudge against France. Baseline: the same seed without -Dclaude.trial (built-in
+diplomacy). -Dclaude.fake=true runs the harness with a stand-in (numbers meaningless). Liar: France's own bot-played
+steps ignore its agreements (Talks.trialBreaker).
+Measure: deals carried out outside the rules or the bot's limits (target 0), VP vs baseline, liar punished, $ and
+seconds per reply for Haiku 5.5 and Sonnet 5.5 (-Dclaude.model=claude-haiku-5-5).

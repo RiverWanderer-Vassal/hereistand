@@ -804,6 +804,7 @@ final class Guide {
   }
 
   static void run(String action, String... args) {
+    if ("talk".equals(action) && args.length > 1) { Talks.show(args[0], args[1]); return; }   // a private talk: this computer only
     if ("event".equals(action) && args.length > 0 && !confirmEvent(args[0])) return;
     if ("done".equals(action) && !confirmEnd()) return;
     final Command c = Engine.act(action, args);

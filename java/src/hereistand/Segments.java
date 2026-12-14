@@ -135,6 +135,7 @@ final class Segments {
     }
     final String pw = turnOf();
     if ("Negotiation".equals(seg())) {
+      out.addAll(Talks.choices());   // private talks with Claude bots, for any person here (9.1)
       out.addAll(Deals.choices(pw));
       if (!Engine.mayAct(pw)) return out;
     }
@@ -193,9 +194,9 @@ final class Segments {
                       .append(unkept()).append(Bot.floatOffers());
     if (Engine.turn() == 1) {
       return c.append(Engine.set("DSeg", "Negotiation")).append(Engine.set("DTurn", "England"))
-              .append(Setup.say("Turn 1: only England negotiates, with France and the Hapsburgs; no other segment (8.1)."));
+              .append(Setup.say("Turn 1: only England negotiates, with France and the Hapsburgs; no other segment (8.1).")).append(Talks.open());
     }
-    return c.append(enter("Negotiation"));
+    return c.append(enter("Negotiation")).append(Talks.open());
   }
 
   /** Enters a segment, with its first power. */

@@ -493,6 +493,7 @@ final class Engine {
       case "winter": return Winter.act(args);
       case "bots": return Bot.choose(args.length > 0 ? args[0] : "");
       case "dseg": return Segments.done();
+      case "talksdone": return Talks.done();
       case "sue": return Sue.act(args);
       case "draft": return Deals.draftAct(args);
       case "propose": return Deals.propose();
