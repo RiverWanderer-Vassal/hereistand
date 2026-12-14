@@ -77,17 +77,38 @@ final class Rulers {
     return c;
   }
 
-  /** A new leader takes the old one's place (Henry II for Francis I: the French player places him in Paris or the same
-   *  space; here the same space, or none when Francis is off the map, as in the Two-Player game after Winter). */
+  /** A new leader takes the old one's place: Dudley "in London or the same space as Henry", Henry II "in Paris or the
+   *  same space as Francis"; the owner chooses (FAQ). A captured old leader leaves the game and the new one goes to the
+   *  capital (card review E7). Two-Player: the same space, or none when the old one is off the map. */
   static Command swapLeader(String old, String now) {
+    for (GamePiece p : Engine.pieces(Engine.map(Religion.EUROPE))) if (now.equals(Engine.name(p))) return removeNamed(old);   // already in play (Dudley after Edward VI)
     GamePiece o = null;
     for (GamePiece p : Engine.pieces(Engine.map(Religion.EUROPE))) if (old.equals(Engine.name(p))) o = p;
-    if (o == null) return new NullCommand();
+    final String pw = "Henry II".equals(now) ? "France" : "England";
+    final Data.Space cap = Data.SPACES.get("France".equals(pw) ? "Paris" : "London");
+    if (o == null) {
+      if (Engine.twoPlayer()) return new NullCommand();
+      boolean held = false;
+      for (GamePiece g : Military.captured()) if (old.equals(Engine.name(g))) held = true;
+      if (!held) return new NullCommand();
+      return removeNamed(old).append(Diplo.leader(now, cap))
+             .append(Setup.say(old + " is a captive and leaves the game; " + now + " enters in " + cap.name + " (FAQ)."));
+    }
     final String at = String.valueOf(o.getProperty("LocationName"));
     final Data.Space s = Data.SPACES.get(at);
-    Command c = removeNamed(old);
-    if (s != null) c = c.append(Diplo.leader(now, s)).append(Setup.say(now + " takes " + old + "'s place in " + at + "."));
-    return c;
+    if (s == null) return removeNamed(old);
+    if (Engine.twoPlayer() || s == cap) return removeNamed(old).append(Diplo.leader(now, s)).append(Setup.say(now + " takes " + old + "'s place in " + at + "."));
+    return removeNamed(old).append(Events.set("newleader", pw, "1", now + "~" + old + "~" + s.name))
+                 .append(Setup.say(Data.The(pw) + " places " + now + " in " + cap.name + " or in " + s.name + ", where " + old + " stands (FAQ: the owner chooses)."));
+  }
+
+  /** The newleader step's answer: "space <name>". */
+  static Command placeNew(String[] st, String where) {
+    final String[] f = st[3].split("~");
+    final Data.Space cap = Data.SPACES.get("France".equals(st[1]) ? "Paris" : "London");
+    final Data.Space s = Data.SPACES.get(where);
+    if (s == null || s != cap && !s.name.equals(f[2])) return Engine.refuse("Choose " + cap.name + " or " + f[2] + ".");
+    return Events.done().append(removeNamed(f[1])).append(Diplo.leader(f[0], s)).append(Setup.say(f[0] + " takes " + f[1] + "'s place in " + s.name + "."));
   }
 
   /** Carries out a Mandatory Event; null if it is not one of these. */

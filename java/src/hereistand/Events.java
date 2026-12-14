@@ -297,7 +297,9 @@ final class Events {
         case "cloth":                                                                               // card 72
           if ((WarEvents.CLOTH_SPACES.contains(s.name) || "Hapsburg".equals(s.home) && List.of("German", "Italian").contains(s.language)) && !occupied(s)) out.add(s);
           break;
-        default: break;
+        default:
+          if (kind.startsWith("bull ") && kind.substring(5).equals(s.home) && !Religion.protestant(s) && !occupied(s)) out.add(s);   // Papal Bull, 21.5
+          break;
       }
     }
     return out;
@@ -484,10 +486,17 @@ final class Events {
       c = c.append(commit("Caraffa"));
       c = c.append(flips("inquisition", "Catholic", 2, "Papal Inquisition: 2 Protestant spaces in the Italian language zone back to Catholic (card 56)."));
     }
-    c = c.append(HisHands.show("Protestant", "Papacy", "Papal Inquisition (card 56)"));   // hidden hands: only the Papacy sees them
-    return c.append(set("inquisition", "Papacy", "1", ""))
+    if (!Engine.twoPlayer())   // "targets either England or Protestant" (card review E2)
+      return c.append(set("inquisition", "Papacy", "1", "")).append(Setup.say("Papal Inquisition: the Papacy chooses England or the Protestant, reviews that hand, then draws a card from it at random, takes a card"
+                                                                       + " from the discard pile, or calls a debate with 2 extra dice (card 56)."));
+    return c.append(inquisitionTarget("Protestant"))
             .append(Setup.say("Papal Inquisition: the Papacy reviews the Protestant hand, then draws a card from it at random, takes a card"
                               + " from the discard pile, or calls a debate with 2 extra dice (card 56)."));
+  }
+
+  static Command inquisitionTarget(String target) {
+    return HisHands.show(target, "Papacy", "Papal Inquisition (card 56)")   // hidden hands: only the Papacy sees them
+             .append(set("inquisition", "Papacy", "1", target));
   }
 
   // ------------------------------------------------------------------ Council of Trent (17)
@@ -647,7 +656,11 @@ final class Events {
         for (String k : zwingliChoices()) { final String[] f = k.split("\\|"); out.add(new String[] {f[1] + " in " + f[0], "estep", "unit", f[0], f[1]}); }
         break;
       case "inquisition":
-        if (!drawable("Protestant").isEmpty()) out.add(new String[] {"Draw a card at random from the Protestant hand", "estep", "draw"});
+        if (st[3].isEmpty()) {
+          for (String t : List.of("England", "Protestant")) out.add(new String[] {"Target " + Data.the(t) + " and review its hand", "estep", "target", t});
+          break;
+        }
+        if (!drawable(st[3]).isEmpty()) out.add(new String[] {"Draw a card at random from " + Data.the(st[3]) + "'s hand", "estep", "draw"});
         for (GamePiece p : retrievable("Papacy")) out.add(new String[] {"Take " + Engine.name(p) + " from the discard pile", "estep", "take", Engine.name(p)});
         for (String z : Debate.ZONES) if (Debate.block("Papacy", z).isEmpty()) out.add(new String[] {"Debate in the " + z + " zone, 2 extra dice", "estep", "debate", z});
         out.add(new String[] {"None of these", "estep", "done"});
@@ -718,12 +731,17 @@ final class Events {
         return done().append(zwingliKill(a[1], a[2]));
       case "inquisition":
         switch (what) {
+          case "target": {
+            if (!st[3].isEmpty() || a.length < 2 || !List.of("England", "Protestant").contains(a[1])) return Engine.refuse("Target England or the Protestant (card 56).");
+            return inquisitionTarget(a[1]).append(Setup.say("Papal Inquisition: the Papacy targets " + Data.the(a[1]) + " and reviews its hand (card 56)."));
+          }
           case "done": return done().append(Setup.say("Papal Inquisition: the Papacy takes nothing more."));
           case "draw": {
-            final List<GamePiece> h = drawable("Protestant");
-            if (h.isEmpty()) return Engine.refuse("The Protestant has no card that can be drawn.");
+            final String t = st[3].isEmpty() ? "Protestant" : st[3];
+            final List<GamePiece> h = drawable(t);
+            if (h.isEmpty()) return Engine.refuse(Data.The(t) + " has no card that can be drawn.");
             final GamePiece p = h.get(rng.nextInt(h.size()));
-            return done().append(toHand("Papacy", p)).append(Setup.say("Papal Inquisition: the Papacy draws a card at random from the Protestant hand (card 56)."));
+            return done().append(toHand("Papacy", p)).append(Setup.say("Papal Inquisition: the Papacy draws a card at random from " + Data.the(t) + "'s hand (card 56)."));
           }
           case "take": {
             for (GamePiece p : retrievable("Papacy")) {

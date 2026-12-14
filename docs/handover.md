@@ -15,6 +15,16 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Card review, group B (v0.3.189)
+- E2 Papal Inquisition (six-player): step "inquisition" first asks the target (England or the Protestant, st[3]), then
+  the hand is shown and drawn from. E4 Papal Bull: Military.bullRulers (grounds per 21.5: war with the Papacy, allied to
+  the Ottoman, Henry VIII with a Protestant English home space; never Henry's heirs, one French ruler only) and
+  bullReformers; property ExcomEver lists everyone ever excommunicated (none again on a later turn; 1532/Tournament start
+  with Luther). A ruler gets a -1 Card marker (ForeignWar.minusPoint) and unrest kind "bull <power>". E5 Thomas Cromwell:
+  Response window "bull" when Cranmer is the target (Response.answers 115; carryOn excommunicates). E7
+  Rulers.swapLeader: the owner chooses capital or the old leader's space (MoreEvents step "newleader"); a captured old
+  leader leaves the game and the new one enters in the capital; Two-Player unchanged.
+
 ## Card review, group A (v0.3.188)
 - Mark accepted every finding of the card review (Claude Doc "Here I Stand: card review (v0.3.187)"). Group A:
   P1 Maurice of Saxony only Hapsburg/Protestant (six-player); P2 Roxelana gives the Ottoman 4 CP and arms property
