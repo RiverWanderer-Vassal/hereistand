@@ -1,3 +1,7 @@
+v0.3.184
+- Each hand window shows that power's card as it stands (markers and ruler), to the right of the cards; zoom out to see it with a full hand.
+- On the power cards and the Religious Struggle display, pointing at a marker shows the printed slot beneath it, enlarged.
+
 v0.3.183
 - A major power's home key it holds carries its own square marker again (2.4): York regained at peace showed no marker. Older saves get the missing markers back on the next action.
 - Module Manager description: "Here I Stand - training & proof of concept module".

@@ -15,6 +15,13 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Power card in the hand, slot peek (v0.3.184)
+- Mark: "in my hand window - give me a image of my power card too" and hover on a marker in a slot shows the space beneath.
+  PowerCardView (Drawable on each "X hand"; hand board widened 5000 -> 6450, card at 5100,240): the power's card cut
+  from the Power Cards picture (3 x 2 grid of 1275 x 825), its markers (pieces inside that rectangle) and RulerCards.drawFor.
+  Repaints when the markers or ruler change (1 s check). SlotPeek: Power Cards and Religious Struggle maps, a popup with
+  the board picture under the marker (+20%), enlarged. Tests write out/power-card.png and out/slot-peek.png.
+
 ## Home keys keep a square marker (v0.3.183)
 - Mark: York, regained by England at peace (9.3 step 5), left bare. 2.4 rule 1: every key holds a square marker; the
   Scenario Book's SCM puts a major's own marker on its home keys. Land.ownKey(pw, s); Land.control, takeFortress and
