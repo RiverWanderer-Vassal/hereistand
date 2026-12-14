@@ -1,3 +1,7 @@
+v0.3.175
+- Hands: cards you may play as their event now are framed green. A click on a card in your hand offers Event or CP straight away (right-click still works).
+- The "Your impulse" lesson says so.
+
 v0.3.174 (Hungary review)
 - 1532 and Tournament: no false "Ottoman defeats Hungary-Bohemia" (and 2 VP) at the first battle; Hungary was defeated before these scenarios.
 - After a Diplomatic Marriage, besieged Hungarian units are eliminated at Hungary's defeat (22.5).

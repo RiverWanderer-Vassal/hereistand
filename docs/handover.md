@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Event cards framed, click to play (v0.3.175)
+- Mark: highlight cards playable as Event, then ask Event or CP when one is selected. HisMenu.EventGlow (Drawable on
+  each "X hand" map; a 1 s Swing timer rechecks Guide.personOptions "event" args while the hand shows) draws a green
+  frame; HisMenu.handClick on a plain left click shows the Event | N CP buttons (HisMenu.cardPlays, shared with the
+  right-click menu).
+
 ## Hungary review fixes (v0.3.174)
 - From the review thread "Review Hungary-Bohemia war handling" (memory hereistand-hungary-review), Mark: fix all five.
   1 in v0.3.172 (Land.captured). 2: Minor.hungaryCheck skips ScenarioKey 1532*/Tournament* (Mohacs already happened).

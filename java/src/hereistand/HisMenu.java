@@ -36,6 +36,7 @@ public class HisMenu extends MenuDisplayer {
     super.addTo(parent);
     if (!(parent instanceof VASSAL.build.module.Map)) return;
     final VASSAL.build.module.Map m = (VASSAL.build.module.Map) parent;
+    if (m.getMapName().endsWith(" hand")) { EventGlow.install(m); return; }
     if (!Religion.EUROPE.equals(m.getMapName()) && !"Power Cards".equals(m.getMapName())) return;
     javax.swing.ToolTipManager.sharedInstance().registerComponent(m.getView());
     m.getView().addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
@@ -46,6 +47,62 @@ public class HisMenu extends MenuDisplayer {
         if (!java.util.Objects.equals(tip, m.getView().getToolTipText())) m.getView().setToolTipText(tip);
       }
     });
+  }
+
+  /** In a hand, a green frame round each card the player may play as its event now (Mark, 2026-12-13); a click on a
+   *  card then offers Event or CP (handClick). Rechecked once a second while the hand is showing. */
+  static final class EventGlow implements VASSAL.build.module.map.Drawable {
+    static final java.awt.Color GLOW = new java.awt.Color(0, 190, 80);
+    private final VASSAL.build.module.Map m;
+    private java.util.Set<String> names = new java.util.HashSet<>();
+
+    private EventGlow(VASSAL.build.module.Map m) { this.m = m; }
+
+    static void install(VASSAL.build.module.Map m) {
+      final EventGlow g = new EventGlow(m);
+      m.addDrawComponent(g);
+      new javax.swing.Timer(1000, a -> g.refresh()).start();
+    }
+
+    private void refresh() {
+      if (!m.getView().isShowing()) return;
+      final java.util.Set<String> now = eventCards();
+      if (!now.equals(names)) { names = now; m.repaint(); }
+    }
+
+    /** The cards a person here may play as their event now. */
+    static java.util.Set<String> eventCards() {
+      final java.util.Set<String> out = new java.util.HashSet<>();
+      try {
+        if (Engine.prop("ScenarioKey").isEmpty()) return out;
+        for (String[] o : Guide.personOptions()) if (o.length > 3 && "event".equals(o[2])) out.addAll(Arrays.asList(o).subList(3, o.length));
+      }
+      catch (RuntimeException e) { /* no game yet */ }
+      return out;
+    }
+
+    @Override public void draw(java.awt.Graphics g, VASSAL.build.module.Map map) {
+      if (names.isEmpty()) return;
+      final java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+      g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+      final double os = map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX(), z = map.getZoom() * os;
+      for (GamePiece p : Engine.pieces(map)) {
+        if (!names.contains(Engine.name(p)) || !"card".equals(String.valueOf(p.getProperty("Kind")))) continue;
+        final java.awt.Rectangle r = p.boundingBox();
+        r.translate(p.getPosition().x, p.getPosition().y);
+        final java.awt.Rectangle d = map.mapToDrawing(r, os);
+        final float w = (float) Math.max(4, 10 * z);
+        g2.setStroke(new java.awt.BasicStroke(w + 3));
+        g2.setColor(java.awt.Color.BLACK);
+        g2.drawRoundRect(d.x - (int) w, d.y - (int) w, d.width + 2 * (int) w, d.height + 2 * (int) w, (int) (3 * w), (int) (3 * w));
+        g2.setStroke(new java.awt.BasicStroke(w));
+        g2.setColor(GLOW);
+        g2.drawRoundRect(d.x - (int) w, d.y - (int) w, d.width + 2 * (int) w, d.height + 2 * (int) w, (int) (3 * w), (int) (3 * w));
+      }
+      g2.dispose();
+    }
+
+    @Override public boolean drawAboveCounters() { return true; }
   }
 
   /** The note of the control marker under this map point, or null. Looks at the markers themselves, not the top piece:
@@ -125,6 +182,12 @@ public class HisMenu extends MenuDisplayer {
   public void mouseReleased(MouseEvent e) {
     super.mouseReleased(e);
     if (e.isConsumed() || !javax.swing.SwingUtilities.isLeftMouseButton(e) || e.isShiftDown() || e.isControlDown() || e.isMetaDown()) return;
+    if (pressedAt != null && pressedAt.distance(e.getPoint()) <= 4 && map.getMapName().endsWith(" hand")) {
+      GamePiece c = map.findPiece(e.getPoint(), targetSelector);
+      if (c instanceof Stack) c = ((Stack) c).topPiece();
+      if (c != null && "card".equals(String.valueOf(c.getProperty("Kind")))) { e.consume(); handClick(c, e.getPoint()); }
+      return;
+    }
     if (pressedAt == null || pressedAt.distance(e.getPoint()) > 4 || !Religion.EUROPE.equals(map.getMapName()) || MoveTool.armed()) return;
     GamePiece p = map.findPiece(e.getPoint(), targetSelector);
     if (p instanceof Stack) p = ((Stack) p).topPiece();
@@ -224,6 +287,16 @@ public class HisMenu extends MenuDisplayer {
       mv.addActionListener(a -> MoveTool.choose(here, mover));
       pop.insert(mv, i++);
     }
+    i = cardPlays(pop, p, acts, i);
+    for (JMenuItem it : items(acts)) pop.insert(it, i++);
+    if (pop.getComponentCount() > i) pop.insert(new JPopupMenu.Separator(), i);
+    if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
+    final Point s = map.mapToComponent(e.getPoint());
+    pop.show(map.getView(), s.x, s.y);
+  }
+
+  /** A card's two plays side by side, Event and CP, at row i of the menu; the rows used are taken out of acts. */
+  static int cardPlays(JPopupMenu pop, GamePiece p, List<String[]> acts, int i) {
     // a card's two plays side by side, Event and CP, each greyed with its reason when it can't be played (Fable review
     // U2: cards were played for CP, undone and replayed as events 17 times in one game)
     final String why = p == null ? "" : eventWhyNot(p, acts);
@@ -252,11 +325,27 @@ public class HisMenu extends MenuDisplayer {
       no.setToolTipText(why);
       pop.insert(no, i++);
     }
+    return i;
+  }
+
+  /** A plain left click on a card in a hand: the Event | CP choice at once (Mark, 2026-12-13: "highlight cards that can
+   *  be used as Event, then prompt event or CP when the card is selected"). */
+  private void handClick(GamePiece p, Point mapPt) {
+    final List<String[]> acts = of(p);
+    if (acts.isEmpty()) {
+      final String why = eventWhyNot(p, acts);
+      Guide.hint(why.isEmpty() ? Engine.name(p) + " can't be played now." : why);
+      return;
+    }
+    final JPopupMenu pop = new JPopupMenu();
+    final JMenuItem title = new JMenuItem(Engine.name(p));
+    title.setEnabled(false);
+    pop.add(title);
+    int i = cardPlays(pop, p, acts, 1);
     for (JMenuItem it : items(acts)) pop.insert(it, i++);
-    if (pop.getComponentCount() > i) pop.insert(new JPopupMenu.Separator(), i);
     if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
-    final Point s = map.mapToComponent(e.getPoint());
-    pop.show(map.getView(), s.x, s.y);
+    final Point sp = map.mapToComponent(mapPt);
+    pop.show(map.getView(), sp.x, sp.y);
   }
 
   /** The steps that name a space, as a menu at a point of the map view (nothing if there are none). */

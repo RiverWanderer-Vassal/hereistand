@@ -28,7 +28,7 @@ final class Lessons {
      "Each turn: Card Draw, Diplomacy, Spring Deployment, the Action Phase (one card per power in turn, round after round, until all pass), Winter, the New World, then the victory check. Turn 1 adds Luther's 95 Theses and the Diet of Worms.",
      "7"},
     {"impulse", "Your impulse",
-     "Play one card: as its event, or for CP (the number in its shield) to spend on actions. Mandatory Events are always played as events. You may pass only once your Home card and any Mandatory Event are played and you hold no more cards than your ruler's Administrative Rating.",
+     "Click a card in your hand: Event, or CP (the number in its shield) to spend. Cards framed green can be played as events now; Mandatory Events always are. You may pass once your Home card and any Mandatory Event are played and you hold no more cards than your ruler's Administrative Rating.",
      "6.1, 11"},
     {"move", "Spending CP and moving",
      "Each action has a CP cost (Reference Card, More menu). Moving a formation 1 space costs 1 CP, 2 over a pass. Without a leader a formation is at most 4 units; with leaders, up to their command ratings. On the map: click a stack, then a lit space.",

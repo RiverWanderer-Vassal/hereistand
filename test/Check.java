@@ -1594,6 +1594,16 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      { // hands: the cards a person may play as events now are framed (Mark, 2026-12-13); every name is a card
+        final java.lang.reflect.Method ecM = Class.forName("hereistand.HisMenu$EventGlow", true, cl).getDeclaredMethod("eventCards");
+        ecM.setAccessible(true);
+        final Object[] got = {null};
+        javax.swing.SwingUtilities.invokeAndWait(() -> { try { got[0] = ecM.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+        int bad = 0;
+        for (Object n : (java.util.Set<?>) got[0]) if (find(String.valueOf(n)) == null) bad++;
+        System.out.println("  Event cards framed now: " + got[0]);
+        expect("framed event cards are all cards in play", bad, 0);
+      }
       // a space's menu names the step, not the list's grouping (Mark, 2026-12-13: "French language zone (17): Paris" twice)
       final java.lang.reflect.Method txM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("text", String[].class, boolean.class);
       txM.setAccessible(true);
