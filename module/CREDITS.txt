@@ -7,7 +7,7 @@ Foundation: the community module Here I Stand (500th Anniversary Edition) v3.5.0
   first made by alfonso (v1.21). https://vassalengine.org/library/projects/Here_I_Stand
 Art: map, counters and cards from that community module, under GMT's Fan Creation Policy
 Card list and card FAQ: the Here I Stand card manifest, https://rozzwell.com/hismanifest/
-Strategy walkthrough tips: drawn from two player guides on BoardGameGeek (boardgamegeek.com), the
+Strategy walkthrough and "Strategy by power" tips: drawn from two player guides on BoardGameGeek (boardgamegeek.com), the
   "Comprehensive Strategy Guide" (1517) and Evan's "1532 Scenario Strategy Tips", put in this module's own words
 Lessons (Training): their order and topics follow Ed Beach's "Learning Here I Stand in 20 Minutes or Less",
   C3i Magazine (GMT Games), 2006, as posted on BoardGameGeek; put in this module's own words
