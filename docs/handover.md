@@ -15,6 +15,11 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Quiet religion on control change (v0.3.181)
+- Mark's final log (game 26121402): "Liege turns Protestant religious influence" after the Hapsburg took an already
+  Protestant Liege. Land.control/takeFortress and Military (minor home back) re-place the control marker and flip it
+  to keep the influence: now Religion.keepProtestant (no log line). Rest of that log checked: fine.
+
 ## Spring lights go out (v0.3.180)
 - Mark: spring deployment highlights stayed after the phase. MoveTool.stale(): "deploy" lights belong to the power
   Spring.next() named when armed (armedFor); Guide's refresh (springPreview) disarms them once that changes or the

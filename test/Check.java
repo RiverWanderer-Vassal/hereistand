@@ -1417,6 +1417,36 @@ public class Check extends VassalTest {
       bar.setAccessible(true);
       expect("Winter: no Hapsburg route through an electorate before the League (19.3 exception 3)", bar.invoke(null, "Hapsburg", "Mainz"), true);
     }
+    { // Mark's game 26121402: taking an already Protestant space said "Liege turns Protestant religious influence"
+      final Class<?> spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method flipL = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("flip", spC, boolean.class);
+      final java.lang.reflect.Method ctlL = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("control", String.class, spC);
+      final java.lang.reflect.Method ownL = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("control", spC);
+      final java.lang.reflect.Method protL = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("protestant", spC);
+      flipL.setAccessible(true); ctlL.setAccessible(true); ownL.setAccessible(true); protL.setAccessible(true);
+      final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object liege = ((java.util.Map<?, ?>) spF.get(null)).get("Liege");
+      final Object[] out = new Object[3];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        final String was = String.valueOf(ownL.invoke(null, liege));
+        flipL.invoke(null, liege, true);
+        final VASSAL.command.Command c = (VASSAL.command.Command) ctlL.invoke(null, "Hapsburg", liege);
+        final StringBuilder said = new StringBuilder();
+        final java.util.ArrayDeque<VASSAL.command.Command> q = new java.util.ArrayDeque<>(List.of(c));
+        while (!q.isEmpty()) {
+          final VASSAL.command.Command x = q.pop();
+          if (x instanceof VASSAL.build.module.Chatter.DisplayText) said.append(((VASSAL.build.module.Chatter.DisplayText) x).getMessage()).append('|');
+          q.addAll(java.util.Arrays.asList(x.getSubCommands()));
+        }
+        out[0] = said.toString(); out[1] = protL.invoke(null, liege); out[2] = ownL.invoke(null, liege);
+        ((VASSAL.command.Command) ctlL.invoke(null, was, liege)).execute();
+        ((VASSAL.command.Command) flipL.invoke(null, liege, false)).execute();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  Liege taken: " + out[0]);
+      expect("taking a Protestant space keeps it Protestant (2.4)", out[1], true);
+      expect("taken by the Hapsburg (12.2)", out[2], "Hapsburg");
+      expect("no \"turns Protestant\" line when nothing changed (2.4)", String.valueOf(out[0]).contains("turns Protestant"), false);
+    }
     { // start-of-impulse summary (Mark, 2026-12-11): a space lost shows as "Lost control of ..."
       final Class<?> rc = Class.forName("hereistand.Recap", true, cl), spC = Class.forName("hereistand.Data$Space", true, cl);
       final java.lang.reflect.Method snap = rc.getDeclaredMethod("snapshot", String.class);

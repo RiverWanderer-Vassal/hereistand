@@ -1466,11 +1466,11 @@ final class Land {
       final GamePiece m = Religion.clone(pw + (s.key() ? " key control" : " control"));
       if (m != null) {
         c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, new Point(s.x, s.y)));
-        if (prot && !pw.equals("Protestant")) c = c.append(Religion.flip(s, true));
+        if (prot && !pw.equals("Protestant")) c = c.append(Religion.keepProtestant(s));
       }
     }
     else if ("Protestant".equals(pw)) c = c.append(Religion.protestantMarker(s));   // its own home space: a Protestant marker (21.6)
-    else if (prot) c = c.append(Religion.flip(s, true));
+    else if (prot) c = c.append(Religion.keepProtestant(s));
     return c;
   }
 
@@ -1727,7 +1727,7 @@ final class Land {
       final GamePiece m = Religion.clone(pw + (s.key() ? " key control" : " control"));
       if (m != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, new Point(s.x, s.y)));
     }
-    if (prot) c = c.append(Religion.flip(s, true));
+    if (prot) c = c.append(Religion.keepProtestant(s));
     return c;
   }
 
