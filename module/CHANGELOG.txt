@@ -1,3 +1,7 @@
+v0.3.185
+- Coach and bots: when an event makes you discard or give a card, they keep the best card and choose the least useful (its event or CP, whichever is worth more). Before, every card scored alike and the first was suggested.
+- Bots value Andrea Doria's event (Genoa becomes their ally) for France, the Hapsburgs and the Papacy.
+
 v0.3.184
 - Each hand window shows that power's card as it stands (markers and ruler), to the right of the cards; zoom out to see it with a full hand.
 - On the power cards and the Religious Struggle display, pointing at a marker shows the printed slot beneath it, enlarged.

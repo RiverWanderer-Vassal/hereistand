@@ -2139,7 +2139,33 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method evStep = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("step");
     final java.lang.reflect.Method evCh = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
     evStep.setAccessible(true); evCh.setAccessible(true);
+    { // the coach's discard, directly: Andrea Doria's event (Genoa) is worth more to France than The Wartburg's CP
+      final java.lang.reflect.Method wm = Class.forName("hereistand.Bot", true, cl).getDeclaredMethod("worth", String.class, String.class, VASSAL.counters.GamePiece.class);
+      wm.setAccessible(true);
+      final double ad = (Double) wm.invoke(null, "France", "68 Andrea Doria", null), wb = (Double) wm.invoke(null, "France", "37 The Wartburg", null);
+      System.out.println("  Card worth to France: Andrea Doria " + ad + ", The Wartburg " + wb);
+      expect("France values Andrea Doria above The Wartburg, so discards The Wartburg (22.1, 21.4)", ad > wb, true);
+    }
     if (evStep.invoke(null) != null) {
+      { // Mark, 2026-12-14: the coach told France to discard Andrea Doria (5 CP, Genoa) over The Wartburg (2 CP)
+        final java.util.List<String[]> all = (java.util.List<String[]>) evCh.invoke(null);
+        final Class<?> botC = Class.forName("hereistand.Bot", true, cl);
+        final java.lang.reflect.Method pickM = Class.forName("hereistand.Coach", true, cl).getDeclaredMethod("pick", String.class, java.util.List.class);
+        final java.lang.reflect.Method worthM = botC.getDeclaredMethod("worth", String.class, String.class, VASSAL.counters.GamePiece.class);
+        final java.lang.reflect.Method handM = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("hand", String.class);
+        pickM.setAccessible(true); worthM.setAccessible(true); handM.setAccessible(true);
+        final String[] pk = (String[]) pickM.invoke(null, "France", all);
+        double least = 1e9, picked = -1;
+        for (String[] o : all) {
+          VASSAL.counters.GamePiece g = null;
+          for (Object x : (java.util.List<?>) handM.invoke(null, "France")) if (o[4].equals(((VASSAL.counters.GamePiece) x).getName()) || o[4].equals(String.valueOf(((VASSAL.counters.GamePiece) x).getProperty("BasicName")))) g = (VASSAL.counters.GamePiece) x;
+          final double w = (Double) worthM.invoke(null, "France", o[4], g);
+          least = Math.min(least, w);
+          if (o == pk) picked = w;
+        }
+        System.out.println("  Coach discard for Patron of the Arts: " + (pk == null ? "none" : pk[0]) + " of " + all.size());
+        expect("the coach discards France's least useful card (21.4)", all.size() < 2 || picked == least, true);
+      }
       final String[] ch = ((java.util.List<String[]>) evCh.invoke(null)).get(0);
       logged("France discards its choice (21.4)", run.apply("estep", java.util.Arrays.copyOfRange(ch, 2, ch.length)), "Patron of the Arts: France discards ");
     }

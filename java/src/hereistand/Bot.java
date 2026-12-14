@@ -4,6 +4,7 @@ package hereistand;
 import VASSAL.build.GameModule;
 import VASSAL.command.Command;
 import VASSAL.command.NullCommand;
+import VASSAL.counters.GamePiece;
 
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -392,7 +393,10 @@ final class Bot {
       // never pass while an own capital is besieged or short of its guard with an enemy near (Fable review B2: the
       // Hapsburgs passed six impulses while Vienna fell); a card spent for CP can raise, move or relieve
       case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;
-      case "estep": {
+      case "estep": case "dstep":
+        if ("card".equals(a1) && !a2.isEmpty()) return cardChoice(side, label, a2);
+        if ("dstep".equals(action)) return 5;
+      {
         // Leipzig Debate (card 6, 18.5): name the best uncommitted Papal debater, or bar the strongest Protestant when
         // that is worth more; never leave it to chance (Fable review B4: Tetzel drawn at random against Luther)
         final Data.Debater d = Data.DEBATERS.get(a2);
@@ -428,6 +432,26 @@ final class Bot {
     return friend && mine <= theirs ? 9 : 1;
   }
 
+  /** A card chosen from a hand in an event step (discard, give, play): the bots and the coach keep their best card and
+   *  discard the least (Mark, 2026-12-14: the coach told France to discard Andrea Doria for Patron of the Arts, every
+   *  card scored alike). A card's worth: its event to its holder or its CP, whichever is more. */
+  static double cardChoice(String side, String label, String name) {
+    GamePiece g = null;
+    String holder = side;
+    for (String pw : Data.MAJORS) for (GamePiece p : Engine.hand(pw)) if (name.equals(Engine.name(p))) { g = p; holder = pw; }
+    final double worth = worth(holder, name, g);
+    if (label.startsWith("Play ")) return worth;                                   // Machiavelli: play the best
+    final boolean own = holder.equals(side) || Policy.allies(side, holder);
+    if (label.contains("must play")) return own ? worth : 100 - worth;            // a forced play: the enemy's worst
+    return own ? 100 - worth : worth;                                              // discard or give: our worst, the enemy's best
+  }
+
+  static double worth(String pw, String name, GamePiece g) {
+    final Data.Card c = card(name);
+    final int cp = g != null ? Cards.cp(g) : num(CP, name, 1);
+    return Math.max(c == null ? 0 : eventValue(pw, c.number), 20 + 8 * cp);
+  }
+
   static double eventValue(String side, int n) {
     final boolean prot = "Protestant".equals(side);
     final int turn = Engine.turn();
@@ -461,6 +485,8 @@ final class Bot {
       case 1: case 2: case 3: case 4: case 9: case 42: case 48: case 50: case 53: case 54: case 101: case 66: case 69: case 92: case 110:
       case 93: case 94: case 80: case 97: case 113: case 114: case 115: case 116: case 105: case 83:
         return Policy.sixEvent(side, n);
+      // Andrea Doria: Genoa (and its key) becomes the player's ally, for France, the Hapsburgs or the Papacy (22.1)
+      case 68: return ("France".equals(side) || "Hapsburg".equals(side) || "Papacy".equals(side)) && !side.equals(Minor.ally("Genoa")) ? 62 : 0;
       // either side
       case 47: return 58;                                               // Copernicus: VP
       case 79: return 42;                                               // Fuggers: 2 cards now

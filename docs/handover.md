@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Card choices in event steps (v0.3.185)
+- Mark: coach told France to discard Andrea Doria (Genoa) for Patron of the Arts. Every estep/dstep "card" option
+  scored 5, so Coach.pick took the first. Bot.cardChoice: worth = max(eventValue to its holder, 20 + 8 CP); own/ally
+  hand discard or give = 100 - worth, enemy's = worth, "Play X" = worth, "must play" = the enemy's worst. eventValue 68
+  (Andrea Doria) 62 for France/Hapsburg/Papacy unless Genoa is already theirs. Mark's "1 CP card worth 4 CP" not named.
+
 ## Power card in the hand, slot peek (v0.3.184)
 - Mark: "in my hand window - give me a image of my power card too" and hover on a marker in a slot shows the space beneath.
   PowerCardView (Drawable on each "X hand"; hand board widened 5000 -> 6450, card at 5100,240): the power's card cut
