@@ -1447,6 +1447,13 @@ final class Land {
   static Command control(String pw, Data.Space s, boolean transfer) { return control(pw, s, transfer, "12.2"); }
 
   /** rule: the rule the change of hands follows, for the log line. */
+  /** 2.4 Square Markers rule 1: every key on the map holds a square marker, its own power's on a major power's home
+   *  key it holds (the Scenario Book's SCM); not the Protestant (no square markers), independents or minors on their own.
+   *  Mark, 2026-12-14: York, regained by England at peace, was left bare. */
+  static boolean ownKey(String pw, Data.Space s) {
+    return s.key() && pw.equals(s.home) && Data.MAJORS.contains(pw) && !"Protestant".equals(pw);
+  }
+
   static Command control(String pw, Data.Space s, boolean transfer, String rule) {
     Command c0 = null;
     if (unrest(s)) {
@@ -1462,7 +1469,7 @@ final class Land {
       if (Engine.name(g).endsWith(" control")) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
     }
     c = c.append(portShipsLeave(pw, s));
-    if (!pw.equals(s.home)) {
+    if (!pw.equals(s.home) || ownKey(pw, s)) {
       final GamePiece m = Religion.clone(pw + (s.key() ? " key control" : " control"));
       if (m != null) {
         c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, new Point(s.x, s.y)));
@@ -1723,7 +1730,7 @@ final class Land {
     for (GamePiece g : Religion.at(s)) {
       if (Engine.name(g).endsWith(" control")) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
     }
-    if (!pw.equals(s.home)) {
+    if (!pw.equals(s.home) || ownKey(pw, s)) {
       final GamePiece m = Religion.clone(pw + (s.key() ? " key control" : " control"));
       if (m != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, new Point(s.x, s.y)));
     }

@@ -1417,6 +1417,26 @@ public class Check extends VassalTest {
       bar.setAccessible(true);
       expect("Winter: no Hapsburg route through an electorate before the League (19.3 exception 3)", bar.invoke(null, "Hapsburg", "Mainz"), true);
     }
+    { // Mark, 2026-12-14: York regained by England at peace was left without England's square marker (2.4 rule 1)
+      final Class<?> spC = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method ctlY = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("control", String.class, spC);
+      final java.lang.reflect.Method mkY = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("controlMarker", spC);
+      ctlY.setAccessible(true); mkY.setAccessible(true);
+      final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES"); spF.setAccessible(true);
+      final Object york = ((java.util.Map<?, ?>) spF.get(null)).get("York");
+      final Object[] out = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        ((VASSAL.command.Command) ctlY.invoke(null, "France", york)).execute();
+        final Object fm = mkY.invoke(null, york);
+        out[0] = fm == null ? "none" : ((VASSAL.counters.GamePiece) fm).getName();
+        ((VASSAL.command.Command) ctlY.invoke(null, "England", york)).execute();
+        final Object em = mkY.invoke(null, york);
+        out[1] = em == null ? "none" : ((VASSAL.counters.GamePiece) em).getName();
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      System.out.println("  York markers: " + out[0] + " then " + out[1]);
+      expect("York taken by France shows France's square marker (2.4)", String.valueOf(out[0]).startsWith("France key control"), true);
+      expect("York regained shows England's square marker again (2.4 rule 1)", String.valueOf(out[1]).startsWith("England key control"), true);
+    }
     { // Mark's game 26121402: taking an already Protestant space said "Liege turns Protestant religious influence"
       final Class<?> spC = Class.forName("hereistand.Data$Space", true, cl);
       final java.lang.reflect.Method flipL = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("flip", spC, boolean.class);
