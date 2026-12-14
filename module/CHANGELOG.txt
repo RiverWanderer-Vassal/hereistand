@@ -1,3 +1,7 @@
+v0.3.178
+- Winter: spaces of a minor allied to the power (Hungary for the Hapsburgs) count as its own, so Buda is offered; a stack mixing the power's and the minor's units is offered only where both may go (19.3).
+- Victory: when a player's two powers make one total count lower (the higher counts at most the other + 5), the log says so, e.g. "Hapsburg 25 counts as 21".
+
 v0.3.177
 - Interception and avoid-battle rolls name each modifier: "+2 Charles V -1 Ottoman cavalry" (13.2, 13.3), and "may intercept into Graz from Trieste or Vienna".
 - Foreign Recruits: while its CP last, the menus offer only builds (no moves or other actions).

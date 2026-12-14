@@ -15,6 +15,13 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Winter with allied minors; victory caps logged (v0.3.178)
+- Mark: Winter at Pressburg offered only Vienna ("room 1"), not Buda. Buda/Pressburg, retaken for Hungary (a Hapsburg
+  ally), read as Hungary-controlled, so Winter skipped them. Winter.held(side, space) counts an active minor ally's
+  spaces; targets() intersects the targets of each printed power in a mixed stack.
+- Mark: "25 VP, game should end" in a 3-player game: Hapsburg 25 / Papacy 16 counts 21, Protestant 25 / England 19
+  counts 24 (Scenario Book, Games with 3 to 5 players), so no winner: correct. Engine.victory now logs the caps.
+
 ## Ruler cards on the power cards (v0.3.177)
 - Mark: "Leo X still in turn 4". Log 26121304: Clement VII happened in Winter of Turn 2 (19.8) and "Ruler Papacy" was
   set, but nothing on the board showed it. RulerCards (Drawable on Power Cards, under the counters) draws the ruler's
