@@ -15,6 +15,11 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Pirate Haven by any power (v0.3.187)
+- Mark: "Only Ottoman plays Pirate Haven - really? I don't see that on the card". Card 89 has no "Playable by"; rule 6.1
+  (Playing Cards): any power may play an event that directs another power, and the power named on the card resolves it.
+  WarEvents.block no longer refuses; the step was already the Ottoman's.
+
 ## Situational events (v0.3.186)
 - Mark: "bots make no effort to play events even when seemingly obvious - e.g. unpaid mercs". eventValue 106/107 from
   the board: Bot.bestMercs/bestCamp (Military.unitsAt, foe(): at war 1, neutral 0.25, self/ally/same player -1);
