@@ -16,8 +16,9 @@ Status on 10 December 2026:
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
 ## Turn 1 deal answered before England is done (v0.3.198)
-- 8.1/9.1: on Turn 1 the partner confirms England's deal "now"; Segments.done now refuses while a deal waits, so a
-  person's France or Hapsburg gets to answer (the bot England ended at once and the deal lapsed with a grudge).
+- 8.1/9.1: on Turn 1 the partner confirms England's deal "now"; Bot.step now skips a bot England while a deal it
+  announced waits for an answer, so a person's France or Hapsburg gets to confirm it (the bot England ended at once and
+  the deal lapsed with a grudge). Refusing "done" instead made the bot England loop (Bot.best tries every option).
   TalkTrial logs the persona's message when it accepts a bot's offer.
 
 ## Agreed-deal loop fix (v0.3.197)

@@ -186,7 +186,22 @@ public class Check extends VassalTest {
     expect("the phase waits for England (8.1)", act(act, "next") + refusedF.get(null), "Negotiation Segment (9.1): England to finish first (9).");
     act(act, "draft", "France", "cards:1:France");
     logged("England announces a deal on Turn 1 (8.1)", act(act, "propose"), "France confirms it now");
-    expect("England is not done while France has to answer (9.1)", act(act, "dseg") + refusedF.get(null), "France answers England's deal first (9.1).");
+    { // a bot England waits for France's answer before it is done (8.1, 9.1)
+      final Class<?> botC = Class.forName("hereistand.Bot", true, act.getDeclaringClass().getClassLoader());
+      final java.lang.reflect.Method stepW = botC.getDeclaredMethod("step"), setW = act.getDeclaringClass().getDeclaredMethod("set", String.class, String.class),
+          propW = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
+      stepW.setAccessible(true); setW.setAccessible(true); propW.setAccessible(true);
+      final String bots0 = String.valueOf(propW.invoke(null, "Bots"));
+      final Object[] w = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) setW.invoke(null, "Bots", "England"));
+          w[0] = stepW.invoke(null);
+          GameModule.getGameModule().sendAndLog((VASSAL.command.Command) setW.invoke(null, "Bots", bots0));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a bot England waits while France has to answer (8.1, 9.1)", w[0], null);
+    }
     logged("France declines", act(act, "decline", "England"), "England");
     logged("England is done (8.1)", act(act, "dseg"),"England is done negotiating; the Diplomacy Phase is over (8.1).");
     // the Diet of Worms (18.1)

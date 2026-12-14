@@ -245,10 +245,6 @@ final class Segments {
     if (!Engine.prop("Intervene").isEmpty()) return Engine.refuse(Engine.prop("Intervene").split("\\|")[0] + "'s natural ally decides first (9.6).");
     if (Sue.pending() != null) return Engine.refuse("Finish the peace with the " + Sue.pending()[2] + " first (9.3).");
     if ("Pay".equals(seg()) && owed(pw) > 0) return Engine.refuse(pw + " still owes " + owed(pw) + " CP for its declarations (9.6).");
-    // Turn 1 (8.1): the partner confirms England's deal "now", so England is not done while one waits for an answer;
-    // the bot England ended at once and a person's France or Hapsburg never had the chance (Claude trial, seed 1)
-    if (Engine.turn() == 1 && !Deals.announced().isEmpty())
-      return Engine.refuse(Deals.announced().get(0)[1] + " answers England's deal first (9.1).");
     if (Engine.turn() == 1) return Deals.lapse().append(Engine.set("DSeg", "")).append(Engine.set("DTurn", ""))
                                          .append(Setup.say("England is done negotiating; the Diplomacy Phase is over (8.1)."));
     // the next power after this one in Impulse Order that still has a turn in the segment
