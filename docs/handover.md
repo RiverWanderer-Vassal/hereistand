@@ -15,6 +15,17 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Ruler cards on the power cards (v0.3.177)
+- Mark: "Leo X still in turn 4". Log 26121304: Clement VII happened in Winter of Turn 2 (19.8) and "Ruler Papacy" was
+  set, but nothing on the board showed it. RulerCards (Drawable on Power Cards, under the counters) draws the ruler's
+  Mandatory Event card (HIS-0NN.svg) over the printed ruler box, at the "<zone>: Ruler" region points added to
+  displays.json.
+- Same version: Land.modText names the interception/avoid modifiers (Mark read "+1" with Charles V as wrong: +2 -1
+  for Ottoman cavalry, 13.2). Counters.add calls tidyPower (all the power's stacks outside the space, all kinds: they
+  share counters) when short (Mark: Landsknechts gave 1 of 4; Foreign Recruits stopped at 2 mercenaries). Counters.room =
+  max(roomNow, room with freeIfTidied); Guide hides non-build spends, moves and control while BuildOnly; split's fallback uses tidyPower too. Rulings told
+  Mark: Foul Weather cost 1 CP, then moving again Trieste to Graz is allowed (FAQ: free to spend the rest).
+
 ## Splitting stacks (v0.3.176)
 - Mark: Winter "5 of 6 regulars" from Marseille refused by the counter mix. Counters.split picked the going units
   greedily (biggest first), which could take the counter the staying units needed. Now Counters.changes lists every

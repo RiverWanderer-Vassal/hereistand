@@ -498,6 +498,7 @@ final class Guide {
           final int n = Actions.costFor(a, pw);
           if (n == 0 || n > Actions.cp()) continue;
           if (WorldEvents.raid() && !WorldEvents.RAID_ACTIONS.contains(a)) continue;
+          if ("true".equals(Engine.prop("BuildOnly")) && !Military.BUILDS.contains(a)) continue;   // Foreign Recruits (card 76)
           if (a.startsWith("Move formation") || "Control unfortified space".equals(a)) continue;   // their own menus
           if (NewWorld.isAction(a) && !NewWorld.block(pw, a).isEmpty()) continue;
           if ("Assault or foreign war".equals(a)) {
@@ -557,7 +558,7 @@ final class Guide {
         }
         m.add(sp);
       }
-      if (!Actions.played().isEmpty() && Actions.cp() > 0 && p == null && land == null) {
+      if (!Actions.played().isEmpty() && Actions.cp() > 0 && p == null && land == null && !"true".equals(Engine.prop("BuildOnly"))) {
         final javax.swing.JMenu mv = new javax.swing.JMenu(pw + ": move a formation");
         for (String mover : Land.ORDER) for (Data.Space from : Data.SPACES.values()) {
           if (!Land.controls(pw, mover)) continue;

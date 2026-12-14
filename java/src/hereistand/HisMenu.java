@@ -38,6 +38,7 @@ public class HisMenu extends MenuDisplayer {
     final VASSAL.build.module.Map m = (VASSAL.build.module.Map) parent;
     if (m.getMapName().endsWith(" hand")) { EventGlow.install(m); return; }
     if (!Religion.EUROPE.equals(m.getMapName()) && !"Power Cards".equals(m.getMapName())) return;
+    if ("Power Cards".equals(m.getMapName())) m.addDrawComponent(new RulerCards());
     javax.swing.ToolTipManager.sharedInstance().registerComponent(m.getView());
     m.getView().addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
       @Override public void mouseMoved(MouseEvent e) {

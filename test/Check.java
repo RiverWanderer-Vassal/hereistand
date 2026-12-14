@@ -484,9 +484,10 @@ public class Check extends VassalTest {
     }
     expect("France's 2 regulars become 1 after a loss (5.2)", oneLeft && !twoLeft, true);
     final String toDijon = act(act, "move", "Besançon", "Dijon");
-    logged("an interception is offered (13.2)", toDijon, "France may intercept into Dijon (13.2).");
+    logged("an interception is offered (13.2)", toDijon, "France may intercept into Dijon from ");
     final String inter = settle(act, act(act, "intercept", "Paris"));
     logged("an interception roll (13.2)", inter, "France tries to intercept from Paris with Francis I, Montmorency, 5 units: rolls ");
+    logged("the roll names its leader (Mark, 2026-12-14: Charles V's +2 read as +1)", inter, " +1 Francis I = ");
     System.out.println("  Interception: " + inter.replace("\n", " / "));
     setP.accept("Land", "");
     // a siege and an assault (15): Charles V's army goes to Navarre, then over the pass to Bordeaux
@@ -1594,6 +1595,32 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      { // Foreign Recruits (card 76): its CP go on builds only, so the menus offer nothing else (Mark, 2026-12-14)
+        final java.lang.reflect.Method pr = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("prop", String.class);
+        pr.setAccessible(true);
+        final java.lang.reflect.Method optG = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("options");
+        optG.setAccessible(true);
+        final java.lang.reflect.Method st = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("set", String.class, String.class);
+        st.setAccessible(true);
+        final java.util.function.BiConsumer<String, String> setP = (k, v) -> {
+          try { javax.swing.SwingUtilities.invokeAndWait(() -> { try { st.invoke(null, k, v); } catch (Exception e) { throw new RuntimeException(e); } }); }
+          catch (Exception e) { throw new RuntimeException(e); }
+        };
+        final String was = String.valueOf(pr.invoke(null, "BuildOnly"));
+        setP.accept("BuildOnly", "true");
+        final int[] bad = {0};
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            for (Object o : (List<?>) optG.invoke(null)) {
+              final String[] a = (String[]) o;
+              if (a.length > 3 && ("move".equals(a[2]) || "transport".equals(a[2]) || ("spend".equals(a[2]) && !java.util.List.of("Buy mercenary", "Raise regular troop",
+                  "Raise cavalry (Sipahi)", "Build naval squadron", "Build corsair").contains(a[3])))) bad[0]++;
+            }
+          } catch (Exception e) { throw new RuntimeException(e); }
+        });
+        setP.accept("BuildOnly", was);
+        expect("Foreign Recruits: only builds are offered (card 76)", bad[0], 0);
+      }
       { // 5.2: every way to make up a number from the free counters, fewest first (Mark, 2026-12-13: 5 of 6 refused)
         final java.lang.reflect.Method chM = Class.forName("hereistand.Counters", true, cl).getDeclaredMethod("changes", int.class, int[].class, String.class);
         chM.setAccessible(true);
@@ -3351,6 +3378,13 @@ public class Check extends VassalTest {
       hc.setAccessible(true);
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { hc.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
       expect("1532: no Hungary-Bohemia defeat (22.5) at set-up", prop.invoke(null, "HungaryDefeated"), "");
+      // the ruler a Mandatory Event brought in shows over the printed one (Mark, 2026-12-14: Leo X on Turn 4)
+      final java.lang.reflect.Method rcM = Class.forName("hereistand.RulerCards", true, cl).getDeclaredMethod("card", String.class);
+      rcM.setAccessible(true);
+      expect("1532: Clement VII's card (10) covers Leo X on the Papal power card", rcM.invoke(null, "Papacy") + "/" + rcM.invoke(null, "Hapsburg"), "10/0");
+      final java.lang.reflect.Method rgM = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("region", String.class, String.class);
+      rgM.setAccessible(true);
+      expect("the Pope box has its ruler point", rgM.invoke(null, "Power Cards", "Pope: Ruler") != null, true);
     }
     final Class<?> rel = Class.forName("hereistand.Religion", true, cl);
     final Class<?> data = Class.forName("hereistand.Data", true, cl);

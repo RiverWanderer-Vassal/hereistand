@@ -218,7 +218,7 @@ final class Diplo {
     final int[] added = new int[1];
     final Command c = Counters.add(type, n, s, added);
     if (added[0] >= n) return c;
-    return c.append(Setup.say("Only " + added[0] + " of the " + n + " " + type + (n > 1 ? "s" : "") + " for " + s.name
+    return c.append(Setup.say("Only " + added[0] + " of the " + n + " " + (n > 1 ? (type.endsWith("y") ? type.substring(0, type.length() - 1) + "ies" : type + "s") : type) + " for " + s.name
                               + " can be placed: the counter mix is used up (5)."));
   }
 
