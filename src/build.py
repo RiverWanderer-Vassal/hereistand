@@ -25,6 +25,9 @@ from seq import add_piece, enc, ks, layer, marker, report  # noqa: E402
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out')
 CFG = json.load(open(os.path.join(ROOT, 'module.json'), encoding='utf-8'))
 NAME, VERSION, PKG = CFG['name'], CFG['version'], CFG['package']
+# the name players see in Vassal (Mark, 2026-12-14: "call the module Here I Stand (Training)"); the file keeps its one
+# name, HereIStand.vmod, from module.json's name
+SHOWN_NAME = 'Here I Stand (Training)'
 WORK = os.path.join(OUT, 'work')
 IMG = os.path.join(WORK, 'images')
 shutil.rmtree(WORK, ignore_errors=True)
@@ -512,11 +515,16 @@ GMT_NOTICE = ("Vassal module produced under GMT Games' Fan Creation Policy (gmtg
               'All original game content for Here I Stand is copyright and TM GMT Games, LLC, and may be used only under that policy.',
               'An unofficial community project; not an official GMT Games release.')
 x.open('VASSAL.launch.BasicModule', ModuleOther1=GMT_NOTICE[0], ModuleOther2=GMT_NOTICE[1] + '<br>' + GMT_NOTICE[2], VassalVersion=CFG['vassalVersion'],
-       description=CFG['description'], name=NAME, nextPieceSlotId=100000, version=VERSION)
+       description=CFG['description'], name=SHOWN_NAME, nextPieceSlotId=100000, version=VERSION)
 x.leaf('VASSAL.build.module.BasicCommandEncoder')
 # Rules: no GMT rule books in the module (Mark, 2026-12-12, GMT Fan Creation Policy); Help links to GMT's own
 # published copies instead (help/rules.html).
-V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {NAME}')
+# the player aids are in the module, in the Help menu as before (Mark, 2026-12-14: "they should be restored in the
+# same format as before"); the rule books stay linked, not bundled
+PLAYER_AIDS = [('HIS-PAC-1_2017.pdf', 'Player aid 1'),
+               ('HIS-PAC-2_SOP-2017.pdf', 'Player aid 2: Sequence of Play'),
+               ('HIS-PAC-3_Debater_Card_2017.pdf', 'Player aid 3: Debaters')]
+V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {SHOWN_NAME}', pdfs=PLAYER_AIDS)
 x.open('VASSAL.build.module.Documentation')
 x.leaf('VASSAL.build.module.documentation.BrowserHelpFile', contents='help', startingPage='rules.html',
        title='Rules (GMT Games website)')
@@ -900,6 +908,13 @@ shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)
+for pdf, title in PLAYER_AIDS:   # the publisher's PDFs from $ART_DIR/rules, byte for byte; else a one-page stand-in
+    src = os.path.join(ART_DIR, 'rules', pdf) if ART_DIR else None
+    if src and os.path.isfile(src):
+        shutil.copy(src, os.path.join(WORK, pdf))
+    else:
+        from PIL import Image as _I
+        _I.new('RGB', (612, 792), (255, 255, 255)).save(os.path.join(WORK, pdf), 'PDF')
 # the map as data, for the rules code: spaces (home, type, language) and connections, passes, ports, sea zones
 os.makedirs(os.path.join(WORK, 'data'))
 for n in ('spaces.json', 'connections.json', 'powers.json'):
@@ -945,8 +960,31 @@ for f in ('LICENSE-FAN-MODULE.md', 'LICENSE-LGPL-2.1.txt'):
 if custom:
     V.custom_code(OUT, WORK, PKG)
 
+def _stable_image_times():
+    """Vassal re-tiles an image when its date in the .vmod is newer than its tiles (TilingHandler.isFresh),
+    and every build dates every file now, so each new build re-tiled the whole map and every card. An image
+    whose bytes match an earlier art build keeps that build's date (src/data/image-times.json, by SHA-1);
+    a new or changed image gets today's. Only art builds update the record (placeholders differ)."""
+    import hashlib, time
+    rec_path = os.path.join(DATA, 'image-times.json')
+    rec = json.load(open(rec_path)) if os.path.exists(rec_path) else {}
+    now, seen = int(time.time()) // 2 * 2, {}
+    for root, _, files in os.walk(IMG):
+        for f in files:
+            p = os.path.join(root, f)
+            h = hashlib.sha1(open(p, 'rb').read()).hexdigest()
+            t = rec.get(h, now)
+            seen[h] = t
+            os.utime(p, (t, t))
+    if ART_DIR and seen != rec:
+        with open(rec_path, 'w') as f:
+            json.dump(dict(sorted(seen.items())), f, indent=0)
+            f.write('\n')
+
+
 vmod_name = f"{NAME.replace(' ', '')}_v{VERSION}.vmod"
 dist = os.path.join(ROOT, 'dist', vmod_name)
+_stable_image_times()
 V.pack(WORK, dist)
 with open(os.path.join(OUT, 'vmod.txt'), 'w') as f:
     f.write(dist)

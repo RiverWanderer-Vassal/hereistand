@@ -2562,7 +2562,7 @@ public class Check extends VassalTest {
           for (java.awt.Window w : java.awt.Window.getWindows()) {
             if (!(w instanceof javax.swing.JDialog) || !w.isVisible()) continue;
             final String t = ((javax.swing.JDialog) w).getTitle();
-            if (!"About Here I Stand".equals(t) && !"Find a copy".equals(t)) continue;
+            if (!"About Here I Stand (Training)".equals(t) && !"Find a copy".equals(t)) continue;
             final java.awt.Container cp = ((javax.swing.JDialog) w).getContentPane();
             final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(Math.max(1, cp.getWidth()), Math.max(1, cp.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
             final java.awt.Graphics2D g2 = img.createGraphics();
@@ -2575,7 +2575,7 @@ public class Check extends VassalTest {
         }
         catch (Exception e) { throw new RuntimeException(e); }
       });
-      expect("the About opens (C&C UE format)", seen[0], "About Here I Stand");
+      expect("the About opens (C&C UE format)", seen[0], "About Here I Stand (Training)");
       expect("Find a copy opens", seen[1], "Find a copy");
     }
       expect("the Your choice window opens for England's foreign war step", shown[0], true);

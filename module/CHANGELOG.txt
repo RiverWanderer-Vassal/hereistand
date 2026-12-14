@@ -1,3 +1,8 @@
+v0.3.179
+- The three player aids are back in the Help menu as PDFs, as before: Player aid 1, Player aid 2: Sequence of Play, Player aid 3: Debaters. The rule books stay linked to GMT's site.
+- The module is now called "Here I Stand (Training)" (title and About). The file stays HereIStand.vmod.
+- Fewer waits on opening a new build: pictures that haven't changed keep their date, so Vassal keeps their tiles and only re-tiles new or changed ones.
+
 v0.3.178
 - Winter: spaces of a minor allied to the power (Hungary for the Hapsburgs) count as its own, so Buda is offered; a stack mixing the power's and the minor's units is offered only where both may go (19.3).
 - Victory: when a player's two powers make one total count lower (the higher counts at most the other + 5), the log says so, e.g. "Hapsburg 25 counts as 21".
