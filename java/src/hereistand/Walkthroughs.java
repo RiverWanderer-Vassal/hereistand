@@ -83,7 +83,7 @@ final class Walkthroughs {
     "Papacy", "Knights of St. John, Jesuit Education, Indulgence Vendor; find out who holds Sack of Rome and Printing Press.",
     "Protestant", "Printing Press, The Wartburg, Calvin's Institutes, A Mighty Fortress, Huguenot Raiders.");
 
-  static final String CREDIT = "Tips draw on two player guides: the \"Comprehensive Strategy Guide\" and Evan's \"1532 Scenario Strategy Tips\" (our wording).";
+  static final String CREDIT = "Tips draw on two player guides from BoardGameGeek: the \"Comprehensive Strategy Guide\" and Evan's \"1532 Scenario Strategy Tips\" (our wording).";
 
   /** The walkthrough text for a scenario key and a power. */
   static String text(String key, String pw) {
