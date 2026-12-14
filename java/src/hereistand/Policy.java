@@ -531,6 +531,9 @@ final class Policy {
     // a deal agreed in talks with a person (Talks): exactly that deal, before any other with that partner
     final List<String> agreed = it == null ? null : Talks.toAnnounce(pw, partner);
     if (agreed != null) {
+      // once announced, set aside, or no longer legal (9.1: e.g. an alliance confirmed since makes a term void), the
+      // agreed deal is not drafted again: drafting it and setting it aside looped for ever (Claude trial, seed 1, Turn 6)
+      if (agreedDead(pw, partner, agreed)) return -5;
       if (!Deals.draftPartner().isEmpty() && !partner.equals(Deals.draftPartner())) return -5;
       return agreed.contains(it) && !(partner.equals(Deals.draftPartner()) && Deals.draft().contains(it)) ? 30 : -5;
     }
@@ -551,6 +554,14 @@ final class Policy {
     }
     if (theirNow < 0 && theirNext > theirNow && selfNext > 0 && !it.endsWith(":" + partner)) return 18;   // a sweetener from us
     return -5;
+  }
+
+  /** The deal agreed in talks can't or needn't be drafted now: already announced to that partner, already set aside or
+   *  announced this turn, or the rules refuse it as it stands (9.1). */
+  static boolean agreedDead(String pw, String partner, List<String> agreed) {
+    if (offeredNow(pw).contains(partner)) return true;
+    for (String[] e : Deals.announced()) if (e.length > 1 && pw.equals(e[0]) && partner.equals(e[1])) return true;
+    return !Deals.check(pw, partner, agreed).isEmpty();
   }
 
   /** Announcing the draft: when it is good for the bot and the partner should take it (then no other offer to it this turn). */

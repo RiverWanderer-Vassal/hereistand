@@ -263,7 +263,10 @@ final class Deals {
   static Command draftAct(String[] a) {
     final String pw = Segments.turnOf();
     if (!negotiating(pw)) return Engine.refuse("Deals are made in the Negotiation Segment, on the power's turn (9.1).");
-    if (a.length == 1 && "clear".equals(a[0])) return Engine.set("DealDraft", "").append(Setup.say(pw + " sets the deal aside."));
+    if (a.length == 1 && "clear".equals(a[0])) {
+      if (!draftPartner().isEmpty()) Policy.offeredTo(pw, draftPartner());   // not drafted again this turn by the bots' scoring
+      return Engine.set("DealDraft", "").append(Setup.say(pw + " sets the deal aside."));
+    }
     if (a.length < 2) return Engine.refuse("Name the partner and the item.");
     final String partner = a[0], it = a[1];
     if ("ownpowers".equals(it)) return Engine.refuse("One player's two powers can't give each other card draws, mercenaries or spaces"
