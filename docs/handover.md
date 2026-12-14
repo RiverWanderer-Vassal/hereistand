@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Home keys keep a square marker (v0.3.183)
+- Mark: York, regained by England at peace (9.3 step 5), left bare. 2.4 rule 1: every key holds a square marker; the
+  Scenario Book's SCM puts a major's own marker on its home keys. Land.ownKey(pw, s); Land.control, takeFortress and
+  Military's minor restore place it; Engine.syncKeys puts back any missing (old saves). Power cards were already right.
+- module.json description (Module Manager): Mark's words, "Here I Stand - training & proof of concept module".
+
 ## Victory standing (v0.3.182)
 - Mark, issue 121 (test report): "easier to tell what true win condition is for 3 player mode". VP.standing(): each
   power "X v" or "X v, counts c" (forVictory), Standard target, Domination margin, leader's lead over the best power of

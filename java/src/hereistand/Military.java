@@ -650,7 +650,7 @@ final class Military {
     for (GamePiece g : Religion.at(s)) if (Engine.name(g).endsWith(" control")) { final Command rm = new RemovePiece(g); rm.execute(); c = c.append(rm); }
     final String ally = Data.MAJORS.contains(s.home) ? "" : Minor.ally(s.home);
     final String now = "Independent".equals(s.home) ? "Independent" : ally.isEmpty() ? s.home : ally;
-    if (!now.equals(s.home)) {
+    if (!now.equals(s.home) || Land.ownKey(now, s)) {
       final GamePiece m = Religion.clone(now + (s.key() ? " key control" : " control"));
       if (m != null) c = c.append(Land.place(m, s));
     }

@@ -188,6 +188,13 @@ final class Engine {
    *  from the right are covered by the markers not on the map, then by one Unrest marker for each key in unrest. */
   static Command syncKeys() {
     Command c = new NullCommand();
+    // a major power's home key it holds carries its square marker (2.4 rule 1); restores ones left bare (older saves)
+    final Map eu = map(Religion.EUROPE);
+    if (eu != null) for (Data.Space s : Data.SPACES.values()) {
+      if (!s.key() || !Land.ownKey(s.home, s) || !s.home.equals(control(s)) || Religion.controlMarker(s) != null) continue;
+      final GamePiece g = Religion.clone(s.home + " key control");
+      if (g != null) c = c.append(eu.placeOrMerge(g, new Point(s.x, s.y)));
+    }
     final Map m = map("Power Cards");
     if (m == null) return c;
     for (java.util.Map.Entry<String, List<Data.Box>> e : Data.BOXES.entrySet()) {
