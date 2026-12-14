@@ -1200,6 +1200,62 @@ public class Check extends VassalTest {
     backM.setAccessible(true);
     javax.swing.SwingUtilities.invokeAndWait(() -> { try { backM.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
     expect("Luther back next turn (8.2)", propM.invoke(null, "OffMap"), "");
+    { // card review 2026-12-14: E4 (Papal Bull against rulers, never twice), E2 (Papal Inquisition targets England or the
+      // Protestant), E5 (Thomas Cromwell answers Papal Bull against Cranmer), E7 (the owner places the new leader)
+      final ClassLoader lc = act.getDeclaringClass().getClassLoader();
+      final java.util.function.Function<java.util.concurrent.Callable<Object>, Object> edt = k -> {
+        final Object[] r = new Object[1];
+        try { javax.swing.SwingUtilities.invokeAndWait(() -> { try { r[0] = k.call(); } catch (Exception e) { throw new RuntimeException(e); } }); }
+        catch (Exception e) { throw new RuntimeException(e); }
+        return r[0];
+      };
+      final Class<?> milC = Class.forName("hereistand.Military", true, lc), rulC = Class.forName("hereistand.Rulers", true, lc);
+      final Class<?> spC = Class.forName("hereistand.Data$Space", true, lc);
+      final java.lang.reflect.Method bRef = milC.getDeclaredMethod("bullReformers"), bRul = milC.getDeclaredMethod("bullRulers");
+      final java.lang.reflect.Method exR = milC.getDeclaredMethod("excommunicateRuler", String.class);
+      bRef.setAccessible(true); bRul.setAccessible(true); exR.setAccessible(true);
+      expect("Luther not excommunicated again on a later turn (21.5)", ((List<?>) bRef.invoke(null)).contains("Luther"), false);
+      final StringBuilder xl = new StringBuilder();
+      chat((VASSAL.command.Command) edt.apply(() -> exR.invoke(null, "France")), xl);
+      logged("Papal Bull against Francis I (21.5)", xl.toString(), "Papal Bull: Francis I is excommunicated: France gets a -1 Card marker");
+      expect("excommunicated ruler listed", String.valueOf(propM.invoke(null, "Excommunicated")).contains("Francis I"), true);
+      expect("unrest step for the Papacy (21.5)", String.valueOf(propM.invoke(null, "EventStep")).startsWith("unrest|Papacy|2|bull France"), true);
+      expect("Francis I not excommunicated twice (21.5)", ((List<?>) bRul.invoke(null)).contains("France"), false);
+      final java.lang.reflect.Method rmX = Class.forName("hereistand.Segments", true, lc).getDeclaredMethod("removeExcommunication", String.class);
+      rmX.setAccessible(true);
+      edt.apply(() -> rmX.invoke(null, "France"));
+      setP.accept("EventStep", "");
+      setP.accept("Excommunicated", "");
+      setP.accept("ExcomEver", "Luther");
+      // E2
+      setP.accept("EventStep", "inquisition|Papacy|1|");
+      logged("Papal Inquisition may target England (card 56)", act(act, "estep", "target", "England"), "Papal Inquisition: the Papacy targets England and reviews its hand");
+      logged("Papal Inquisition done", act(act, "estep", "done"), "Papal Inquisition: the Papacy takes nothing more.");
+      // E5
+      give.accept("England", 115);
+      final java.lang.reflect.Method ans = Class.forName("hereistand.Response", true, lc).getDeclaredMethod("answers", String.class, String[].class);
+      ans.setAccessible(true);
+      expect("Thomas Cromwell answers Papal Bull against Cranmer (card 115)",
+             ((List<?>) ans.invoke(null, "England", (Object) new String[] {"bull", "Papacy", "Cranmer", ""})).contains(115), "Action".equals(String.valueOf(propM.invoke(null, "Phase"))));
+      final java.lang.reflect.Method hl = Class.forName("hereistand.Response", true, lc).getDeclaredMethod("held", String.class, int.class);
+      final java.lang.reflect.Method dsc = Class.forName("hereistand.Response", true, lc).getDeclaredMethod("discard", GamePiece.class);
+      hl.setAccessible(true); dsc.setAccessible(true);
+      edt.apply(() -> dsc.invoke(null, hl.invoke(null, "England", 115)));
+      // E7
+      final java.lang.reflect.Method rmN = rulC.getDeclaredMethod("removeNamed", String.class), swap = rulC.getDeclaredMethod("swapLeader", String.class, String.class);
+      final java.lang.reflect.Method ldr = Class.forName("hereistand.Diplo", true, lc).getDeclaredMethod("leader", String.class, spC);
+      rmN.setAccessible(true); swap.setAccessible(true); ldr.setAccessible(true);
+      setP.accept("ScenarioKey", "1517");   // the six-power rule (this game is the Two-Player one)
+      edt.apply(() -> rmN.invoke(null, "Francis I"));
+      edt.apply(() -> ldr.invoke(null, "Francis I", spaceData.get("Lyon")));
+      final StringBuilder sl = new StringBuilder();
+      chat((VASSAL.command.Command) edt.apply(() -> swap.invoke(null, "Francis I", "Henry II")), sl);
+      logged("France chooses where Henry II enters (FAQ)", sl.toString(), "France places Henry II in Paris or in Lyon");
+      logged("Henry II in Lyon", act(act, "estep", "space", "Lyon"), "Henry II takes Francis I's place in Lyon.");
+      edt.apply(() -> rmN.invoke(null, "Henry II"));
+      edt.apply(() -> ldr.invoke(null, "Francis I", spaceData.get("Paris")));
+      setP.accept("ScenarioKey", "TwoPlayer");
+    }
     setP.accept("Played", "");
     setP.accept("CP", "0");
     setP.accept("Played", "");

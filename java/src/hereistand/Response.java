@@ -55,6 +55,9 @@ final class Response {
       case "event":
         if ("Protestant".equals(player) && held(player, 37) != null && lutherAlive()) out.add(37);
         break;
+      case "bull":   // Thomas Cromwell cancels Papal Bull against Cranmer (card 115)
+        if (held(player, 115) != null) out.add(115);
+        break;
       default: break;
     }
     return out;
@@ -115,6 +118,7 @@ final class Response {
       case "naval": return "a Naval Move";
       case "event": return "the event " + a[0];
       case "hre": return "Charles V's move to " + a[0] + " (Holy Roman Emperor)";
+      case "bull": return "Papal Bull against " + a[0];
       default: return w[0];
     }
   }
@@ -154,6 +158,7 @@ final class Response {
                .append(Setup.say("Gout: " + w[1] + " loses 1 CP and may not go on with it; " + l + " may not move or assault this impulse (card 32)."));
       }
       case 37: return c.append(wartburg(w));
+      case 115: return c.append(Setup.say("Thomas Cromwell: Papal Bull against Cranmer is cancelled; Cranmer stays (card 115)."));
       default: return c;
     }
   }
@@ -176,6 +181,7 @@ final class Response {
         case "transport": r = Land.transport(a[0], a[1], a[2], a[3]); break;
         case "assault": case "naval": r = Actions.spend(a[0], a.length > 1 ? a[1] : ""); break;
         case "event": r = Actions.goesAhead(a[0]); break;
+        case "bull": r = Military.excommunicateReformer(a[0]); break;
         case "hre": r = Events.act(a.length > 1 && !a[1].isEmpty() ? new String[] {"space", a[0], a[1]} : new String[] {"space", a[0]}, Engine.rng()); break;
         default: r = new NullCommand();
       }

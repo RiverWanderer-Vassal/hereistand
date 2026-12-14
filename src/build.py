@@ -627,6 +627,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                        ('Invade', '', 'An invasion force waiting to be placed (Two-Player 9)'),
                        ('Peace', '', 'The Papacy ending a war: stage|power|units owed (Two-Player 9)'),
                        ('Excommunicated', '', 'Rulers excommunicated by Papal Bull (Two-Player 9)'),
+                       ('ExcomEver', '', 'Reformers and rulers excommunicated so far: none again on a later turn (21.5)'),
                        ('DiploStep', '', 'A Diplomatic event waiting for a choice: kind|who|count|extra (Two-Player 9)'),
                        ('DiploForced', '', 'The Diplomatic card the Protestant must play this turn (cards 205, 219)'),
                        ('DiploTurnCards', '', 'Diplomatic cards played this turn (card 215)'),

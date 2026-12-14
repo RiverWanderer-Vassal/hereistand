@@ -191,7 +191,7 @@ final class MoreEvents {
 
   // ------------------------------------------------------------------ steps
 
-  static boolean isStep(String[] st) { return List.of("overture", "overture2", "ships", "cromwell").contains(st[0]); }
+  static boolean isStep(String[] st) { return List.of("overture", "overture2", "ships", "cromwell", "newleader").contains(st[0]); }
 
   /** Thomas Cromwell's treatise: England decides and targets the English language zone; English treatises cost 2 CP
    *  for the rest of the turn (card 115; FAQ). */
@@ -206,6 +206,7 @@ final class MoreEvents {
       case "overture": return st[1] + ": Diplomatic Overture, which card to give?";
       case "overture2": return st[1] + ": Diplomatic Overture, give " + st[3] + " to which power?";
       case "cromwell": return "England: Thomas Cromwell, which effect?";
+      case "newleader": return st[1] + ": where does " + st[3].split("~")[0] + " enter?";
       default: return st[1] + ": Shipbuilding, " + st[2] + " more squadron" + ("1".equals(st[2]) ? "" : "s");
     }
   }
@@ -219,6 +220,12 @@ final class MoreEvents {
       case "overture2":
         for (String o : Engine.players()) if (!o.equals(st[1])) out.add(new String[] {"To " + o, "estep", "power", o});
         break;
+      case "newleader": {
+        final String[] f = st[3].split("~");
+        out.add(new String[] {f[0] + " in " + ("France".equals(st[1]) ? "Paris" : "London"), "estep", "space", "France".equals(st[1]) ? "Paris" : "London"});
+        out.add(new String[] {f[0] + " in " + f[2] + " (" + f[1] + "'s space)", "estep", "space", f[2]});
+        break;
+      }
       case "cromwell":
         out.add(new String[] {"Take Dissolution of the Monasteries from the discard pile", "estep", "take"});
         out.add(new String[] {"Publish a treatise in the English language zone", "estep", "treatise"});
@@ -240,6 +247,7 @@ final class MoreEvents {
         if (!"card".equals(what) || card == null) return Engine.refuse("Choose a card that is not your Home card (nor a Mandatory Event unless you have only those) (card 74).");
         return Events.set("overture2", st[1], "1", Engine.name(card));
       }
+      case "newleader": return Rulers.placeNew(st, a.length > 1 ? a[1] : "");
       case "cromwell": {
         if ("treatise".equals(what)) return Events.done().append(cromwellTreatise());
         final GamePiece d = Cards.find(63, "Discard Pile");

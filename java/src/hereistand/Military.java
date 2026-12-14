@@ -173,7 +173,7 @@ final class Military {
       case 1: return Engine.twoPlayer() ? "" : (janissarySpaces().isEmpty() ? "The Ottoman controls no home space for new regulars (card 1)." : "");
       case 2: return Engine.twoPlayer() ? "" : hreBlock();
       case 40: return Engine.twoPlayer() || !princeTargets(pw).isEmpty() ? "" : "There is no major power " + pw + " may declare war on now (card 40; 9.6).";
-      case 5: return reformers().isEmpty() ? "No reformer is on the map to excommunicate (21.5)." : "";
+      case 5: return bullReformers().isEmpty() && bullRulers().isEmpty() ? "No reformer is on the map to excommunicate, and the Papacy has no grounds against a ruler (21.5)." : "";
       case 6: {
         for (String z : Debate.ZONES) if (Debate.block("Papacy", z).isEmpty()) return "";
         return "The Papacy can't call a debate in any zone now (18.5).";
@@ -228,7 +228,8 @@ final class Military {
       case 40: return Engine.twoPlayer() ? null : Events.set("prince", pw, "1", "").append(Setup.say("Machiavelli: The Prince: " + pw + " declares war on a major power at no cost"
                                                                                             + (Cards.originalEdition() ? " (card 40, original edition)." : ", then has 2 CP (card 40).")));
       case 2: return Engine.twoPlayer() ? null : Events.set("hre", "Hapsburg", "1", "").append(Setup.say("Holy Roman Emperor: Charles V moves to a Hapsburg home space, then the Hapsburgs have 5 CP (card 2)."));
-      case 5: return Events.set("bull", "Papacy", "1", "").append(Setup.say("Papal Bull: the Papacy excommunicates a Protestant reformer (card 5; 21.5)."));
+      case 5: return Events.set("bull", "Papacy", "1", "").append(Setup.say("Papal Bull: the Papacy excommunicates a reformer"
+                                                                                + (Engine.twoPlayer() ? "" : ", or a ruler it has grounds against") + " (card 5; 21.5)."));
       case 6: return Events.set("leipzig", "Papacy", "1", "").append(Setup.say("Leipzig Debate: the Papacy calls a debate (card 6)."));
       case 7: return Events.set("hereistand", "Protestant", "1", "").append(Setup.say("Here I Stand: the Protestant takes a card from the discard pile (card 7)."));
       case 70: return Events.set("bourbon", pw, "1", "").append(Setup.say("Charles Bourbon: " + pw + " adds the Renegade leader and 3 "
@@ -285,6 +286,67 @@ final class Military {
   }
 
   // ------------------------------------------------------------------ choices
+
+  // ------------------------------------------------------------------ Papal Bull (card 5; 21.5 Excommunication)
+
+  /** Reformers and rulers excommunicated so far in the game: none may be excommunicated again on a later turn (21.5). */
+  static List<String> everExcommunicated() {
+    final List<String> out = new ArrayList<>();
+    for (String n : Engine.prop("ExcomEver").split(",")) if (!n.isEmpty()) out.add(n);
+    final String sk = Engine.prop("ScenarioKey");
+    if ((sk.startsWith("1532") || sk.startsWith("Tournament")) && !out.contains("Luther")) out.add("Luther");   // Scenario Book: "Excommunicated: Luther"
+    return out;
+  }
+
+  static Command markExcommunicated(String who) {
+    final List<String> l = new ArrayList<>(everExcommunicated());
+    if (!l.contains(who)) l.add(who);
+    return Engine.set("ExcomEver", String.join(",", l));
+  }
+
+  static List<String> bullReformers() {
+    final List<String> out = new ArrayList<>(reformers());
+    out.removeAll(everExcommunicated());
+    return out;
+  }
+
+  static final List<String> HEIRS = List.of("Edward VI", "Mary I", "Elizabeth I");
+
+  /** Powers whose ruler the Papacy has grounds to excommunicate (21.5): at war with the Papacy, allied to the Ottoman, or
+   *  Henry VIII with an English home space Protestant; never Henry's heirs, never a ruler again, one French ruler only. */
+  static List<String> bullRulers() {
+    final List<String> out = new ArrayList<>();
+    if (Engine.twoPlayer()) return out;   // Two-Player: rulers only through Papal Bull at peace (Two-Player 9)
+    final List<String> ever = everExcommunicated();
+    for (String pw : List.of("England", "France", "Hapsburg")) {
+      final String r = Engine.ruler(pw).name;
+      if (HEIRS.contains(r) || ever.contains(r) || Peace.excommunicated().contains(r)) continue;
+      if ("France".equals(pw) && (ever.contains("Francis I") || ever.contains("Henry II"))) continue;
+      boolean grounds = Land.atWar(pw, "Papacy") || Land.allied(pw, "Ottoman");
+      if ("Henry VIII".equals(r)) for (Data.Space s : Data.SPACES.values()) if ("England".equals(s.home) && Religion.protestant(s)) grounds = true;
+      if (grounds) out.add(pw);
+    }
+    return out;
+  }
+
+  /** The reformer leaves the map for the turn; the Papacy may then debate in his zone (21.5). */
+  static Command excommunicateReformer(String who) {
+    Command c = Events.done().append(Events.offMap(who)).append(markExcommunicated(who))
+                      .append(Setup.say("Papal Bull: " + who + " is excommunicated: his reformer and debater leave the map for the rest of the turn (21.5)."));
+    return c.append(Events.set("bulldebate", "Papacy", "1", REFORMER_ZONE.get(who)));
+  }
+
+  /** A ruler excommunicated: -1 Card marker on the power card, unrest on up to 2 unoccupied Catholic home spaces (21.5). */
+  static Command excommunicateRuler(String pw) {
+    final String r = Engine.ruler(pw).name;
+    final List<String> now = new ArrayList<>(Peace.excommunicated());
+    now.add(r);
+    Command c = Events.done().append(Engine.set("Excommunicated", String.join(",", now))).append(markExcommunicated(r));
+    final GamePiece minus = Religion.clone("-1 Card");
+    if (minus != null) c = c.append(Engine.map("Power Cards").placeOrMerge(minus, ForeignWar.minusPoint(pw)));
+    return c.append(Events.unrestStep("Papacy", "bull " + pw, 2, "Papal Bull: " + r + " is excommunicated: " + Data.the(pw) + " gets a -1 Card marker, and the Papacy"
+                                      + " puts unrest on up to 2 of its unoccupied Catholic home spaces (21.5)."));
+  }
 
   static List<String> reformers() {
     final List<String> out = new ArrayList<>();
@@ -745,7 +807,8 @@ final class Military {
         return true;
       }
       case "bull":
-        for (String r : reformers()) out.add(new String[] {"Excommunicate " + r, "estep", "reformer", r});
+        for (String r : bullReformers()) out.add(new String[] {"Excommunicate " + r, "estep", "reformer", r});
+        for (String pw : bullRulers()) out.add(new String[] {"Excommunicate " + Engine.ruler(pw).name + " (" + pw + ")", "estep", "ruler", pw});
         return true;
       case "bulldebate":
         if (Debate.block("Papacy", st[3]).isEmpty()) out.add(new String[] {"Debate in the " + st[3] + " zone", "estep", "debate"});
@@ -867,10 +930,13 @@ final class Military {
         return c.append(Engine.set("CP", "5")).append(Setup.say("Holy Roman Emperor: " + String.join(" and ", moved) + (from == s ? " stay in " : " move to ") + s.name + "; the Hapsburgs have 5 CP (card 2)."));
       }
       case "bull": {
-        if (!"reformer".equals(what) || !reformers().contains(arg)) return Engine.refuse("Choose a reformer on the map (21.5).");
-        Command c = Events.done().append(Events.offMap(arg)).append(Setup.say("Papal Bull: " + arg + " is excommunicated: his reformer and debater"
-                                                                  + " leave the map for the rest of the turn (21.5)."));
-        return c.append(Events.set("bulldebate", "Papacy", "1", REFORMER_ZONE.get(arg)));
+        if ("ruler".equals(what) && bullRulers().contains(arg)) return excommunicateRuler(arg);
+        if (!"reformer".equals(what) || !bullReformers().contains(arg)) return Engine.refuse("Choose a reformer on the map not excommunicated before, or a ruler the Papacy has grounds against (21.5).");
+        if ("Cranmer".equals(arg)) {   // Thomas Cromwell may cancel it (card 115; card review E5)
+          final Command o = Response.offer("bull", "Papacy", arg);
+          if (o != null) return Events.done().append(o);
+        }
+        return excommunicateReformer(arg);
       }
       case "bulldebate": {
         if ("done".equals(what)) return Events.done().append(Setup.say("The Papacy calls no debate."));
