@@ -3385,6 +3385,16 @@ public class Check extends VassalTest {
       final java.lang.reflect.Method rgM = Class.forName("hereistand.Setup", true, cl).getDeclaredMethod("region", String.class, String.class);
       rgM.setAccessible(true);
       expect("the Pope box has its ruler point", rgM.invoke(null, "Power Cards", "Pope: Ruler") != null, true);
+      // Winter: a Hapsburg-allied Hungary's spaces count as Hapsburg (19.3; Mark, 2026-12-14: Buda not offered)
+      final java.lang.reflect.Method heldM = Class.forName("hereistand.Winter", true, cl).getDeclaredMethod("held", String.class, Class.forName("hereistand.Data$Space", true, cl));
+      heldM.setAccessible(true);
+      final java.lang.reflect.Field spF2 = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+      spF2.setAccessible(true);
+      final Object prague = ((java.util.Map<?, ?>) spF2.get(null)).get("Prague");
+      final java.lang.reflect.Method ctl1532 = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("control", Class.forName("hereistand.Data$Space", true, cl));
+      ctl1532.setAccessible(true);
+      System.out.println("  1532 Prague is controlled by " + ctl1532.invoke(null, prague));
+      expect("1532: Prague (Hungary, a Hapsburg ally) is held by the Hapsburgs for Winter (19.3)", heldM.invoke(null, "Hapsburg", prague), true);
     }
     final Class<?> rel = Class.forName("hereistand.Religion", true, cl);
     final Class<?> data = Class.forName("hereistand.Data", true, cl);

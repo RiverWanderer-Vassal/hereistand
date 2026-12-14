@@ -875,6 +875,15 @@ final class Engine {
     final List<String> vp = new ArrayList<>();
     for (String pw : players()) vp.add(VP.line(pw));
     Command c = Setup.say("Victory points (23.2): " + String.join("; ", vp) + ".");
+    // a player's two powers: the higher counts at most the lower + 5 for victory (Scenario Book, Games with 3 to 5
+    // players); say so, else a 25 looks like a win (Mark, 2026-12-14)
+    final List<String> capped = new ArrayList<>();
+    for (String pw : players()) {
+      final int full = VP.total(pw), counts = VP.forVictory(pw);
+      if (counts < full) capped.add(pw + " " + full + " counts as " + counts);
+    }
+    if (!capped.isEmpty()) c = c.append(Setup.say("For victory, " + String.join("; ", capped)
+                                                  + " (a player's higher power counts at most its other power + 5; Scenario Book, Games with 3 to 5 players)."));
     final StringBuilder why = new StringBuilder();
     final String w = VP.decide(why);
     c = c.append(VP.record());

@@ -48,7 +48,7 @@ final class Winter {
       for (Map.Entry<String, List<GamePiece>> o : byOwner.entrySet()) {
         final String pw = o.getKey(), loc = e.getKey();
         final Data.Space here = Data.SPACES.get(loc);
-        if (here != null && pw.equals(Engine.control(here))) continue;                     // home already
+        if (here != null && held(pw, here)) continue;                     // home already
         final String port = nearestPort(pw, loc);
         if (port == null) {
           for (GamePiece g : o.getValue()) { final Command r = new RemovePiece(g); r.execute(); c = c.append(r); }
@@ -83,7 +83,7 @@ final class Winter {
       if (dn > bd) break;
       final Data.Space s = Data.SPACES.get(n);
       if (s != null && !n.equals(from)) {
-        if (pw.equals(Engine.control(s))) { if (dn < bd) { best.clear(); bd = dn; } best.add(n); }
+        if (held(pw, s)) { if (dn < bd) { best.clear(); bd = dn; } best.add(n); }
         continue;
       }
       for (String m : Naval.adjacent(n)) if (!d.containsKey(m)) { d.put(m, dn + 1); q.add(m); }
@@ -146,7 +146,7 @@ final class Winter {
       if (dn > bd) break;
       final Data.Space s = Data.SPACES.get(n);
       if (s != null && !n.equals(from)) {                                   // a port: an end, never a way through
-        if (pw.equals(Engine.control(s)) && dn < bd) { best = n; bd = dn; }
+        if (held(pw, s) && dn < bd) { best = n; bd = dn; }
         continue;
       }
       for (String m : Naval.adjacent(n)) if (!d.containsKey(m)) { d.put(m, dn + 1); q.add(m); }
@@ -157,6 +157,13 @@ final class Winter {
   // ------------------------------------------------------------------ land units (19.3)
 
   /** The power whose control counts for these units: a minor's major ally (22.3), else the power itself. */
+  /** Is the space controlled by this power, counting its active minor allies' spaces (22.3: an allied minor's home
+   *  spaces count as the major's; Mark, 2026-12-14: Buda, retaken for Hungary, was never offered in Winter)? */
+  static boolean held(String side, Data.Space t) {
+    final String c = Engine.control(t);
+    return side.equals(c) || (!Land.ORDER.contains(c) && !"Independent".equals(c) && side.equals(Minor.ally(c)));
+  }
+
   static String side(String printed) {
     if (Land.ORDER.contains(printed)) return printed;
     final String a = Minor.ally(printed);
@@ -285,7 +292,7 @@ final class Winter {
     final List<Data.Space> homes = homes(printed);
     final Map<String, Integer> room = new HashMap<>();       // land units each friendly fortress may still take
     for (Data.Space s : Data.SPACES.values()) {
-      if (!s.fortified() || !pw.equals(Engine.control(s))) continue;
+      if (!s.fortified() || !held(pw, s)) continue;
       room.put(s.name, homes.contains(s) ? 99 : Math.max(0, LIMIT - landUnits(s)));
     }
     for (Data.Space s : new ArrayList<>(Data.SPACES.values())) {
@@ -295,9 +302,9 @@ final class Winter {
         if (Land.isUnit(g)) units.add(g); else if (Land.isLeader(g) && !Naval.isNavalLeader(g)) leaders.add(g);
       }
       if (units.isEmpty() && leaders.isEmpty()) continue;
-      final boolean home = homes.contains(s) && pw.equals(Engine.control(s));
+      final boolean home = homes.contains(s) && held(pw, s);
       if (home) continue;                                                       // in its capital: may not move
-      final boolean stays = s.fortified() && pw.equals(Engine.control(s));
+      final boolean stays = s.fortified() && held(pw, s);
       int n = Land.units(units);
       int keep = 0;
       // an army leader whose space was left empty this winter goes to a capital (19.3 step 3)
@@ -356,7 +363,7 @@ final class Winter {
       for (GamePiece g : pieces(pw, s)) {
         final String pr = printed(g);
         if (frozen(pr)) continue;
-        if (!(homes(pr).contains(s) && side(pr).equals(Engine.control(s)))) return true;
+        if (!(homes(pr).contains(s) && held(side(pr), s))) return true;
       }
     }
     for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
@@ -444,7 +451,7 @@ final class Winter {
     if (f.isEmpty()) return "Tick the units or leaders to send home.";
     if (pr == null) pr = printed(leaders.get(0));
     final List<Data.Space> homes = homes(pr);
-    if (homes.contains(s) && side(pr).equals(Engine.control(s))) return "Units in their own capital stay there (19.3).";
+    if (homes.contains(s) && held(side(pr), s)) return "Units in their own capital stay there (19.3).";
     if (frozen(pr)) return "Before the Schmalkaldic League the Protestant's units do not move: they stay in their electorate (21.6).";
     if (units.isEmpty()) {
       int rest = 0;
@@ -458,6 +465,24 @@ final class Winter {
   /** Where these pieces may go: a capital (or minor key) its power controls, and, when they may not stay, the nearest
    *  fortified spaces their power controls with room for them (4 land units; 19.3 steps 1 and 2, exceptions 1 to 4). */
   static Map<String, Integer> targets(String pw, Data.Space s, List<GamePiece> f) {
+    // a stack of two powers' units (a major and its minor ally): only where every group may go (19.3)
+    final Map<String, List<GamePiece>> groups = new LinkedHashMap<>();
+    for (GamePiece g : f) if (Land.isUnit(g)) groups.computeIfAbsent(printed(g), k -> new ArrayList<>()).add(g);
+    if (groups.size() > 1) {
+      Map<String, Integer> all = null;
+      for (List<GamePiece> grp : groups.values()) {
+        final List<GamePiece> part = new ArrayList<>(grp);
+        for (GamePiece g : f) if (!Land.isUnit(g)) part.add(g);
+        final Map<String, Integer> t = targets1(pw, s, part);
+        if (all == null) all = new LinkedHashMap<>(t);
+        else { all.keySet().retainAll(t.keySet()); for (Map.Entry<String, Integer> e : all.entrySet()) e.setValue(Math.min(e.getValue(), t.get(e.getKey()))); }
+      }
+      return all;
+    }
+    return targets1(pw, s, f);
+  }
+
+  private static Map<String, Integer> targets1(String pw, Data.Space s, List<GamePiece> f) {
     final Map<String, Integer> out = new LinkedHashMap<>();
     if (f.isEmpty()) return out;
     String pr = null;
@@ -466,14 +491,14 @@ final class Winter {
     if (pr == null) pr = printed(f.get(0));
     final String side = side(pr);
     final List<Data.Space> homes = homes(pr);
-    if (homes.contains(s) && side.equals(Engine.control(s))) return out;
-    for (Data.Space h : homes) if (side.equals(Engine.control(h))) out.put(h.name, 99);   // never an enemy-held capital; no limit
-    final boolean stays = s.fortified() && side.equals(Engine.control(s));
+    if (homes.contains(s) && held(side, s)) return out;
+    for (Data.Space h : homes) if (held(side, h)) out.put(h.name, 99);   // never an enemy-held capital; no limit
+    final boolean stays = s.fortified() && held(side, s);
     if (!stays && n > 0) {
       final Map<String, Integer> dist = distances(s, side);
       final List<Data.Space> forts = new ArrayList<>();
       for (Data.Space t : Data.SPACES.values()) {
-        if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+        if (t == s || !t.fortified() || homes.contains(t) || !held(side, t) || !dist.containsKey(t.name)) continue;
         // 19.3 step 2: the nearest fortified space, if it has room; only Protestant units go on to the next nearest when
         // it is full (exception 1). Others go home to the capital instead (Fable review R2)
         if (landUnits(t) < LIMIT || !"Protestant".equals(pr)) forts.add(t);
@@ -496,16 +521,16 @@ final class Winter {
     if (pr == null || "Scotland".equals(pr)) return "";
     final String side = side(pr);
     final List<Data.Space> homes = homes(pr);
-    if (s.fortified() && side.equals(Engine.control(s))) return "";
+    if (s.fortified() && held(side, s)) return "";
     final Map<String, Integer> dist = distances(s, side);
     int near = Integer.MAX_VALUE;
     for (Data.Space t : Data.SPACES.values()) {
-      if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+      if (t == s || !t.fortified() || homes.contains(t) || !held(side, t) || !dist.containsKey(t.name)) continue;
       if (landUnits(t) < LIMIT || !"Protestant".equals(pr)) near = Math.min(near, dist.get(t.name));   // R2
     }
     final List<String> full = new ArrayList<>();
     for (Data.Space t : Data.SPACES.values()) {
-      if (t == s || !t.fortified() || homes.contains(t) || !side.equals(Engine.control(t)) || !dist.containsKey(t.name)) continue;
+      if (t == s || !t.fortified() || homes.contains(t) || !held(side, t) || !dist.containsKey(t.name)) continue;
       if (landUnits(t) < LIMIT || dist.get(t.name) > near) continue;
       boolean own = false;
       for (GamePiece g : pieces(pw, t)) if (Land.isUnit(g)) own = true;
@@ -610,7 +635,7 @@ final class Winter {
       Data.Space with = null;
       int most = 0;
       for (Map.Entry<Data.Space, List<String>> e : plan.entrySet()) if (e.getValue().size() > most) { most = e.getValue().size(); with = e.getKey(); }
-      if (with == null) for (Data.Space h : homes) if (pw.equals(Engine.control(h))) { with = h; break; }
+      if (with == null) for (Data.Space h : homes) if (held(pw, h)) { with = h; break; }
       for (GamePiece l : leaders) {
         if (with == null) { c = c.append(Setup.say("Winter: " + Engine.name(l) + " has nowhere friendly to go and stays in " + s.name + " (19.3).")); continue; }
         c = c.append(Land.place(l, with)).append(Setup.say("Winter: " + Engine.name(l) + " goes to " + with.name + " (19.3 step 3)."));
@@ -638,7 +663,7 @@ final class Winter {
       }
     }
     final List<Data.Space> caps = new ArrayList<>();
-    for (Data.Space h : homes) if (pw.equals(Engine.control(h))) caps.add(h);   // an enemy-held capital takes no units
+    for (Data.Space h : homes) if (held(pw, h)) caps.add(h);   // an enemy-held capital takes no units
     for (Data.Space t : forts) if (safe(pw, s, t)) return t;
     for (Data.Space t : caps) if (safe(pw, s, t)) return t;
     if (!forts.isEmpty()) return forts.get(0);
@@ -706,7 +731,7 @@ final class Winter {
     for (String pw : Engine.players()) {
       if ("Protestant".equals(pw) || !Land.ORDER.contains(pw)) continue;
       for (Data.Space cap : Spring.capitals(pw)) {
-        if (!pw.equals(Engine.control(cap)) || Religion.unrest(cap)) continue;
+        if (!held(pw, cap) || Religion.unrest(cap)) continue;
         c = c.append(Diplo.units(pw + " regular", 1, cap)).append(Setup.say("Winter: 1 " + Diplo.adj(pw) + " regular joins in " + cap.name + " (19.5)."));
       }
     }
