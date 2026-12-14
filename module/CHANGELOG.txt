@@ -1,3 +1,6 @@
+v0.3.193
+- Lessons (Training) follow the order of Ed Beach's "Learning Here I Stand in 20 Minutes or Less" (C3i Magazine, 2006): first powers and VP, the map and control, units and leaders, and a turn, one at a time; then each step's lesson when it first comes. New lessons: card types, building units, the New World. Credits name each source (C3i; the strategy guides from BoardGameGeek).
+
 v0.3.192
 - Strategy walkthroughs (Training) now include tips from two player guides, in the module's own words: general tips per power, the 1532 openings for Turns 4 and 5, and cards worth wanting. The guides are credited in the window and in Credits.
 

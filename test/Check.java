@@ -1919,8 +1919,27 @@ public class Check extends VassalTest {
       expect("lessons for a battle in Winter: battle first, then Winter, victory, a turn", String.valueOf(wk), "[battle, winter, victory, turn]");
       final java.lang.reflect.Field allF = le.getDeclaredField("ALL"); allF.setAccessible(true);
       int bad = 0;
-      for (String[] l : (String[][]) allF.get(null)) if (l.length != 4 || l[2].length() > 330 || l[3].isEmpty()) bad++;
+      final StringBuilder order = new StringBuilder();
+      final java.util.Set<String> ids = new java.util.HashSet<>();
+      for (String[] l : (String[][]) allF.get(null)) {
+        if (l.length != 4 || l[2].length() > 370 || l[3].isEmpty()) bad++;
+        order.append(order.length() == 0 ? "" : ",").append(l[0]);
+        ids.add(l[0]);
+      }
       expect("every lesson is short and names its rules", bad, 0);
+      expect("lessons in the order of the 20-minute teach (Mark, 2026-12-14)", order.toString(),
+             "powers,map,units,turn,diplomacy,spring,impulse,cards,move,intercept,battle,naval,build,siege,newworld,religion,winter,victory");
+      final java.lang.reflect.Field introF = le.getDeclaredField("INTRO"); introF.setAccessible(true);
+      expect("the first lessons: powers, the map, units, a turn", String.valueOf(introF.get(null)), "[powers, map, units, turn]");
+      final List<?> bk = (List<?>) kindsM.invoke(null, "Action", false, true, java.util.Arrays.<String[]>asList(
+        new String[] {"", "Raise regular troop", "spend", "Raise regular troop"}, new String[] {"", "Explore", "spend", "Explore"},
+        new String[] {"", "Play Gout", "respond", "Gout"}));
+      expect("lessons for building, the New World and Response cards", String.valueOf(bk), "[build, newworld, cards, move, turn]");
+      int unknown = 0;
+      for (Object k : bk) if (!ids.contains(String.valueOf(k))) unknown++;
+      expect("every lesson kind has a lesson", unknown, 0);
+      final java.lang.reflect.Field lcF = le.getDeclaredField("CREDIT"); lcF.setAccessible(true);
+      expect("the lessons credit C3i (Mark, 2026-12-14)", String.valueOf(lcF.get(null)).contains("C3i Magazine"), true);
       final java.lang.reflect.Method wtM = Class.forName("hereistand.Walkthroughs", true, cl).getDeclaredMethod("text", String.class, String.class);
       wtM.setAccessible(true);
       expect("the 1517 walkthrough for France: its wars and VP", String.valueOf(wtM.invoke(null, "1517", "France")).contains("at war with Hapsburg and Papacy; 12 VP"), true);
