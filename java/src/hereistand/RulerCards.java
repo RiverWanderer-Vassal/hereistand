@@ -33,20 +33,26 @@ final class RulerCards implements Drawable {
 
   @Override public void draw(Graphics g, Map map) {
     if (Engine.prop("ScenarioKey").isEmpty()) return;
+    final double os = map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX();
+    for (String[] z : ZONES) drawFor(g, z[0], r -> map.mapToDrawing(r, os));
+  }
+
+  /** The power's ruler card, if a Mandatory Event brought one in, through toDrawing (Power Cards map points to the
+   *  picture's); also used by the hand windows' power card (PowerCardView). */
+  static void drawFor(Graphics g, String power, java.util.function.UnaryOperator<Rectangle> toDrawing) {
+    final int n = card(power);
+    if (n == 0) return;
+    String zone = null;
+    for (String[] z : ZONES) if (z[0].equals(power)) zone = z[1];
+    final int[] at = zone == null ? null : Setup.region("Power Cards", zone + ": Ruler");
+    if (at == null) return;
+    final Image im = image(n);
+    if (im == null) return;
     final Graphics2D g2 = (Graphics2D) g.create();
     g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-    final double os = map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX();
-    for (String[] z : ZONES) {
-      final int n = card(z[0]);
-      if (n == 0) continue;
-      final int[] at = Setup.region("Power Cards", z[1] + ": Ruler");
-      if (at == null) continue;
-      final Image im = image(n);
-      if (im == null) continue;
-      final Rectangle d = map.mapToDrawing(new Rectangle(at[0] - W / 2, at[1] - H / 2, W, H), os);
-      g2.drawImage(im, d.x, d.y, d.width, d.height, null);
-    }
+    final Rectangle d = toDrawing.apply(new Rectangle(at[0] - W / 2, at[1] - H / 2, W, H));
+    g2.drawImage(im, d.x, d.y, d.width, d.height, null);
     g2.dispose();
   }
 

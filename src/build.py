@@ -802,7 +802,7 @@ for pw in MAJORS:
            visible='false')
     x.open(V.MAPP + 'BoardPicker', addColumnText='Add column', addRowText='Add row', boardPrompt='Select board',
            slotHeight=125, slotScale=0.2, slotWidth=350, title='Choose Boards')
-    x.open(V.BP + 'Board', color='58,90,64', height=1300, name=hand, reversible='false', width=5000)   # 12 card slots a row (Cards.java)
+    x.open(V.BP + 'Board', color='58,90,64', height=1300, name=hand, reversible='false', width=6450)   # 12 card slots a row (Cards.java), then the power card (PowerCardView)
     x.open(V.BP + 'board.RegionGrid', fontsize=9, snapto='false', visible='false')
     x.leaf(V.BP + 'board.Region', name=hand, originx=250, originy=350)
     x.close()

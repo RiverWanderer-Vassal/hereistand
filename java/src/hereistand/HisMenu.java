@@ -36,7 +36,8 @@ public class HisMenu extends MenuDisplayer {
     super.addTo(parent);
     if (!(parent instanceof VASSAL.build.module.Map)) return;
     final VASSAL.build.module.Map m = (VASSAL.build.module.Map) parent;
-    if (m.getMapName().endsWith(" hand")) { EventGlow.install(m); return; }
+    if (m.getMapName().endsWith(" hand")) { EventGlow.install(m); PowerCardView.install(m); return; }
+    if ("Power Cards".equals(m.getMapName()) || "Religious Struggle".equals(m.getMapName())) SlotPeek.install(m);
     if (!Religion.EUROPE.equals(m.getMapName()) && !"Power Cards".equals(m.getMapName())) return;
     if ("Power Cards".equals(m.getMapName())) m.addDrawComponent(new RulerCards());
     javax.swing.ToolTipManager.sharedInstance().registerComponent(m.getView());

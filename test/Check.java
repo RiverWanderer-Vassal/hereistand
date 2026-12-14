@@ -1417,6 +1417,29 @@ public class Check extends VassalTest {
       bar.setAccessible(true);
       expect("Winter: no Hapsburg route through an electorate before the League (19.3 exception 3)", bar.invoke(null, "Hapsburg", "Mainz"), true);
     }
+    { // Mark, 2026-12-14: the power card in the hand window, and the slot under a marker on hover
+      final Class<?> pcv = Class.forName("hereistand.PowerCardView", true, cl), sp = Class.forName("hereistand.SlotPeek", true, cl);
+      final java.lang.reflect.Method rend = pcv.getDeclaredMethod("render", String.class, double.class);
+      final java.lang.reflect.Method mAt = sp.getDeclaredMethod("markerAt", VASSAL.build.module.Map.class, java.awt.Point.class);
+      final java.lang.reflect.Method ben = sp.getDeclaredMethod("beneath", VASSAL.build.module.Map.class, VASSAL.counters.GamePiece.class);
+      rend.setAccessible(true); mAt.setAccessible(true); ben.setAccessible(true);
+      final Object[] out = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try {
+        final java.awt.image.BufferedImage img = (java.awt.image.BufferedImage) rend.invoke(null, "Papacy", 0.6);
+        javax.imageio.ImageIO.write(img, "png", new java.io.File("out/power-card.png"));
+        out[0] = img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0;
+        final VASSAL.build.module.Map pc = VASSAL.build.module.Map.getMapById("Power Cards");
+        VASSAL.counters.GamePiece mk = null;
+        for (VASSAL.counters.GamePiece g : pc.getAllPieces()) if (!(g instanceof VASSAL.counters.Stack)) { mk = g; break; }
+        if (mk == null) for (VASSAL.counters.GamePiece g : pc.getAllPieces()) if (g instanceof VASSAL.counters.Stack) { mk = ((VASSAL.counters.Stack) g).getPieceAt(0); break; }
+        final Object hit = mk == null ? null : mAt.invoke(null, pc, mk.getPosition());
+        final Object im = hit == null ? null : ben.invoke(null, pc, hit);
+        out[1] = im != null;
+        if (im != null) javax.imageio.ImageIO.write((java.awt.image.BufferedImage) im, "png", new java.io.File("out/slot-peek.png"));
+      } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("the Papacy's power card drawn for its hand window", out[0], true);
+      expect("hovering a marker on the power cards shows the slot beneath", out[1], true);
+    }
     { // Mark, 2026-12-14: York regained by England at peace was left without England's square marker (2.4 rule 1)
       final Class<?> spC = Class.forName("hereistand.Data$Space", true, cl);
       final java.lang.reflect.Method ctlY = Class.forName("hereistand.Land", true, cl).getDeclaredMethod("control", String.class, spC);
