@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Walkthroughs draw on the player guides (v0.3.192)
+- Mark, 2026-12-14 ("I would"): the strategy walkthroughs may use the two guides behind the bot notes (project files
+  hereistand/bot-notes/strategy-notes.md: "Comprehensive Strategy Guide", Evan's "1532 Scenario Strategy Tips").
+  Walkthroughs.TIPS (any scenario), T1532 (1532/Tournament Turns 4-5), SEEK (cards to want), all in our own words; credit
+  line in the window and in module/CREDITS.txt. The guides themselves stay out of the repo.
+
 ## Card review, group D (v0.3.191)
 - S2: Debate.subs offers no Luther via Here I Stand once NoProtestantDebates (The Wartburg) is set. S3 Halley's Comet:
   "Play as event" opens MoreEvents step "halley" (Response.halley resolves it); played in your own impulse with no card

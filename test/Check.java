@@ -1925,6 +1925,8 @@ public class Check extends VassalTest {
       wtM.setAccessible(true);
       expect("the 1517 walkthrough for France: its wars and VP", String.valueOf(wtM.invoke(null, "1517", "France")).contains("at war with Hapsburg and Papacy; 12 VP"), true);
       expect("the 1532 walkthrough for England: at peace, 9 VP", String.valueOf(wtM.invoke(null, "1532", "England")).contains("at peace; 9 VP"), true);
+      expect("the 1532 walkthrough has the guides' Turn 4-5 openings (Mark, 2026-12-14)", String.valueOf(wtM.invoke(null, "1532", "Papacy")).contains("excommunicate Calvin first"), true);
+      expect("the 1517 walkthrough has tips, no 1532 turns", String.valueOf(wtM.invoke(null, "1517", "France")).contains("<b>Tips:</b>") && !String.valueOf(wtM.invoke(null, "1517", "France")).contains("Turns 4 and 5"), true);
     }
     final String dv0 = run.apply("draft", new String[] {"Papacy", "divorce"}) + run.apply("propose", new String[0]);
     logged("England asks the Papacy for the divorce (9.1)", dv0,
