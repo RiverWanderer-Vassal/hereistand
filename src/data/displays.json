@@ -442,37 +442,37 @@
    {
     "name": "French Ruler",
     "path": "843,869;1218,869;1218,1393;843,1393",
-    "regions": [],
+    "regions": [["Ruler", 1030, 1131]],
     "grid": null
    },
    {
     "name": "Protestant Ruler",
     "path": "3383,868;3759,868;3759,1394;3383,1394",
-    "regions": [],
+    "regions": [["Ruler", 3571, 1131]],
     "grid": null
    },
    {
     "name": "Pope",
     "path": "2107,868;2485,868;2485,1395;2107,1395",
-    "regions": [],
+    "regions": [["Ruler", 2296, 1131]],
     "grid": null
    },
    {
     "name": "English Ruler",
     "path": "3394,30;3771,31;3770,558;3394,558",
-    "regions": [],
+    "regions": [["Ruler", 3582, 294]],
     "grid": null
    },
    {
     "name": "Hapsburg Ruler",
     "path": "2110,40;2488,40;2488,566;2110,566",
-    "regions": [],
+    "regions": [["Ruler", 2299, 303]],
     "grid": null
    },
    {
     "name": "Ottoman Ruler",
     "path": "835,41;1211,41;1212,566;835,567",
-    "regions": [],
+    "regions": [["Ruler", 1023, 304]],
     "grid": null
    },
    {

@@ -625,6 +625,21 @@ final class Land {
     return out;
   }
 
+  /** The modifiers of an interception or avoid-battle roll, each named (Mark, 2026-12-14: "+1" with Charles V, a 2,
+   *  read as a mistake): the best battle rating, +1 Ottoman cavalry with the roller, -1 Ottoman cavalry against it (13.2, 13.3). */
+  static String modText(String who, List<GamePiece> mine, List<GamePiece> enemy) {
+    final StringBuilder b = new StringBuilder();
+    final int br = bestBattle(mine);
+    if (br > 0) {
+      String best = "";
+      for (GamePiece g : mine) if (isLeader(g) && Data.LEADERS.containsKey(Engine.name(g)) && Data.LEADERS.get(Engine.name(g)).battle == br) { best = Engine.name(g); break; }
+      b.append(" +").append(br).append(best.isEmpty() ? "" : " " + best);
+    }
+    if ("Ottoman".equals(who) && cavalry(mine)) b.append(" +1 cavalry");
+    if (!"Ottoman".equals(who) && cavalry(enemy)) b.append(" -1 Ottoman cavalry");
+    return b.toString();
+  }
+
   /** Moves the pending action on to the next step that needs no answer, or stops where a player must choose. */
   static Command advance() {
     final String[] p = pending();
@@ -633,7 +648,9 @@ final class Land {
       case "intercept":
         if (!interceptors().isEmpty()) {
           final String who = interceptors().get(0).split("@")[0];
-          return Setup.say(The(who) + " may intercept into " + p[3] + " (13.2).");
+          final List<String> from = new ArrayList<>();
+          for (String x : interceptors()) if (x.startsWith(who + "@")) from.add(x.substring(who.length() + 1));
+          return Setup.say(The(who) + " may intercept into " + p[3] + " from " + String.join(" or ", from) + " (13.2).");
         }
         return arrive(false);
       case "avoid": return new NullCommand();
@@ -669,7 +686,7 @@ final class Land {
     final int total = dice[0] + dice[1] + bonus;
     final boolean ok = total >= 9;
     Command c = made[0].append(Setup.say(The(who) + " tries to intercept from " + space + " with " + names(f) + ": rolls "
-      + dice[0] + "+" + dice[1] + (bonus != 0 ? (bonus > 0 ? " +" : " ") + bonus : "") + " = " + total
+      + dice[0] + "+" + dice[1] + modText(who, f, byIds(p[4])) + " = " + total
       + (ok ? ", success (9 or more, 13.2)." : ", fails (13.2).")));
     final List<String> tried = new ArrayList<>(Arrays.asList(p[5].split(",")));
     tried.add(key);
@@ -815,7 +832,7 @@ final class Land {
                           - (!"Ottoman".equals(who) && cavalry(byIds(p[4])) ? 1 : 0);
         final int t = d[0] + d[1] + bonus;
         c = c.append(Setup.say(The(who) + " tries to avoid battle into " + dest.name + ": rolls " + d[0] + "+" + d[1]
-          + (bonus != 0 ? (bonus > 0 ? " +" : " ") + bonus : "") + " = " + t + (t >= 9 ? ", success (13.3)." : ", fails (13.3).")));
+          + modText(who, mine, byIds(p[4])) + " = " + t + (t >= 9 ? ", success (13.3)." : ", fails (13.3).")));
         if (t >= 9) {
           for (GamePiece g : mine) c = c.append(place(g, dest));
           c = c.append(Engine.set("Land", ""));

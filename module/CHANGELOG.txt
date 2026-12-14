@@ -1,3 +1,10 @@
+v0.3.177
+- Interception and avoid-battle rolls name each modifier: "+2 Charles V -1 Ottoman cavalry" (13.2, 13.3), and "may intercept into Graz from Trieste or Vienna".
+- Foreign Recruits: while its CP last, the menus offer only builds (no moves or other actions).
+- Builds no longer stop when small counters run out if they can be freed elsewhere: the power's other stacks are made up with fewer counters first, as 5.2 allows "wherever possible across the board" (Mark's Foreign Recruits stopped after 2 mercenaries).
+- Landsknechts, Swiss Mercenaries and other unit placements: if the counters run short, the power's other stacks are made up with fewer counters first (5.2). The log now says how many mercenaries really joined (it said 4 when 1 was placed).
+- Power cards: a ruler brought in by a Mandatory Event (Clement VII, Paul III, Edward VI, Henry II, Calvin...) is shown by that card over the printed ruler. Leo X had stayed on the Papal card after Clement VII took over (the rules side was right).
+
 v0.3.176
 - Splitting a stack (Winter, moves, Spring) makes up the units going and those staying together, and if the counters run short, first remakes the power's other stacks with fewer counters to free small ones (5.2). "5 of 6 regulars" from Marseille had been refused.
 

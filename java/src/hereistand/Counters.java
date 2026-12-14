@@ -218,15 +218,6 @@ final class Counters {
    */
   static Command split(String type, Data.Space s, int n, List<GamePiece> moving) { return split(type, s, n, moving, true); }
 
-  /** This type's stacks in every other space made up with the fewest counters (only while no move or battle holds
-   *  pieces by id). */
-  static Command tidyOthers(String type, Data.Space s) {
-    if (!Engine.prop("Land").isEmpty()) return new NullCommand();
-    Command c = new NullCommand();
-    for (Data.Space o : Data.SPACES.values()) if (o != s) c = c.append(tidy(type, o));
-    return c;
-  }
-
   private static Command split(String type, Data.Space s, int n, List<GamePiece> moving, boolean retry) {
     final List<GamePiece> here = stack(type, s);
     final int total = Land.units(here);
@@ -246,7 +237,7 @@ final class Counters {
       }
       if (go == null && !retry) return null;
       if (go == null) {
-        final Command t = tidyOthers(type, s);
+        final Command t = Engine.prop("Land").isEmpty() ? tidyPower(power(type), s) : new NullCommand();
         if (t.isNull()) return null;
         final Command r = split(type, s, n, moving, false);
         if (r == null) { t.getUndoCommand().execute(); return null; }
@@ -270,7 +261,7 @@ final class Counters {
     if (go == null) {
       // the pool is short: make up this power's other stacks of the type with the fewest counters, which frees
       // small ones (5.2; Mark, 2026-12-13: "a 6 for 1 swap will work"), then try once more
-      final Command t = tidyOthers(type, s);
+      final Command t = Engine.prop("Land").isEmpty() ? tidyPower(power(type), s) : new NullCommand();
       if (t.isNull()) return null;
       final Command r = split(type, s, n, moving, false);
       if (r == null) { t.getUndoCommand().execute(); return null; }
@@ -342,12 +333,51 @@ final class Counters {
       return n;
     }
     if (!LAND.containsKey(pw)) return Integer.MAX_VALUE;
-    final List<GamePiece> here = stack(type, s);
-    final int[] free = free(pw, here);
-    final int have = Land.units(here);
+    // as the stacks are, or with small counters freed "wherever possible across the board" (5.2)
+    final int now = roomNow(type, s);
+    return now >= 6 ? now : Math.max(now, roomWith(type, s, freeIfTidied(pw, s, type)));
+  }
+
+  /** The room with the counters as they are now. */
+  static int roomNow(String type, Data.Space s) {
+    final String pw = power(type);
+    if (MINOR.containsKey(pw) || !LAND.containsKey(pw)) return room(type, s);
+    return roomWith(type, s, free(pw, stack(type, s)));
+  }
+
+  private static int roomWith(String type, Data.Space s, int[] free) {
+    final int have = Land.units(stack(type, s));
     int n = 0;
     while (n < 30 && change(have + n + 1, free, type) != null) n++;
     return n;
+  }
+
+  /** The power's free counters if its stacks outside this space were made up with the fewest counters (tidyPower). */
+  static int[] freeIfTidied(String pw, Data.Space except, String skipType) {
+    final int[] free = LAND.get(pw).clone();
+    for (VASSAL.build.module.Map m : VASSAL.build.module.Map.getMapList()) {
+      if (Pool.isPool(m)) continue;
+      final java.util.Map<String, List<GamePiece>> stacks = new LinkedHashMap<>();
+      for (GamePiece g : Engine.pieces(m)) {
+        if (!Land.isUnit(g) || !Engine.name(g).startsWith(pw + " ")) continue;
+        final String loc = String.valueOf(g.getProperty("LocationName"));
+        if (Religion.EUROPE.equals(m.getMapName()) && except != null && except.name.equals(loc)) {
+          // this space is left as it is (a battle may hold its pieces): its other kinds keep their counters
+          if (!Engine.name(g).startsWith(skipType + " (")) free[idx(Land.strength(g))]--;
+          continue;
+        }
+        stacks.computeIfAbsent(m.getMapName() + "|" + loc + "|" + Engine.name(g).replaceFirst(" \\(\\d\\)$", ""), k -> new ArrayList<>()).add(g);
+      }
+      for (java.util.Map.Entry<String, List<GamePiece>> e : stacks.entrySet()) {
+        final String type = e.getKey().substring(e.getKey().lastIndexOf('|') + 1);
+        final boolean onMap = Religion.EUROPE.equals(m.getMapName()) && Data.SPACES.containsKey(e.getKey().split("\\|")[1]);
+        final int[] use = onMap ? change(Land.units(e.getValue()), free, type) : null;
+        if (use != null) for (int i = 0; i < 4; i++) free[i] -= use[i];
+        else for (GamePiece g : e.getValue()) free[idx(Land.strength(g))]--;
+      }
+    }
+    for (int i = 0; i < 4; i++) free[i] = Math.max(0, free[i]);
+    return free;
   }
 
   private static int[] free(String pw, List<GamePiece> here) {
@@ -369,9 +399,28 @@ final class Counters {
       added[0] = n;
       return plain(type, n, s);
     }
-    final int k = Math.min(n, room(type, s));
+    // short of counters: first make up the power's stacks elsewhere with the fewest counters, which frees small ones
+    // (5.2; Mark, 2026-12-14: Landsknechts placed 1 mercenary of 4). Never this space: a battle may hold its pieces by id.
+    final Command freed = roomNow(type, s) < n ? tidyPower(pw, s) : new NullCommand();
+    final int k = Math.min(n, roomNow(type, s));
     added[0] = k;
-    if (k <= 0) return new NullCommand();
+    if (k <= 0) return freed;
+    return freed.append(addNow(type, pw, k, s));
+  }
+
+  /** Every stack of the power's land units outside this space made up with the fewest counters (5.2). */
+  static Command tidyPower(String pw, Data.Space except) {
+    Command c = new NullCommand();
+    for (Data.Space o : Data.SPACES.values()) {
+      if (o == except) continue;
+      final java.util.Set<String> types = new java.util.LinkedHashSet<>();
+      for (GamePiece g : Religion.at(o)) if (Land.isUnit(g) && Engine.name(g).startsWith(pw + " ")) types.add(Engine.name(g).replaceFirst(" \\(\\d\\)$", ""));
+      for (String t : types) c = c.append(tidy(t, o));
+    }
+    return c;
+  }
+
+  private static Command addNow(String type, String pw, int k, Data.Space s) {
     final List<GamePiece> here = stack(type, s);
     final int[] free = free(pw, new ArrayList<>());
     // new counters only, the stack as it is, unless making the whole stack up again uses fewer pieces (Mark,

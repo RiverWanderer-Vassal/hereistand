@@ -345,8 +345,11 @@ final class Combat {
         final boolean big = (n == 33 && "Hapsburg".equals(player)) || (n == 36 && ("France".equals(player) || "Ottoman".equals(player)));
         final String who = n == 36 && "Ottoman".equals(player) ? "France" : player;
         final int k = big ? 4 : 2;
-        return Diplo.units(who + " mercenary", k, s).append(Setup.say((n == 33 ? "Landsknechts" : "Swiss Mercenaries") + ": " + k + " "
-                                                                       + Diplo.adj(who) + " mercenaries join the battle in " + s.name + "."));
+        final int[] got = new int[1];
+        final Command add = Counters.add(who + " mercenary", k, s, got);
+        final String card = n == 33 ? "Landsknechts" : "Swiss Mercenaries";
+        return add.append(Setup.say(card + ": " + got[0] + " " + Diplo.adj(who) + " mercenar" + (got[0] == 1 ? "y joins" : "ies join") + " the battle in " + s.name
+                                    + (got[0] < k ? " (" + k + " due; the counter mix has no more, 5.2)" : "") + "."));
       }
       default: return new NullCommand();
     }
