@@ -2139,6 +2139,11 @@ public class Check extends VassalTest {
     final java.lang.reflect.Method evStep = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("step");
     final java.lang.reflect.Method evCh = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
     evStep.setAccessible(true); evCh.setAccessible(true);
+    { // Mark, 2026-12-14: any power may play Pirate Haven; the Ottoman resolves it (6.1)
+      final java.lang.reflect.Method wb = Class.forName("hereistand.WarEvents", true, cl).getDeclaredMethod("block", int.class, String.class);
+      wb.setAccessible(true);
+      expect("France may play Pirate Haven as an event (6.1)", String.valueOf(wb.invoke(null, 89, "France")).contains("Only the Ottoman"), false);
+    }
     { // Mark, 2026-12-14: events judged on the board (Unpaid Mercenaries, Unsanitary Camp); never against ourselves
       final Class<?> botC = Class.forName("hereistand.Bot", true, cl);
       final java.lang.reflect.Method foeM = botC.getDeclaredMethod("foe", String.class, String.class);

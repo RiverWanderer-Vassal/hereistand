@@ -173,7 +173,8 @@ final class WarEvents {
       case 86: return knightsTop() || !knightsPorts().isEmpty() ? "" : "Knights of St. John: the Knights must be one sea zone from an Ottoman port, or off the map with an unoccupied Hapsburg home port for them (card 86).";
       case 87: return mercPowers().isEmpty() ? "No power has mercenaries on the map (card 87)." : "";
       case 89:
-        if (!"Ottoman".equals(pw)) return "Only the Ottoman plays Pirate Haven (card 89).";
+        // any power may play it: the Ottoman, named on the card, resolves it (6.1: "the player listed on the card
+        // resolves the action, not the active player"; Mark, 2026-12-14)
         return havenTargets().isEmpty() ? "Pirate Haven: " + havenWhy() + " (card 89)." : "";
       case 103: return threatTargets().isEmpty() ? "No minor army leader (Brandon, Alva, Montmorency, Ibrahim) is on the map (card 103; FAQ)." : "";
       default: return WorldEvents.block(n, pw);
