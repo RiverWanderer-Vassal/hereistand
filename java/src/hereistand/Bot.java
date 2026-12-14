@@ -183,6 +183,7 @@ final class Bot {
                                                      + String.join("; ", recent) + "). Please report it (Help > Report)."));
     }
     for (String b : bots()) {
+      if (Talks.holding()) break;   // people are talking with the bots (Claude diplomacy): the bots wait for "Talks are over"
       final List<String[]> opts = options(b);
       if (opts.isEmpty()) continue;
       final Command c = best(b, opts);
@@ -387,9 +388,12 @@ final class Bot {
       case "dseg": return 6;
       case "draft": return "clear".equals(a1) ? Policy.clearScore(side) : "ownpowers".equals(a2) ? -1 : Policy.draftScore(side, a1, a2);
       case "propose": return Policy.proposeScore(side);
-      case "confirm": return Policy.dealFor(side, a1) >= 0 ? 12 : 4;
-      case "decline": return Policy.dealFor(side, a1) >= 0 ? 4 : 12;
+      // a deal agreed in talks with a person is confirmed: the bot keeps its word (Talks)
+      case "confirm": return Talks.agreedFrom(side, a1) ? 30 : Policy.dealFor(side, a1) >= 0 ? 12 : 4;
+      case "decline": return Talks.agreedFrom(side, a1) ? 1 : Policy.dealFor(side, a1) >= 0 ? 4 : 12;
       case "done": return 1;
+      case "talk": return -50;       // a private talk is a person's window (Talks), never a bot's step
+      case "talksdone": return 2;
       // never pass while an own capital is besieged or short of its guard with an enemy near (Fable review B2: the
       // Hapsburgs passed six impulses while Vienna fell); a card spent for CP can raise, move or relieve
       case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;

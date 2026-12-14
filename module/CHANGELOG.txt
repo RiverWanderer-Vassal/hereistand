@@ -1,3 +1,6 @@
+v0.3.195
+- Claude diplomacy (optional, off by default): with your own Claude API key (Tools > Claude diplomacy…), talk privately with each bot power in the Negotiation Segment. The bot bargains in character within limits its own engine sets; every deal is checked by the rules and still announced and confirmed as 9.1 says. The bots wait until you choose "Talks are over". Bots remember offers, promises and whether deals were kept. The key stays on your computer; a per-game spending cap (default $5).
+
 v0.3.194
 - Training, "Strategy by power": a window with a tab per power (tips, both scenario openings, cards to want, where VP come from) and what differs for that power between the 500th Anniversary and original (2010) editions; it opens on the game's own edition and can switch.
 

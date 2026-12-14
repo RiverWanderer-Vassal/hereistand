@@ -182,9 +182,12 @@ public class VassalTest {
   }
 
   static GameModule start(String vmod) throws Exception {
-    // a modal dialog would hang a headless run: give up after two minutes
+    // a modal dialog would hang a headless run: give up after two minutes, or -Dtest.watchdog.ms=<ms> for a long run
+    // by hand (a six-bot game, a bot trial); 0 or less: no watchdog
+    final long limit = Long.getLong("test.watchdog.ms", 120_000L);
     final Thread watchdog = new Thread(() -> {
-      try { Thread.sleep(120_000); } catch (InterruptedException e) { return; }
+      if (limit <= 0) return;
+      try { Thread.sleep(limit); } catch (InterruptedException e) { return; }
       System.out.println("FAIL timed out (a dialog open?)");
       Runtime.getRuntime().halt(2);
     });

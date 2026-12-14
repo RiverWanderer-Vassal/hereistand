@@ -1685,6 +1685,7 @@ public class Check extends VassalTest {
       catch (Exception e) { throw new RuntimeException(e); }
     });
     logged("six-power Diplomacy: Negotiation first (9.1)", run.apply("next", new String[0]), "Negotiation Segment (9.1): Ottoman first.");
+    talks(cl, act);   // Claude diplomacy with a stand-in Claude (Talks)
     // deals (9.1): the earlier power announces, the later confirms on its own turn
     run.apply("draft", new String[] {"Papacy", "ally"});
     expect("the Papacy and the Ottomans may never ally (9.2)", run.apply("propose", new String[0]), "The Papacy and the Ottomans may never ally (9.2).");
@@ -3512,6 +3513,38 @@ public class Check extends VassalTest {
     // by hand: -Dbot.human=Ottoman plays that power as a person at this computer would (its own side, no bot), choosing
     // with the bots' scoring, so steps that wait on a person, or on a power nobody may act for, show up as a stall
     final String human = System.getProperty("bot.human", "");
+    // by hand: -Dclaude.trial=honest|liar|hard with ANTHROPIC_API_KEY set: the person's talks are played by a second
+    // Claude (TalkTrial); out/claude-trial.txt gets every talk, the cost and the final VP (docs/claude-diplomacy.md)
+    final String trial = System.getProperty("claude.trial", "");
+    final Class<?> trialC = Class.forName("hereistand.TalkTrial", true, cl), talksC = Class.forName("hereistand.Talks", true, cl);
+    final java.lang.reflect.Method trialRun = trialC.getDeclaredMethod("run", String.class, String.class), trialSum = trialC.getDeclaredMethod("summary", String.class),
+        holdingM = talksC.getDeclaredMethod("holding");
+    trialRun.setAccessible(true); trialSum.setAccessible(true); holdingM.setAccessible(true);
+    if (!trial.isEmpty()) {
+      final java.lang.reflect.Field rk = Class.forName("hereistand.Claude", true, cl).getDeclaredField("runKey");
+      rk.setAccessible(true);
+      rk.set(null, String.valueOf(System.getenv("ANTHROPIC_API_KEY") == null ? "" : System.getenv("ANTHROPIC_API_KEY")));
+      // -Dclaude.fake=true: a stand-in for both Claudes, to check the harness runs (its numbers mean nothing)
+      if (Boolean.getBoolean("claude.fake")) {
+        final java.lang.reflect.Field be = Class.forName("hereistand.Claude", true, cl).getDeclaredField("backend");
+        be.setAccessible(true);
+        be.set(null, (java.util.function.UnaryOperator<String>) req -> {
+          String json;
+          if (req.contains("accept_offer")) json = "{\\\"message\\\":\\\"Peace between us, and a card for me?\\\",\\\"accept_offer\\\":false,\\\"done\\\":false}";
+          else {
+            String good = "";
+            for (String l : req.split("\\\\n")) {
+              final java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(T\\d+): .*, (\\d+)$").matcher(l);
+              if (m.find()) { good = m.group(1); break; }
+            }
+            json = good.isEmpty() ? "{\\\"reply\\\":\\\"No.\\\",\\\"action\\\":\\\"reject\\\",\\\"items\\\":[],\\\"promises\\\":[]}"
+                 : "{\\\"reply\\\":\\\"Agreed.\\\",\\\"action\\\":\\\"accept\\\",\\\"items\\\":[\\\"" + good + "\\\"],\\\"promises\\\":[]}";
+          }
+          return "{\"model\":\"claude-sonnet-5-5\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"" + json
+                 + "\"}],\"usage\":{\"input_tokens\":1000,\"cache_read_input_tokens\":5000,\"cache_creation_input_tokens\":0,\"output_tokens\":300}}";
+        });
+      }
+    }
     final String all = "TwoPlayer".equals(System.getProperty("bot.scenario")) ? "Papacy,Protestant" : "Ottoman,Hapsburg,England,France,Papacy,Protestant";
     final String botList = human.isEmpty() ? all : String.join(",", java.util.Arrays.stream(all.split(",")).filter(x -> !x.equals(human)).toArray(String[]::new));
     logged("six bots switched on", act(act, "bots", botList), human.isEmpty() ? "Bots now play the Ottoman" : "Bots now play");
@@ -3555,6 +3588,12 @@ public class Check extends VassalTest {
       if (c[0] == null && err.isEmpty() && !human.isEmpty()) {   // the person's turn: a step offered to them, else next phase
         javax.swing.SwingUtilities.invokeAndWait(() -> {
           try {
+            if (!trial.isEmpty() && (Boolean) holdingM.invoke(null)) {   // the person's talks with the bots, then "talks over"
+              trialRun.invoke(null, human, trial);
+              c[0] = (VASSAL.command.Command) act.invoke(null, "talksdone", new String[0]);
+              personStep[0] = true;
+              return;
+            }
             final java.util.List<?> o = (java.util.List<?>) optsM.invoke(null);
             if (tour != null) tour(prop, o, tour);
             if (!o.isEmpty() && !(Boolean) canUndoM.invoke(steps)) {
@@ -3595,6 +3634,15 @@ public class Check extends VassalTest {
       System.out.println("  " + u.toString().split("\n")[0]);
     }
     java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "bot-game6.txt"), log.toString());
+    if (!human.isEmpty()) {   // the final standing, for the Claude trial and its baseline (the same seed without Claude)
+      final String[] sum = {""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { sum[0] = String.valueOf(trialSum.invoke(null, human)); } catch (Exception e) { throw new RuntimeException(e); } });
+      final java.lang.reflect.Field rep = trialC.getDeclaredField("REPORT");
+      rep.setAccessible(true);
+      java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "claude-trial.txt"), "seed " + seed + ", persona " + (trial.isEmpty() ? "none (built-in diplomacy)" : trial)
+        + "\n" + rep.get(null) + sum[0] + "\n");
+      System.out.println("  " + sum[0]);
+    }
     if (tour != null) java.nio.file.Files.writeString(java.nio.file.Paths.get("out", "tour.txt"), tour.toString());
     final String[] lines = log.toString().split("\n");
     System.out.println("  Six bots: " + n + " actions, Turn " + prop.invoke(null, "Turn") + ", " + prop.invoke(null, "Phase") + "; last lines:");
@@ -4027,6 +4075,100 @@ public class Check extends VassalTest {
         if (live.size() > 1) twice.add(e.getKey() + " in " + String.join(" and ", e.getValue()));
       }
       expect("every card is in play once, " + when + " (" + where.size() + " cards)", String.join("; ", twice), "");
+  }
+
+  /** Claude diplomacy (Talks) with a stand-in for the Claude API: a talk agrees a legal deal worth 0 or more to the bot;
+   *  a term the bot may not give is refused by the engine and asked again; nothing is logged but the open and the close. */
+  static void talks(ClassLoader cl, java.lang.reflect.Method act) throws Exception {
+    final Class<?> cla = Class.forName("hereistand.Claude", true, cl), ta = Class.forName("hereistand.Talks", true, cl),
+        en = Class.forName("hereistand.Engine", true, cl);
+    final java.lang.reflect.Field backend = cla.getDeclaredField("backend");
+    backend.setAccessible(true);
+    final List<String> asked = new java.util.ArrayList<>();
+    final String[] script = {"accept-good"};
+    backend.set(null, (java.util.function.UnaryOperator<String>) req -> {
+      asked.add(req);
+      // the term ids and their worth to the bot, from the brief: "T3: ..., 2"
+      String good = "", bad = "";
+      for (String l : req.split("\\\\n")) {
+        final java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(T\\d+): .*, (-?\\d+)$").matcher(l);
+        if (!m.find()) continue;
+        if (Integer.parseInt(m.group(2)) >= 0 && good.isEmpty()) good = m.group(1);
+        if (Integer.parseInt(m.group(2)) < -1 && bad.isEmpty()) bad = m.group(1);
+      }
+      String json;
+      switch (script[0]) {
+        case "offer-bad":
+          script[0] = "talk";
+          json = "{\\\"reply\\\":\\\"Take it all.\\\",\\\"action\\\":\\\"offer\\\",\\\"items\\\":[\\\"" + bad + "\\\"],\\\"promises\\\":[]}";
+          break;
+        case "talk":
+          json = "{\\\"reply\\\":\\\"Let us talk further.\\\",\\\"action\\\":\\\"talk\\\",\\\"items\\\":[],\\\"promises\\\":[{\\\"by\\\":\\\"them\\\",\\\"text\\\":\\\"no war on me\\\"}]}";
+          break;
+        default:
+          json = "{\\\"reply\\\":\\\"Agreed.\\\",\\\"action\\\":\\\"accept\\\",\\\"items\\\":[\\\"" + good + "\\\"],\\\"promises\\\":[]}";
+      }
+      return "{\"model\":\"claude-sonnet-5-5\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"" + json
+             + "\"}],\"usage\":{\"input_tokens\":1000,\"cache_read_input_tokens\":5000,\"cache_creation_input_tokens\":0,\"output_tokens\":300}}";
+    });
+    final java.lang.reflect.Method prop = en.getDeclaredMethod("prop", String.class), set = en.getDeclaredMethod("set", String.class, String.class);
+    prop.setAccessible(true); set.setAccessible(true);
+    final java.lang.reflect.Method open = ta.getDeclaredMethod("open"), convo = ta.getDeclaredMethod("convo", String.class, String.class),
+        say = ta.getDeclaredMethod("say", Class.forName("hereistand.Talks$Convo", true, cl), String.class);
+    open.setAccessible(true); convo.setAccessible(true); say.setAccessible(true);
+    final String bots0 = String.valueOf(prop.invoke(null, "Bots"));
+    final Object[] c = new Object[1];
+    final String[] opened = {""};
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        GameModule.getGameModule().sendAndLog((VASSAL.command.Command) set.invoke(null, "Bots", "Papacy"));
+        final VASSAL.command.Command o = (VASSAL.command.Command) open.invoke(null);
+        final StringBuilder l = new StringBuilder();
+        chat(o, l);
+        opened[0] = l.toString();
+        GameModule.getGameModule().sendAndLog(o);
+        c[0] = convo.invoke(null, "Papacy", "France");
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    logged("talks open in the Negotiation Segment (9.1)", opened[0], "Talks with the bots are open");
+    expect("the bots wait while people talk", prop.invoke(null, "TalkOpen"), "true");
+    expect("the talk window is offered", act(act, "talksdone").isEmpty() ? "refused" : "ok", "ok");   // and closing works
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) open.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    final Object first = say.invoke(null, c[0], "Give me a card and I will leave you be.");   // off the event thread, as the window does
+    final java.lang.reflect.Field action = first.getClass().getDeclaredField("action"), cmd = first.getClass().getDeclaredField("cmd"),
+        error = first.getClass().getDeclaredField("error"), dollars = first.getClass().getDeclaredField("dollars");
+    action.setAccessible(true); cmd.setAccessible(true); error.setAccessible(true); dollars.setAccessible(true);
+    expect("no Claude error", error.get(first), "");
+    expect("the brief lists the legal terms and the memory", asked.get(0).contains("TERMS (id: term, worth to you)") && asked.get(0).contains("MEMORY of this player"), true);
+    expect("the key never goes in the request body", asked.get(0).contains("x-api-key"), false);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) cmd.get(first)); } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a deal worth 0 or more to the bot is agreed", action.get(first), "accept");
+    expect("and kept for France to announce (France is earlier in Impulse Order)", String.valueOf(prop.invoke(null, "Agreed")).startsWith("Papacy~France~France~"), true);
+    expect("the bot remembers it", String.valueOf(prop.invoke(null, "TalkMemory")).contains("|Papacy|France|agreed|"), true);
+    expect("the spend is counted", Double.parseDouble(String.valueOf(prop.invoke(null, "ClaudeSpend"))) > 0, true);
+    script[0] = "offer-bad";
+    final int before = asked.size();
+    final Object second = say.invoke(null, c[0], "And Rome as well?");
+    expect("a term the bot may not give is refused and asked again", asked.size() - before, 2);
+    expect("then it stands as talk", action.get(second), "talk");
+    expect("the retry tells Claude why", asked.get(asked.size() - 1).contains("Rules engine: your offer was refused"), true);
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) cmd.get(second)); } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    expect("a promise is remembered", String.valueOf(prop.invoke(null, "TalkMemory")).contains("|they promised|no war on me"), true);
+    logged("talks over", act(act, "talksdone"), "The talks with the bots are over.");
+    // put the game back as it was for the tests after this one
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        GameModule.getGameModule().sendAndLog(((VASSAL.command.Command) set.invoke(null, "Bots", bots0)).append((VASSAL.command.Command) set.invoke(null, "Agreed", ""))
+          .append((VASSAL.command.Command) set.invoke(null, "TalkMemory", "")).append((VASSAL.command.Command) set.invoke(null, "ClaudeSpend", "")));
+      } catch (Exception e) { throw new RuntimeException(e); }
+    });
+    backend.set(null, null);
   }
 
   static String act(java.lang.reflect.Method act, String action, String... args) throws Exception {

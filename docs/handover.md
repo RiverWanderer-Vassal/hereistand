@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Claude diplomacy, solo (v0.3.195)
+- Optional, off by default; the player's own Claude API key (Tools > Claude diplomacy). Private talks with bot powers in
+  the Negotiation Segment only (9.1); the engine sets the bot's limits and checks every term; agreed deals are announced
+  and confirmed as 9.1 says; bots remember offers, promises and broken deals. Design, trial command and next phases:
+  docs/claude-diplomacy.md. Trial waits on a key from Mark (cloud environment variable or his Mac).
+
 ## Strategy by power (v0.3.194)
 - Mark, 2026-12-14: the guides are per power, so a standalone window (Training > "Strategy by power"), tailored per
   edition. StrategyGuide.java reuses Walkthroughs.TIPS/P1517/P1532/T1532/SEEK/VP; EDITION holds per-power {500th,

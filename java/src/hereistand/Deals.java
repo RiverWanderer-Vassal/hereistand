@@ -315,6 +315,7 @@ final class Deals {
     for (String[] e : all) if (e != deal) rest.add(String.join("~", e));   // the same arrays: the answered deal leaves
     final Command c = Engine.set("Deals", String.join(";", rest));
     final List<String> items = Arrays.asList(deal[2].split(","));
+    c.append(Talks.answered(deal[0], deal[1], items, yes));
     if (!yes) return c.append(broken(deal[1], deal[0], items))
                       .append(Setup.say(deal[1] + " does not confirm the deal with " + deal[0] + ": none of it takes effect (9.1)."));
     c.append(kept(deal[1], deal[0], "accept", items));
@@ -352,8 +353,9 @@ final class Deals {
 
   /** Deals still unanswered when the segment ends lapse. */
   static Command lapse() {
-    if (announced().isEmpty() && Engine.prop("DealDraft").isEmpty()) return new NullCommand();
-    Command c = Engine.set("DealDraft", "");
+    final Command t = Talks.close();   // agreements made in talks and not carried out (Talks)
+    if (announced().isEmpty() && Engine.prop("DealDraft").isEmpty()) return t;
+    Command c = t.append(Engine.set("DealDraft", ""));
     for (String[] e : announced()) c = c.append(Setup.say("The deal between " + e[0] + " and " + e[1] + " was not confirmed and lapses (9.1)."));
     return c.append(Engine.set("Deals", ""));
   }
