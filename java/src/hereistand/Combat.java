@@ -72,6 +72,7 @@ final class Combat {
   }
 
   static boolean ok(int n, String kind, String side, String power, String enemy, String player, String place) {
+    if (Rulers.maryRules() && "England".equals(player)) return false;   // under Mary I: Combat and Response cards only for CP (21.3)
     if ("foreign".equals(kind)) {   // a Foreign War is fought like a field battle (21.7); the foreign side plays no cards
       if (!"A".equals(side)) return false;
       return n == 24 || n == 25 || n == 29 || ((n == 33 || n == 36) && !"Ottoman".equals(player));

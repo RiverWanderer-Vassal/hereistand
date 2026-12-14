@@ -169,6 +169,7 @@ final class Naval {
   /** Why this power may not take a Naval Move action now, or "". */
   static String startBlock(String active) {
     if (pending() != null) return "Finish the naval move under way first (16.1).";
+    if (!Engine.prop("FoulWeather").isEmpty()) return "Foul Weather: no naval move this impulse (card 31).";
     if (!Land.state().isEmpty()) return "Finish the land move under way first (13).";
     for (String pw : movers(active)) {
       for (GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (isNaval(g) && pw.equals(owner(g)) && !where(g).isEmpty()) return "";

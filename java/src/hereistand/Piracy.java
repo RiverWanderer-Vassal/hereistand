@@ -52,6 +52,7 @@ final class Piracy {
 
   static String block(String pw, String zone, String target) {
     if (!"Ottoman".equals(pw)) return "Only the Ottoman initiates piracy (16.4).";
+    if (!Engine.prop("FoulWeather").isEmpty()) return "Foul Weather: no piracy this impulse (card 31).";
     if (!Data.SEAS.containsKey(zone)) return "Name a sea zone (16.4).";
     if (corsairs(zone).isEmpty()) return "The Ottoman has no corsairs in " + zone + " (16.4).";
     if (zones().contains(zone)) return "Piracy was already initiated in " + zone + " this turn (16.4).";

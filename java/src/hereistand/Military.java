@@ -26,8 +26,34 @@ final class Military {
   static final List<String> BUILDS = List.of("Buy mercenary", "Raise regular troop", "Raise cavalry (Sipahi)", "Build naval squadron", "Build corsair");
 
   /** Why this power may not build with this action in this space now, or "" (17, 17.1, 17.2; 21.6; Two-Player 14). */
-  static String buildBlock(String pw, String action, Data.Space s) {
+  static String buildBlock(String pw, String action, Data.Space s) { return buildBlock(pw, action, s, null); }
+
+  static final java.util.Set<String> OCEAN = java.util.Set.of("Atlantic Ocean", "Bay of Biscay", "English Channel", "Irish Sea", "North Sea", "Baltic Sea", "Black Sea");
+
+  /** A port on the Mediterranean (Genoese and Venetian squadrons built with Foreign Recruits, FAQ). */
+  static boolean mediterranean(Data.Space s) {
+    for (String z : s.seas) if (!OCEAN.contains(z)) return true;
+    return false;
+  }
+
+  /** The active minor allies whose units Foreign Recruits may build for this power (FAQ), in any space it controls. */
+  static List<String> recruitMinors(String pw) {
+    final List<String> out = new ArrayList<>();
+    if (!"true".equals(Engine.prop("BuildOnly"))) return out;
+    for (String m : Minor.MINORS) if (pw.equals(Minor.ally(m))) out.add(m);
+    return out;
+  }
+
+  /** minor: with Foreign Recruits (card 76; FAQ), build that allied minor's regular or squadron in a space pw controls. */
+  static String buildBlock(String pw, String action, Data.Space s, String minor) {
     if (s == null) return "Name the space to build in (17).";
+    if (minor != null) {
+      if (!recruitMinors(pw).contains(minor)) return "Foreign Recruits builds units of " + Data.the(pw) + "'s active minor allies only (card 76; FAQ).";
+      if (!"Raise regular troop".equals(action) && !"Build naval squadron".equals(action)) return "A minor power has only regulars and squadrons (22.3).";
+      if ("Build naval squadron".equals(action) && !Counters.NAVAL.containsKey(minor)) return Data.The(minor) + " has no squadrons (22.3).";
+      if ("Build naval squadron".equals(action) && ("Genoa".equals(minor) || "Venice".equals(minor)) && !mediterranean(s))
+        return Diplo.adj(minor) + " squadrons are built only in Mediterranean ports (card 76; FAQ).";
+    }
     final boolean naval = action.startsWith("Build");
     // Foreign War cards (21.7): while short of the card's number, new land units go on the card, and only then
     final Integer fw = naval ? null : ForeignWar.shortOf(pw);
@@ -55,10 +81,12 @@ final class Military {
     if (anyControlled) {
       if (!pw.equals(Engine.control(s))) return s.name + " is not controlled by " + Data.the(pw) + " (card 76).";
       if (underSiege(s)) return s.name + " is under siege (card 76).";
+      if ("Hapsburg".equals(pw) && Data.ELECTORATES.contains(s.name) && !"true".equals(Engine.prop("Schmalkaldic")))
+        return "The Hapsburgs may not build in an electorate before the Schmalkaldic League (card 76; card FAQ).";
     }
     else {
-      final String minor = minorBuild(pw, action, s);
-      if (minor == null && !pw.equals(s.home)) {
+      final String home = minorBuild(pw, action, s);
+      if (home == null && !pw.equals(s.home)) {
         if (Minor.MINORS.contains(s.home) && pw.equals(Minor.ally(s.home)))
           return "In " + s.home + "'s home spaces " + pw + " raises only " + Diplo.adj(s.home) + " regulars"
                  + ("Hungary".equals(s.home) ? "" : " or builds its squadrons") + " (22.3).";
@@ -66,7 +94,7 @@ final class Military {
       }
       if (!Land.allied(pw, Engine.control(s))) return s.name + " is not under friendly control (17).";
     }
-    final String who = anyControlled ? pw : builder(pw, action, s);
+    final String who = minor != null ? minor : anyControlled ? pw : builder(pw, action, s);
     if (naval && s.seas.isEmpty()) return s.name + " is not a port (17.2).";
     if (naval && !who.equals(pw) && !Counters.NAVAL.containsKey(who)) return Data.The(who) + " has no squadrons (22.3).";
     if (Religion.unrest(s)) return s.name + " is in unrest: no units are built there (17).";
@@ -96,7 +124,9 @@ final class Military {
   }
 
   /** Builds one unit for the action (17.1, 17.2): a regular, a mercenary, cavalry, a squadron or a corsair. */
-  static Command build(String pw, String action, Data.Space s) {
+  static Command build(String pw, String action, Data.Space s) { return build(pw, action, s, null); }
+
+  static Command build(String pw, String action, Data.Space s, String minor) {
     final String what;
     switch (action) {
       case "Buy mercenary": what = "mercenary"; break;
@@ -105,7 +135,7 @@ final class Military {
       case "Build corsair": what = "corsair"; break;
       default: what = "regular";
     }
-    final String who = builder(pw, action, s);
+    final String who = minor != null ? minor : builder(pw, action, s);
     if (!who.equals(pw)) {   // an active minor ally's unit (22.3)
       final Command c = "squadron".equals(what) ? Diplo.squadron(who, s) : Diplo.units(who + " regular", 1, s);
       return c.append(Setup.say(Data.The(pw) + ("squadron".equals(what) ? " builds 1 " : " raises 1 ") + Diplo.adj(who) + " " + what

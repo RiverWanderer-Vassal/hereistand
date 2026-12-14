@@ -451,7 +451,11 @@ final class Policy {
         return Bot.eventValue(act, n) >= 50 ? 16 : 4;
       }
       case "hre": return against(pw, "Hapsburg") ? 13 : 4;
-      case "bull": return 16;   // Thomas Cromwell keeps Cranmer on the map
+      case "bull": return 16;
+      case "piracy": {   // Foul Weather against piracy on a zone where we hold a port (card 31)
+        final String[] z = a.length > 1 ? a[1].split(">", -1) : new String[] {""};
+        return z.length > 1 && pw.equals(z[1]) ? 14 : 4;
+      }   // Thomas Cromwell keeps Cranmer on the map
       case "assault": return against(pw, act) && ours(pw, Data.SPACES.get(a.length > 1 ? a[1] : "")) ? 16 : 4;
       case "move": case "transport": {
         if (!against(pw, act)) return 4;

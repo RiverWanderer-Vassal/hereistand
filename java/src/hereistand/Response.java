@@ -44,10 +44,11 @@ final class Response {
   static List<Integer> answers(String player, String[] w) {
     final List<Integer> out = new ArrayList<>();
     if (player.equals(w[1]) || !"Action".equals(Engine.phase())) return out;
+    if (Rulers.maryRules() && "England".equals(player)) return out;   // under Mary I: Response cards only for CP (21.3)
     switch (w[0]) {
-      case "move": case "transport": case "assault": case "naval":
+      case "move": case "transport": case "assault": case "naval": case "piracy":
         if (held(player, 31) != null) out.add(31);
-        if (held(player, 32) != null && !leaders(w).isEmpty() && !"naval".equals(w[0]) && !"transport".equals(w[0])) out.add(32);
+        if (held(player, 32) != null && !leaders(w).isEmpty() && !"naval".equals(w[0]) && !"transport".equals(w[0]) && !"piracy".equals(w[0])) out.add(32);
         break;
       case "hre":   // Gout stops Charles V's Holy Roman Emperor move (card 32)
         if (held(player, 32) != null) out.add(32);
@@ -93,7 +94,7 @@ final class Response {
     if (!answers(player, w).isEmpty()) return true;
     if (!HisHands.on() || HisHands.slots(player).isEmpty() || player.equals(w[1]) || !"Action".equals(Engine.phase())) return false;
     switch (w[0]) {
-      case "move": case "transport": case "assault": case "naval": case "hre": return true;
+      case "move": case "transport": case "assault": case "naval": case "piracy": case "hre": return true;
       case "event": return "Protestant".equals(player) && lutherAlive();
       default: return false;
     }
@@ -119,6 +120,7 @@ final class Response {
       case "event": return "the event " + a[0];
       case "hre": return "Charles V's move to " + a[0] + " (Holy Roman Emperor)";
       case "bull": return "Papal Bull against " + a[0];
+      case "piracy": return "piracy in " + (a.length > 1 ? a[1].split(">", -1)[0] : "a sea zone");
       default: return w[0];
     }
   }
@@ -179,7 +181,7 @@ final class Response {
       switch (w[0]) {
         case "move": r = Land.move(a[0], a[1], a[2]); break;
         case "transport": r = Land.transport(a[0], a[1], a[2], a[3]); break;
-        case "assault": case "naval": r = Actions.spend(a[0], a.length > 1 ? a[1] : ""); break;
+        case "assault": case "naval": case "piracy": r = Actions.spend(a[0], a.length > 1 ? a[1] : ""); break;
         case "event": r = Actions.goesAhead(a[0]); break;
         case "bull": r = Military.excommunicateReformer(a[0]); break;
         case "hre": r = Events.act(a.length > 1 && !a[1].isEmpty() ? new String[] {"space", a[0], a[1]} : new String[] {"space", a[0]}, Engine.rng()); break;

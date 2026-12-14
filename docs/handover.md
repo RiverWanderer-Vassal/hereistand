@@ -15,6 +15,17 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Card review, group C (v0.3.190)
+- E3 Mary I, six-power (21.3 "English Impulses Under Mary I"): Rulers.maryImpulse in Actions.playForCP/playEvent; a
+  non-Mandatory English card is shown and a die rolled (only while an English home space in the English zone is
+  Protestant); on 1-3 the card is spent, impulse over (Played set, CP 0), Papacy burns books (2 CR attempts) / debates /
+  both by CP. Rulers.maryRules: England's Combat (Combat.ok) and Response (Response.answers, playEvent) cards only for CP.
+- E9 Foul Weather: Response window "piracy" (Actions piracy case; carryOn spends); FoulWeather blocks Piracy.block and
+  Naval.startBlock. Test helper `run` passes piracy windows.
+- E10 Foreign Recruits: no Hapsburg build in an electorate before the League; allied minors' regulars/squadrons in any
+  controlled space (spend arg "Space~Minor"; Military.buildBlock/build with minor; Genoese/Venetian squadrons only in
+  Mediterranean ports, Military.OCEAN). Guide lists "Raise regular troop, Venetian ..." menus.
+
 ## Card review, group B (v0.3.189)
 - E2 Papal Inquisition (six-player): step "inquisition" first asks the target (England or the Protestant, st[3]), then
   the hand is shown and drawn from. E4 Papal Bull: Military.bullRulers (grounds per 21.5: war with the Papacy, allied to

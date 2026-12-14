@@ -551,6 +551,11 @@ final class Guide {
                 return item(who.equals(pw) ? s.name : s.name + " (" + Diplo.adj(who) + ")", "spend", a, s.name);
               });
               if (!bs.isEmpty()) sp.add(bm);
+              for (String mn : Military.recruitMinors(pw)) {   // Foreign Recruits: an allied minor's units (card 76; FAQ)
+                final java.util.List<Data.Space> ms = new java.util.ArrayList<>();
+                for (Data.Space s : Data.SPACES.values()) if (Military.buildBlock(pw, a, s, mn).isEmpty()) ms.add(s);
+                if (!ms.isEmpty()) sp.add(bySpace(label.replaceFirst("^(Raise regular troop|Build naval squadron)", "$1, " + Diplo.adj(mn)), ms, s -> item(s.name, "spend", a, s.name + "~" + mn)));
+              }
               break;
             }
             default: sp.add(item(label, "spend", a));

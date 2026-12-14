@@ -125,8 +125,12 @@ final class Actions {
     if ("Mandatory".equals(Cards.type(p))) {
       return Engine.refuse(card + " is a Mandatory Event: it is played as an event, never for CP (11).");
     }
+    final Command[] roll = {null};
+    final Command mary = Rulers.maryImpulse(pw, p, roll);
+    if (mary != null) return mary;
     final int n = Worms.cp(p);
     Command c = Setup.say(pw + " plays " + card + " for " + n + " CP.");   // no "(11)" on every play (L17)
+    if (roll[0] != null) c = roll[0].append(c);
     c = c.append(discard(p));
     c = c.append(Engine.set("Played", card)).append(Engine.set("CP", String.valueOf(n)));
     return c.append(Engine.set("Passes", "0"));
@@ -151,7 +155,13 @@ final class Actions {
     final String cond = Events.block(num, pw);
     if (!cond.isEmpty() && Engine.enforced()) return Engine.refuse(cond);
     final boolean mandatory = "Mandatory".equals(type);
+    if ("Response".equals(type) && "England".equals(pw) && Rulers.maryRules() && Engine.enforced())
+      return Engine.refuse("While Mary I rules, England plays Response and Combat cards only for CP (21.3).");
+    final Command[] roll = {null};
+    final Command mary = Rulers.maryImpulse(pw, p, roll);
+    if (mary != null) return mary;
     Command c = Setup.say(pw + " plays " + card + " as an event" + (mandatory ? "; then 2 CP (6.1)." : "."));
+    if (roll[0] != null) c = roll[0].append(c);
     c = c.append(discard(p)).append(Events.record(pw, num));
     // a Mandatory Event grants 2 CP once it is resolved (6.1)
     c = c.append(Engine.set("Played", card)).append(Engine.set("CP", mandatory ? "2" : "0")).append(Engine.set("Passes", "0"));
@@ -326,14 +336,17 @@ final class Actions {
       case Piracy.ACTION: {
         final String[] f = arg.split(">", -1);
         err = Piracy.block(pw, f[0], f.length > 1 ? f[1] : "");
+        if (err.isEmpty()) { final Command w = Response.offer("piracy", pw, action, arg); if (w != null) return w; }   // Foul Weather (card 31)
         eff = err.isEmpty() ? Piracy.initiate(pw, arg, Engine.rng()) : null;
         break;
       }
       case "Found Jesuit university": err = jesuitBlock(arg); eff = err.isEmpty() ? jesuit(arg) : null; break;
       case "Buy mercenary": case "Raise regular troop": case "Raise cavalry (Sipahi)": case "Build naval squadron": case "Build corsair": {
-        final Data.Space s = Data.SPACES.containsKey(arg) ? Data.SPACES.get(arg) : ForeignWar.spot(arg);
-        err = Military.buildBlock(pw, action, s);
-        eff = err.isEmpty() ? Military.build(pw, action, s) : null;
+        // "Space~Minor": Foreign Recruits building an allied minor's unit (card 76; FAQ)
+        final String sn = arg.contains("~") ? arg.substring(0, arg.indexOf('~')) : arg, minor = arg.contains("~") ? arg.substring(arg.indexOf('~') + 1) : null;
+        final Data.Space s = Data.SPACES.containsKey(sn) ? Data.SPACES.get(sn) : ForeignWar.spot(sn);
+        err = Military.buildBlock(pw, action, s, minor);
+        eff = err.isEmpty() ? Military.build(pw, action, s, minor) : null;
         break;
       }
       default:
