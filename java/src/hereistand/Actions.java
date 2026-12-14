@@ -160,6 +160,10 @@ final class Actions {
     final Command[] roll = {null};
     final Command mary = Rulers.maryImpulse(pw, p, roll);
     if (mary != null) return mary;
+    if (num == 38) {   // Halley's Comet as the impulse's event: choose its effect (card 38; card review S3)
+      final Command h = Events.set("halley", pw, "1", "").append(Setup.say(pw + " plays Halley's Comet: choose a power to lose a card at random, or to skip its next impulse (card 38)."));
+      return roll[0] != null ? roll[0].append(h) : h;
+    }
     Command c = Setup.say(pw + " plays " + card + " as an event" + (mandatory ? "; then 2 CP (6.1)." : "."));
     if (roll[0] != null) c = roll[0].append(c);
     c = c.append(discard(p)).append(Events.record(pw, num));

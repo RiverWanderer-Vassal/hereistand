@@ -452,6 +452,7 @@ final class Policy {
       }
       case "hre": return against(pw, "Hapsburg") ? 13 : 4;
       case "bull": return 16;
+      case "rebels": return pw.equals(Engine.control(Data.SPACES.get(a[0]))) ? 14 : 4;   // mercenaries before the rebels' dice
       case "piracy": {   // Foul Weather against piracy on a zone where we hold a port (card 31)
         final String[] z = a.length > 1 ? a[1].split(">", -1) : new String[] {""};
         return z.length > 1 && pw.equals(z[1]) ? 14 : 4;

@@ -61,6 +61,11 @@ final class Response {
         break;
       default: break;
     }
+    // Landsknechts and Swiss Mercenaries: in response to enemy movement, and before the dice of City State Rebels (FAQ;
+    // card review S5); their event as in the player's own impulse
+    if ("move".equals(w[0]) && Land.atWar(player, w[1]) || "rebels".equals(w[0])) {
+      for (int n : new int[] {33, 36}) if (held(player, n) != null && Military.block(n, player).isEmpty()) out.add(n);
+    }
     return out;
   }
 
@@ -120,6 +125,7 @@ final class Response {
       case "event": return "the event " + a[0];
       case "hre": return "Charles V's move to " + a[0] + " (Holy Roman Emperor)";
       case "bull": return "Papal Bull against " + a[0];
+      case "rebels": return "City State Rebels in " + a[0];
       case "piracy": return "piracy in " + (a.length > 1 ? a[1].split(">", -1)[0] : "a sea zone");
       default: return w[0];
     }
@@ -161,6 +167,13 @@ final class Response {
       }
       case 37: return c.append(wartburg(w));
       case 115: return c.append(Setup.say("Thomas Cromwell: Papal Bull against Cranmer is cancelled; Cranmer stays (card 115)."));
+      case 33: case 36: {   // the event now; the window goes on once its mercenaries are placed (Events.done)
+        w[3] = w[3].isEmpty() ? r : w[3] + "," + r;
+        final Command ev = Military.start(card, r, Engine.rng());
+        final String[] st = Events.step();
+        if (st == null) return c.append(ev).append(resume(String.join("|", w)));
+        return c.append(Engine.set("ResumeRespond", String.join("|", w))).append(ev);
+      }
       default: return c;
     }
   }
@@ -168,6 +181,15 @@ final class Response {
   /** Foul Weather and Gout: 1 CP lost; the announced action does not happen (FAQ: the CP left may be spent freely). */
   static Command lose1(String[] w) {
     return Engine.set("CP", String.valueOf(Math.max(0, Actions.cp() - 1)));
+  }
+
+  /** The window again after a card's event played into it: the next player may answer, or the action goes on. */
+  static Command resume(String win) {
+    final String[] w = win.split("\\|", -1);
+    final Command c = Engine.set("Respond", win);
+    final String next = responder(w);
+    if (!next.isEmpty()) return c.append(Setup.say(next + " may answer with a Response card."));
+    return c.append(carryOn(w));
   }
 
   /** Everyone has let it go on: the announced action is carried out. */
@@ -184,6 +206,7 @@ final class Response {
         case "assault": case "naval": case "piracy": r = Actions.spend(a[0], a.length > 1 ? a[1] : ""); break;
         case "event": r = Actions.goesAhead(a[0]); break;
         case "bull": r = Military.excommunicateReformer(a[0]); break;
+        case "rebels": r = Military.rebels(Data.SPACES.get(a[0]), w[1], Engine.rng()); break;
         case "hre": r = Events.act(a.length > 1 && !a[1].isEmpty() ? new String[] {"space", a[0], a[1]} : new String[] {"space", a[0]}, Engine.rng()); break;
         default: r = new NullCommand();
       }
@@ -209,11 +232,20 @@ final class Response {
   static Command halley(String[] a) {
     if (!"Action".equals(Engine.phase())) return Engine.refuse("Halley's Comet is played in the Action Phase (card 38).");
     String player = "";
-    for (String p : Engine.players()) if (held(p, 38) != null && Engine.mayAct(p)) { player = p; break; }
+    final String[] hs = Events.step();
+    if (hs != null && "halley".equals(hs[0])) player = hs[1];   // played as the impulse's event (Actions.playEvent)
+    else for (String p : Engine.players()) if (held(p, 38) != null && Engine.mayAct(p)) { player = p; break; }
     if (player.isEmpty()) return Engine.refuse("You don't hold Halley's Comet.");
     if (a.length < 2 || !Engine.players().contains(a[1])) return Engine.refuse("Name the power (card 38).");
     final GamePiece p = held(player, 38);
+    if (p == null) return Engine.refuse("You don't hold Halley's Comet.");
+    if ("discard".equals(a[0]) && a[1].equals(player)) return Engine.refuse("Halley's Comet discards from another power's hand (card 38).");
+    if ("discard".equals(a[0]) && Events.drawable(a[1]).isEmpty()) return Engine.refuse(a[1] + " has no card to lose.");
     Command c = Setup.say(player + " plays " + Engine.name(p) + " (card 38).");
+    if (hs != null && "halley".equals(hs[0])) c = c.append(Events.done());
+    // played in its own impulse, it is that impulse's card (card review S3)
+    if (player.equals(Actions.active()) && Actions.played().isEmpty())
+      c = c.append(Engine.set("Played", Engine.name(p))).append(Engine.set("CP", "0")).append(Engine.set("Passes", "0")).append(Events.record(player, 38));
     final DrawPile out = DrawPile.findDrawPile("Removed From Game");
     if (out != null) c = c.append(Cards.toPile(p, out));
     if ("discard".equals(a[0])) {

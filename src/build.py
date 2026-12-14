@@ -620,6 +620,8 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('NewSieges', '', 'Sieges laid this impulse: space:power;... (15.1)'),
                         ('NavalDrag', '', 'A dragged naval move waiting for its Naval Move action to start: from>to>n>power (16.1)'),
                         ('Roxelana', '', 'Set while Suleiman\'s formation has its free assault from Roxelana this impulse (card 42)'),
+                        ('LeipzigBan', '', 'A Protestant debater kept out of the second round of this debate (card 6; FAQ: any one round)'),
+                        ('ResumeRespond', '', 'A Response window waiting while a card played into it (Landsknechts, Swiss Mercenaries) resolves'),
                         ('Beaten', '', 'Stacks that lost a field battle this impulse: space:power,... (13.1)'),
                         ('Sieges', '', 'Sieges under way: space:besieging power;... (15)'),
                         ('Assaulted', '', 'Spaces assaulted this impulse (15.1)'),

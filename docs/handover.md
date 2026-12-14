@@ -15,6 +15,19 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Card review, group D (v0.3.191)
+- S2: Debate.subs offers no Luther via Here I Stand once NoProtestantDebates (The Wartburg) is set. S3 Halley's Comet:
+  "Play as event" opens MoreEvents step "halley" (Response.halley resolves it); played in your own impulse with no card
+  yet, it is that impulse's card (Played, CP 0); SkipImpulse cleared at Card Draw. S4 Leipzig: "ban2" keeps a debater
+  out of the second round (Debate.banned2 -> property LeipzigBan, read by Debate.second; every Debate.call resets it).
+  S5 Landsknechts/Swiss: Response windows "move" (enemy at war) and "rebels" (Military "rebels" step offers it before
+  the dice); the card's event runs at once (Military.start), its step holds the window in ResumeRespond and Events.done
+  resumes it (Response.resume). S6 Venetian Informant: MoreEvents step "informant"; the chosen hand is shown in a dialog
+  only on the viewer's computer (MoreEvents.showHand; the Command carries no card names). S7 Sack of Rome: Combat window
+  kind "sack" (place = the stack's space, defender Papacy): Arquebusiers, Field Artillery for both; Mercenaries Bribed
+  for the Papacy (bribed mercs go to Rome and don't defend, FAQ); attacker's Landsknechts/Swiss. Military.sack(k, rng, mods).
+  Surprise Attack and Tercios are not offered in the sack (no field-battle step order there).
+
 ## Card review, group C (v0.3.190)
 - E3 Mary I, six-power (21.3 "English Impulses Under Mary I"): Rulers.maryImpulse in Actions.playForCP/playEvent; a
   non-Mandatory English card is shown and a die rolled (only while an English home space in the English zone is
@@ -337,7 +350,7 @@ DiploEvents "ships", a dstep) is not covered yet.
     regulars on the Electorate display come on only under Protestant religious influence and political control, not
     under siege (Religion.electorates after every step; v0.3.68). Land.control by the Protestant of its own home
     space places a Protestant control marker (Religion.protestantMarker; before v0.3.68 it read as Hapsburg). Mary I's English succession reading: "the turn after" the previous ruler came in.
-  - Military.java (Home cards and army events). Readings: Leipzig Debate's ban applies to the first round; Here I
+  - Military.java (Home cards and army events). Readings: Leipzig Debate's ban applies to one round the Papacy picks (first or second, FAQ; v0.3.191); Here I
     Stand's "playing or holding" lets the Protestant play the card taken in the same impulse (OnlyCard) or hold it;
     its debate substitution is done (v0.3.41, Debate.waiting). City State Rebels losses go mercenaries first (as 14 step 9
     here); hits on 5 or 6. Ransom's choice of space goes to the player controlling the leader's power, else the card's

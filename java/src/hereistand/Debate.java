@@ -99,6 +99,8 @@ final class Debate {
   static int extraEach = 0;
   /** A Protestant debater kept out of the first round (Leipzig Debate, card 6). */
   static String banned = "";
+  /** A Protestant debater kept out of the second round (Leipzig Debate; FAQ: any one round); held in LeipzigBan. */
+  static String banned2 = "";
 
   /** Calls the debate: arg is "zone" or "zone|committed" / "zone|uncommitted" (the defender's pool). */
   static Command call(String power, String arg, Random rng) {
@@ -115,6 +117,8 @@ final class Debate {
     if (!pools.contains(which)) return Engine.refuse("No " + which + " debater to defend (18.5 step 3).");
     final boolean papal = "Papacy".equals(power);
     Command c = Setup.say(power + " calls a theological debate in the " + zone + " language zone (18.5).");
+    c = c.append(Engine.set("LeipzigBan", banned2));   // every new debate starts without a stale ban
+    banned2 = "";
     GamePiece att = forcedP != null ? forcedP : pick(pool(papal, zone, false), rng);
     List<GamePiece> defs = pool(!papal, zone, "committed".equals(which));
     if (!banned.isEmpty()) {
@@ -140,6 +144,7 @@ final class Debate {
         return c.append(Engine.set("DebateWait", String.join("|", power, zone, String.valueOf(round), who(att), who(def), String.valueOf(x1), String.valueOf(xEach))))
                 .append(Setup.say("The Protestant may change its debater before round " + round + " (" + String.join("; ", subLabels(papal ? def : att, zone, round)) + ")."));
       }
+      if (round == 2 && !Engine.prop("LeipzigBan").isEmpty()) c = c.append(Setup.say(Engine.prop("LeipzigBan") + " may not debate in the second round (Leipzig Debate).")).append(Engine.set("LeipzigBan", ""));
       final boolean attWasCommitted = committed(att), defWasCommitted = committed(def);
       final Data.Debater ad = data(att), dd = data(def);
       int an = ad.value + 3;
@@ -200,7 +205,8 @@ final class Debate {
     final List<String> out = new ArrayList<>();
     if (!Engine.players().contains("Protestant")) return out;
     final GamePiece luther = named("Luther"), bull = named("Bullinger");
-    if ("German".equals(zone) && luther != null && luther != prot && hereIStand() != null) out.add("luther");
+    // not after The Wartburg: Luther may not be used in debates for the rest of the turn (card 37; card review S2)
+    if ("German".equals(zone) && luther != null && luther != prot && hereIStand() != null && !"true".equals(Engine.prop("NoProtestantDebates"))) out.add("luther");
     if (round == 2 && bull != null && bull != prot && !committed(bull)) out.add("bullinger");
     return out;
   }
@@ -257,11 +263,12 @@ final class Debate {
 
   /** A second-round debater: at random from the uncommitted in the zone, else from the committed (18.5 step 7). */
   private static GamePiece second(boolean papal, String zone, GamePiece first, Random rng) {
+    final String ban = papal ? "" : Engine.prop("LeipzigBan");   // Leipzig Debate's ban in the second round (card 6; FAQ: any one round)
     List<GamePiece> from = pool(papal, zone, false);
-    from.removeIf(p -> p == first);
+    from.removeIf(p -> p == first || ban.equals(who(p)));
     if (from.isEmpty()) {
       from = pool(papal, zone, null);
-      from.removeIf(p -> p == first);
+      from.removeIf(p -> p == first || ban.equals(who(p)));
     }
     if (from.isEmpty()) from = List.of(first);
     return pick(from, rng);

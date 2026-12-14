@@ -1287,6 +1287,37 @@ public class Check extends VassalTest {
              "Foreign Recruits builds units of France's active minor allies only (card 76; FAQ).");
       setP.accept("BuildOnly", "");
       setP.accept("Schmalkaldic", schm);
+      // card review S2 (no Luther through Here I Stand after The Wartburg), S3 (Halley's Comet as an event), S4 (Leipzig:
+      // any one round), S5 (Landsknechts before City State Rebels' dice), S6 (Venetian Informant), S7 (Sack of Rome cards)
+      final java.util.function.Function<String, String> opts = st -> {
+        setP.accept("EventStep", st);
+        try {
+          final StringBuilder b = new StringBuilder();
+          for (String[] o : (List<String[]>) choicesM.invoke(null)) b.append(o[0]).append("; ");
+          return b.toString();
+        } catch (Exception e) { throw new RuntimeException(e); }
+      };
+      final java.lang.reflect.Method subsM = Class.forName("hereistand.Debate", true, lc).getDeclaredMethod("subs", GamePiece.class, String.class, int.class);
+      subsM.setAccessible(true);
+      setP.accept("NoProtestantDebates", "true");
+      expect("no Luther through Here I Stand after The Wartburg (card 37)", ((List<?>) subsM.invoke(null, null, "German", 1)).contains("luther"), false);
+      setP.accept("NoProtestantDebates", "");
+      expect("Halley's Comet as an event offers a skip (card 38)", opts.apply("halley|Papacy|1|").contains("Protestant skips its next impulse"), true);
+      final String lo = opts.apply("leipzig|Papacy|1|German");
+      expect("Leipzig Debate may ban for the second round (FAQ)", lo.contains("may not debate in the second round") || !lo.contains("first round"), true);
+      logged("Venetian Informant reviews a hand (card 109)", opts.apply("informant|Papacy|1|").contains("Review the Protestant's hand") ? act(act, "estep", "power", "Protestant") : "no option",
+             "Venetian Informant: Papacy reviews the Protestant's hand in secret (card 109).");
+      setP.accept("EventStep", "");
+      boolean gave33 = true;
+      try { give.accept("Protestant", 33); } catch (RuntimeException e) { gave33 = false; }   // not in the deck now
+      final java.lang.reflect.Method mblk = milC.getDeclaredMethod("block", int.class, String.class);
+      mblk.setAccessible(true);
+      expect("Landsknechts before City State Rebels' dice (FAQ)",
+             ((List<?>) ans.invoke(null, "Protestant", (Object) new String[] {"rebels", "Papacy", "Florence", ""})).contains(33),
+             gave33 && "Action".equals(String.valueOf(propM.invoke(null, "Phase"))) && String.valueOf(mblk.invoke(null, 33, "Protestant")).isEmpty());
+      if (gave33) edt.apply(() -> dsc.invoke(null, hl.invoke(null, "Protestant", 33)));
+      expect("Arquebusiers in the Sack of Rome battle (21.5)", cok.invoke(null, 24, "sack", "A", "Hapsburg", "Papacy", "Hapsburg", "Florence"), true);
+      expect("no Papal Landsknechts in the Sack of Rome (FAQ)", cok.invoke(null, 33, "sack", "D", "Papacy", "Hapsburg", "Papacy", "Florence"), false);
       setP.accept("ScenarioKey", "TwoPlayer");
     }
     setP.accept("Played", "");

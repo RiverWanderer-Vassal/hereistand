@@ -191,7 +191,18 @@ final class MoreEvents {
 
   // ------------------------------------------------------------------ steps
 
-  static boolean isStep(String[] st) { return List.of("overture", "overture2", "ships", "cromwell", "newleader").contains(st[0]); }
+  /** Shows the owner's cards on this computer only, when the viewer is played here (the act runs on the computer of the
+   *  player who chose; the Command sent to the others carries no card names). */
+  static void showHand(String viewer, String owner) {
+    if (java.awt.GraphicsEnvironment.isHeadless() || !Engine.myPowers().contains(viewer)) return;
+    final List<String> names = new java.util.ArrayList<>();
+    for (GamePiece p : Cards.hand(owner)) names.add(Engine.name(p));
+    final String text = names.isEmpty() ? Data.The(owner) + " holds no cards." : Data.The(owner) + " holds:\n" + String.join("\n", names);
+    javax.swing.SwingUtilities.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(VASSAL.build.GameModule.getGameModule().getPlayerWindow(), text,
+                                                                                            "Venetian Informant", javax.swing.JOptionPane.PLAIN_MESSAGE));
+  }
+
+  static boolean isStep(String[] st) { return List.of("overture", "overture2", "ships", "cromwell", "newleader", "halley", "informant").contains(st[0]); }
 
   /** Thomas Cromwell's treatise: England decides and targets the English language zone; English treatises cost 2 CP
    *  for the rest of the turn (card 115; FAQ). */
@@ -207,6 +218,8 @@ final class MoreEvents {
       case "overture2": return st[1] + ": Diplomatic Overture, give " + st[3] + " to which power?";
       case "cromwell": return "England: Thomas Cromwell, which effect?";
       case "newleader": return st[1] + ": where does " + st[3].split("~")[0] + " enter?";
+      case "halley": return st[1] + ": Halley's Comet";
+      case "informant": return st[1] + ": Venetian Informant, whose hand?";
       default: return st[1] + ": Shipbuilding, " + st[2] + " more squadron" + ("1".equals(st[2]) ? "" : "s");
     }
   }
@@ -219,6 +232,15 @@ final class MoreEvents {
         break;
       case "overture2":
         for (String o : Engine.players()) if (!o.equals(st[1])) out.add(new String[] {"To " + o, "estep", "power", o});
+        break;
+      case "informant":
+        for (String o : Engine.players()) if (!o.equals(st[1])) out.add(new String[] {"Review " + Data.the(o) + "'s hand", "estep", "power", o});
+        break;
+      case "halley":
+        for (String o : Engine.players()) {
+          if (!o.equals(st[1]) && !Events.drawable(o).isEmpty()) out.add(new String[] {Data.The(o) + " loses a card at random", "estep", "discard", o});
+          out.add(new String[] {Data.The(o) + " skips its next impulse", "estep", "skip", o});
+        }
         break;
       case "newleader": {
         final String[] f = st[3].split("~");
@@ -248,6 +270,13 @@ final class MoreEvents {
         return Events.set("overture2", st[1], "1", Engine.name(card));
       }
       case "newleader": return Rulers.placeNew(st, a.length > 1 ? a[1] : "");
+      case "halley": return Response.halley(a);
+      case "informant": {
+        final String o = a.length > 1 ? a[1] : "";
+        if (!"power".equals(what) || o.equals(st[1]) || !Engine.players().contains(o)) return Engine.refuse("Choose another power (card 109).");
+        showHand(st[1], o);
+        return Events.done().append(Setup.say("Venetian Informant: " + st[1] + " reviews " + Data.the(o) + "'s hand in secret (card 109)."));
+      }
       case "cromwell": {
         if ("treatise".equals(what)) return Events.done().append(cromwellTreatise());
         final GamePiece d = Cards.find(63, "Discard Pile");
