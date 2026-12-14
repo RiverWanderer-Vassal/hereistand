@@ -69,6 +69,7 @@ final class TalkTrial {
       if (!a.error.isEmpty()) { outcome = "persona error: " + a.error; break; }
       mine.add(new String[] {"assistant", vbase.pending.Json.write(a.json).trim()});
       if (Boolean.TRUE.equals(a.json.get("accept_offer")) && c.offer != null) {
+        REPORT.append("    ").append(person).append(" (accepts the offer): ").append(a.json.get("message")).append('\n');
         final Command x = Talks.acceptOffer(c);
         GameModule.getGameModule().sendAndLog(x);
         outcome = "agreed (bot's offer): " + Deals.describe(p, q, lastAgreed(bot, person));

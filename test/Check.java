@@ -184,7 +184,11 @@ public class Check extends VassalTest {
     expect("main deck after the deal", deck("Main Deck"), 67 - 22);
     logged("Turn 1 Diplomacy: England's negotiations only (8.1)", act(act, "next"), "Turn 1: only England negotiates, with France and the Hapsburgs; no other segment (8.1).");
     expect("the phase waits for England (8.1)", act(act, "next") + refusedF.get(null), "Negotiation Segment (9.1): England to finish first (9).");
-    logged("England is done (8.1)", act(act, "dseg"), "England is done negotiating; the Diplomacy Phase is over (8.1).");
+    act(act, "draft", "France", "cards:1:France");
+    logged("England announces a deal on Turn 1 (8.1)", act(act, "propose"), "France confirms it now");
+    expect("England is not done while France has to answer (9.1)", act(act, "dseg") + refusedF.get(null), "France answers England's deal first (9.1).");
+    logged("France declines", act(act, "decline", "England"), "England");
+    logged("England is done (8.1)", act(act, "dseg"),"England is done negotiating; the Diplomacy Phase is over (8.1).");
     // the Diet of Worms (18.1)
     logged("Diet of Worms Phase", act(act, "next"), "the Diet is resolved when the third is in (18.1)");
     expect("the Diet waits for all three cards (18.1)", act(act, "next") + refusedF.get(null),

@@ -2,7 +2,7 @@
   "name": "Here I Stand",
   "short": "HIS",
   "package": "hereistand",
-  "version": "0.3.197",
+  "version": "0.3.198",
   "description": "Here I Stand - training & proof of concept module",
   "vassalVersion": "3.8.0",
   "sides": [
