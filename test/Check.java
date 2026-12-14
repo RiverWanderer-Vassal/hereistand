@@ -1594,6 +1594,14 @@ public class Check extends VassalTest {
         for (Object o : opts) whyM.invoke(null, pw, (Object) o);
       }
       expect("the coach picks for every power with a choice", picks, powers);
+      { // 5.2: every way to make up a number from the free counters, fewest first (Mark, 2026-12-13: 5 of 6 refused)
+        final java.lang.reflect.Method chM = Class.forName("hereistand.Counters", true, cl).getDeclaredMethod("changes", int.class, int[].class, String.class);
+        chM.setAccessible(true);
+        final List<?> ways = (List<?>) chM.invoke(null, 6, new int[] {2, 1, 1, 1}, "Hapsburg regular");
+        final StringBuilder w = new StringBuilder();
+        for (Object o : ways) w.append(java.util.Arrays.toString((int[]) o));
+        expect("ways to make 6 from 1+1, 2, 4, 6 counters, fewest first", w.toString(), "[0, 0, 0, 1][0, 1, 1, 0][2, 0, 1, 0]");
+      }
       { // hands: the cards a person may play as events now are framed (Mark, 2026-12-13); every name is a card
         final java.lang.reflect.Method ecM = Class.forName("hereistand.HisMenu$EventGlow", true, cl).getDeclaredMethod("eventCards");
         ecM.setAccessible(true);

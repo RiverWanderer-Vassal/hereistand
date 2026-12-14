@@ -15,6 +15,13 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Splitting stacks (v0.3.176)
+- Mark: Winter "5 of 6 regulars" from Marseille refused by the counter mix. Counters.split picked the going units
+  greedily (biggest first), which could take the counter the staying units needed. Now Counters.changes lists every
+  way (fewest counters first) and split takes the best joint pair; if none, tidyOthers remakes the type's other stacks
+  with the fewest counters (frees 1s), retries once, and undoes that tidy if it still fails. Minors the same way.
+  Mark's exact counter state wasn't read from his save.
+
 ## Event cards framed, click to play (v0.3.175)
 - Mark: highlight cards playable as Event, then ask Event or CP when one is selected. HisMenu.EventGlow (Drawable on
   each "X hand" map; a 1 s Swing timer rechecks Guide.personOptions "event" args while the hand shows) draws a green
