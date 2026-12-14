@@ -242,11 +242,19 @@ public class Check extends VassalTest {
       prev.setAccessible(true); litM.setAccessible(true); dis.setAccessible(true);
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { prev.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
       final Object[] lit = new Object[1];
-      javax.swing.SwingUtilities.invokeAndWait(() -> { try { lit[0] = new java.util.ArrayList<>((java.util.Set<?>) litM.invoke(null)); dis.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { lit[0] = new java.util.ArrayList<>((java.util.Set<?>) litM.invoke(null)); } catch (Exception e) { throw new RuntimeException(e); } });
       System.out.println("  Spring lights: " + lit[0]);
       expect("spring deployment lit at once (10)", ((List<?>) lit[0]).isEmpty(), false);
     }
     logged("a power may decline (10)", act(act, "deploy", "none"), "The Ottoman makes no spring deployment (10).");
+    { // Mark, 2026-12-14: the lights went on after that power's deployment was over
+      final Class<?> mtC = Class.forName("hereistand.MoveTool", true, cl);
+      final java.lang.reflect.Method prev = mtC.getDeclaredMethod("springPreview"), armedM = mtC.getDeclaredMethod("armed"), dis = mtC.getDeclaredMethod("disarm");
+      prev.setAccessible(true); armedM.setAccessible(true); dis.setAccessible(true);
+      final Object[] on = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { prev.invoke(null); on[0] = armedM.invoke(null); dis.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+      expect("spring lights go out once that power has deployed (10)", on[0], false);
+    }
     List<String[]> vch = (List<String[]>) springChoices.invoke(null);
     for (int i = 0; i < 20 && vch.isEmpty(); i++) {   // seen empty now and then (CI): wait for the event thread, and say why
       javax.swing.SwingUtilities.invokeAndWait(() -> { });

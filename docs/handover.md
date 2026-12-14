@@ -15,6 +15,11 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Spring lights go out (v0.3.180)
+- Mark: spring deployment highlights stayed after the phase. MoveTool.stale(): "deploy" lights belong to the power
+  Spring.next() named when armed (armedFor); Guide's refresh (springPreview) disarms them once that changes or the
+  phase ends; "winter" lights once Winter ends. Lights are a Swing overlay, not saved, so old saves need nothing.
+
 ## Player aids restored (v0.3.179)
 - Mark, 2026-12-14: player aids back in the module "in the same format as before" (removed in v0.3.128 with the rule
   books). build.py PLAYER_AIDS: PAC-1/2/3 PDFs from the art repo's rules folder, BrowserPDFFile items in Help. The

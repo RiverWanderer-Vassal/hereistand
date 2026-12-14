@@ -1,3 +1,6 @@
+v0.3.180
+- Spring Deployment: the lit spaces go out once your deployment is done or the phase ends (and Winter's after Winter).
+
 v0.3.179
 - The three player aids are back in the Help menu as PDFs, as before: Player aid 1, Player aid 2: Sequence of Play, Player aid 3: Debaters. The rule books stay linked to GMT's site.
 - The module is now called "Here I Stand (Training)" (title and About). The file stays HereIStand.vmod.
