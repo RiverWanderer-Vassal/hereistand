@@ -619,6 +619,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Besieged', '', 'Units inside fortifications under siege: space:power;... (15)'),
                         ('NewSieges', '', 'Sieges laid this impulse: space:power;... (15.1)'),
                         ('NavalDrag', '', 'A dragged naval move waiting for its Naval Move action to start: from>to>n>power (16.1)'),
+                        ('Roxelana', '', 'Set while Suleiman\'s formation has its free assault from Roxelana this impulse (card 42)'),
                         ('Beaten', '', 'Stacks that lost a field battle this impulse: space:power,... (13.1)'),
                         ('Sieges', '', 'Sieges under way: space:besieging power;... (15)'),
                         ('Assaulted', '', 'Spaces assaulted this impulse (15.1)'),

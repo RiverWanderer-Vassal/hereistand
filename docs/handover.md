@@ -15,6 +15,15 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Card review, group A (v0.3.188)
+- Mark accepted every finding of the card review (Claude Doc "Here I Stand: card review (v0.3.187)"). Group A:
+  P1 Maurice of Saxony only Hapsburg/Protestant (six-player); P2 Roxelana gives the Ottoman 4 CP and arms property
+  Roxelana (Actions.spend: one assault by Suleiman's formation at no CP, siege laid this impulse allowed; cleared by
+  Land.newImpulse); E1 Dissolution six-player card (England draws 2, 3 attempts); E6 Defender of the Faith: England draws
+  1 after the attempts (flag "defender"); E8 Janissaries: no unrest, no pirate haven, Ottoman foreign war cards added;
+  E11 Events.discardable (no Home, no Mandatory) for Spanish Inquisition, Thomas More (skipped if none) and Sack of Rome's
+  keep-one; S1 Julia Gonzaga needs Barbary Pirates; S8 Corsair Raid's card loss is random, never a Home card.
+
 ## Pirate Haven by any power (v0.3.187)
 - Mark: "Only Ottoman plays Pirate Haven - really? I don't see that on the card". Card 89 has no "Playable by"; rule 6.1
   (Playing Cards): any power may play an event that directs another power, and the power named on the card resolves it.
@@ -531,7 +540,7 @@ DiploEvents "ships", a dstep) is not covered yet.
   the power's exploration; card removed only when Cabot dies), Smallpox (101; manifest FAQ: always a new voyage, never
   the Hapsburgs on Turn 1), Colonial Governor (111), Roxelana (42; Ottoman: a free assault by Suleiman's formation even
   on a siege begun this impulse; others: 4 CP and 2 of them may send Suleiman to Istanbul, captured too, if Istanbul
-  is Ottoman; reading: the Ottoman gets no CP), Spanish Inquisition (58; flip kind "spanish", the Hapsburgs pick the
+  is Ottoman; since v0.3.188 the Ottoman gets the 4 CP too, card review P2), Spanish Inquisition (58; flip kind "spanish", the Hapsburgs pick the
   discard, then draw, then a Papal debate), Lady Jane Grey (59; EnglishRulerTurn), Thomas More (112; NoEnglishDebates,
   Debate.extraEach; removal per its card), Scots Raid (97; Raid "France|cp after": Actions.active() is France, spends
   and moves only in the six raid spaces, no transport or naval moves (FAQ), assaults need no siege from the start of the

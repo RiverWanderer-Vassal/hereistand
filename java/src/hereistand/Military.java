@@ -138,7 +138,12 @@ final class Military {
   /** Janissaries (card 1): Ottoman home spaces it controls, not Algiers (the Pirate Haven spaces are not home spaces). */
   static List<Data.Space> janissarySpaces() {
     final List<Data.Space> out = new ArrayList<>();
-    for (Data.Space s : Data.SPACES.values()) if ("Ottoman".equals(s.home) && !"Algiers".equals(s.name) && "Ottoman".equals(Engine.control(s))) out.add(s);
+    // "controlled Ottoman home spaces and/or foreign war cards (but not in Algiers or a pirate haven)"; FAQ: not in unrest
+    // (card review E8)
+    for (Data.Space s : Data.SPACES.values()) {
+      if ("Ottoman".equals(s.home) && !"Algiers".equals(s.name) && "Ottoman".equals(Engine.control(s)) && !Religion.unrest(s) && !MoreEvents.haven(s)) out.add(s);
+    }
+    for (int n : ForeignWar.active()) if ("Ottoman".equals(ForeignWar.power(n))) out.add(ForeignWar.SPOTS.get(n));
     return out;
   }
 
@@ -182,6 +187,8 @@ final class Military {
       case 60: {
         final String side = mauriceSide();
         if (side.isEmpty()) return "Maurice of Saxony is not in play yet (card 60).";
+        // "Playable by Hapsburg or Protestant." (card review P1)
+        if (!Engine.twoPlayer() && !"Hapsburg".equals(pw) && !"Protestant".equals(pw)) return "Only the Hapsburgs or the Protestant play Maurice of Saxony (card 60).";
         if (Engine.twoPlayer() && "Papacy".equals(pw) && !"Protestant".equals(side)) return "The Papacy plays Maurice of Saxony only to bring him to the Hapsburgs (Two-Player Modified Cards).";
         return "";
       }
@@ -601,7 +608,12 @@ final class Military {
     for (GamePiece g : two) { c = c.append(Events.toHand(owner, g)); ids.add(HisHands.isHidden(g) ? Cards.lastRef(owner) : Engine.name(g)); }
     c = c.append(Setup.say(owner + " draws " + two.size() + " card" + (two.size() > 1 ? "s" : "") + " from the Papal hand (21.5 step 6)."));
     if (two.size() == 1) return c;
-    return c.append(Events.set("sackkeep", owner, "1", String.join("~", ids)));
+    // 6.1: a Mandatory Event is never the card chosen for discard (card review E11)
+    final List<GamePiece> may = new ArrayList<>();
+    for (GamePiece g : two) if (!"Mandatory".equals(Cards.type(g))) may.add(g);
+    if (may.size() == 2) return c.append(Events.set("sackkeep", owner, "1", String.join("~", ids)));
+    if (may.isEmpty()) return c.append(Setup.say("Both cards are Mandatory Events: " + owner + " keeps both (6.1)."));
+    return c.append(Response.discard(may.get(0))).append(Setup.say(owner + " keeps the Mandatory Event and discards the other card (21.5 step 6; 6.1)."));
   }
 
   /** Spaces under siege, as "space|besieger" (card 105). */
@@ -818,8 +830,9 @@ final class Military {
     switch (st[0]) {
       case "chateau": return Chateaux.discard(arg);
       case "janissaries": {
-        final Data.Space s = Data.SPACES.get(arg);
-        if (!"space".equals(what) || s == null || !janissarySpaces().contains(s)) return Engine.refuse("Choose an Ottoman home space the Ottoman controls, not Algiers (card 1).");
+        Data.Space s = Data.SPACES.get(arg);
+        for (Data.Space w : janissarySpaces()) if (w.name.equals(arg)) s = w;   // a foreign war card's spot too
+        if (!"space".equals(what) || s == null || !janissarySpaces().contains(s)) return Engine.refuse("Choose an Ottoman home space the Ottoman controls and not in unrest (not Algiers or a pirate haven), or an Ottoman foreign war card (card 1; FAQ).");
         final int left = Integer.parseInt(st[2]) - 1;
         if (Counters.room("Ottoman regular", s) < 1) {   // the counter mix is used up: nothing more can be placed (5)
           return Events.done().append(Setup.say("Janissaries: no Ottoman regulars are left in the counter mix; the rest are not placed (5; card 1)."));

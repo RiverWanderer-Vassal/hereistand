@@ -272,7 +272,7 @@ final class DiploEvents {
     if (st == null) return new NullCommand();
     switch (st[0]) {
       case "corsair":
-        if (mainHand(st[1]).isEmpty() && squadronChoices(st[1]).isEmpty()) return done().append(Setup.say(st[1] + " has no card or squadron to lose: the other hits are lost."));
+        if (Events.drawable(st[1]).isEmpty() && squadronChoices(st[1]).isEmpty()) return done().append(Setup.say(st[1] + " has no card or squadron to lose: the other hits are lost."));
         return new NullCommand();
       case "plague":
         if (plagueChoices().isEmpty()) return done().append(Setup.say("No more spaces hold more than 1 unit.")).append(plagueCard(st[1]));
@@ -335,11 +335,11 @@ final class DiploEvents {
     switch (st[0]) {
       case "corsair": {
         Command c;
-        if ("card".equals(what) && a.length > 1) {
-          GamePiece p = null;
-          for (GamePiece g : mainHand(st[1])) if (a[1].equals(Engine.name(g))) p = g;
-          if (p == null) return Engine.refuse(a[1] + " is not in " + Data.the(st[1]) + "'s hand.");
-          c = discard(p).append(Setup.say(st[1] + " discards " + Engine.name(p) + " (Corsair Raid)."));
+        if ("card".equals(what)) {   // manifest FAQ: a card drawn at random, never a Home card (card review S8)
+          final List<GamePiece> h = Events.drawable(st[1]);
+          if (h.isEmpty()) return Engine.refuse(Data.The(st[1]) + " has no card that can be drawn (Home cards never are).");
+          final GamePiece p = h.get(rng.nextInt(h.size()));
+          c = discard(p).append(Setup.say(Engine.name(p) + " is drawn at random from " + Data.the(st[1]) + "'s hand and discarded (Corsair Raid; FAQ: never a Home card)."));
         }
         else if ("squadron".equals(what) && a.length > 2 && squadronChoices(st[1]).contains(a[1] + "|" + a[2])) {
           c = new NullCommand();
@@ -516,7 +516,7 @@ final class DiploEvents {
     if (st == null) return;
     switch (st[0]) {
       case "corsair":
-        for (GamePiece g : mainHand(st[1])) into.add(item.apply(new String[] {"Discard " + Engine.name(g), "dstep", "card", Engine.name(g)}));
+        if (!Events.drawable(st[1]).isEmpty()) into.add(item.apply(new String[] {"Discard a card drawn at random (not a Home card)", "dstep", "card", "random"}));
         for (String q : squadronChoices(st[1])) {
           final String[] f = q.split("\\|");
           into.add(item.apply(new String[] {"Lose the " + Diplo.adj(f[0]) + " squadron in " + f[1], "dstep", "squadron", f[0], f[1]}));

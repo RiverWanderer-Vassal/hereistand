@@ -40,6 +40,7 @@ final class MoreEvents {
   static String block(int n, String pw) {
     switch (n) {
       case 100: return "Protestant".equals(pw) ? "The Protestant may not play Shipbuilding (card 100)." : "";
+      case 84: return Rulers.barbary() ? "" : "Julia Gonzaga needs Barbary Pirates (card 9) to have been played (card 84).";
       case 115: return Actions.onMap("Cranmer (reformer)") ? "" : "Thomas Cromwell's event needs Cranmer on the map (card 115; FAQ).";
       default: {
         final String b = MinorEvents.block(n, pw);
