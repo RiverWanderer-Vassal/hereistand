@@ -654,7 +654,7 @@ final class Military {
       final GamePiece m = Religion.clone(now + (s.key() ? " key control" : " control"));
       if (m != null) c = c.append(Land.place(m, s));
     }
-    if (prot) c = c.append(Religion.flip(s, true));
+    if (prot) c = c.append(Religion.keepProtestant(s));
     c = c.append(Diplo.units(s.home + " regular", 1, s));
     return c.append(Setup.say(s.name + " rebels: control goes back to " + now + ", with 1 " + Diplo.adj(s.home) + " regular (card 71)."));
   }

@@ -430,7 +430,13 @@ final class Religion {
 
   /** Flips a space's religious influence, placing a marker if it has none (2.4; minor and independent homes take
    *  independent markers, 18.3 note), then keeps the Protestant Spaces track in step. */
-  static Command flip(Data.Space s, boolean toProtestant) {
+  static Command flip(Data.Space s, boolean toProtestant) { return flip(s, toProtestant, true); }
+
+  /** A new control marker keeps the space's Protestant influence: flipped quietly, as nothing changed for the player
+   *  (Mark's game 26121402: "Liege turns Protestant" when the Hapsburg took an already Protestant Liege). */
+  static Command keepProtestant(Data.Space s) { return flip(s, true, false); }
+
+  private static Command flip(Data.Space s, boolean toProtestant, boolean say) {
     Command c = new NullCommand();
     GamePiece m = controlMarker(s);
     if (m == null) {
@@ -444,8 +450,8 @@ final class Religion {
     final boolean prot = protestant(s);
     if (prot != toProtestant && !Engine.name(m).startsWith("Protestant ")) {
       m.setProperty(Properties.SNAPSHOT, ((PropertyExporter) m).getProperties());
-      c = c.append(Engine.flip(m)).append(Setup.say(s.name + (toProtestant ? " turns Protestant" : " returns to Catholic")
-        + " religious influence (2.4)."));
+      c = c.append(Engine.flip(m));
+      if (say) c = c.append(Setup.say(s.name + (toProtestant ? " turns Protestant" : " returns to Catholic") + " religious influence (2.4)."));
     }
     if (toProtestant && Data.ELECTORATES.contains(s.name)) c = c.append(electorate(s));
     return c.append(track());

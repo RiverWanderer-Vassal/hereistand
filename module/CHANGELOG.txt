@@ -1,3 +1,6 @@
+v0.3.181
+- Log: taking control of a Protestant space no longer says it "turns Protestant" (its influence didn't change).
+
 v0.3.180
 - Spring Deployment: the lit spaces go out once your deployment is done or the phase ends (and Winter's after Winter).
 
