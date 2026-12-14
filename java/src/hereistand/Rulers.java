@@ -126,7 +126,8 @@ final class Rulers {
                .append(Setup.say("English armies are now Protestant (card 19)."));
       case 21:
         return ruler("England", "Mary I", Engine.prop("Ruler England"), 21).append(swapLeader("Henry VIII", "Dudley")).append(removeNamed("Henry VIII"))
-               .append(Setup.say("English armies are now Catholic; after each Protestant impulse the Papacy may act in England (card 21; Two-Player 21.3)."));
+               .append(Setup.say(Engine.twoPlayer() ? "English armies are now Catholic; after each Protestant impulse the Papacy may act in England (card 21; Two-Player 21.3)."
+                                                     : "English armies are now Catholic; each English card is shown and a die rolled, and on 1-3 the Papacy uses it in England (card 21; 21.3)."));
       case 23:
         return ruler("England", "Elizabeth I", "Mary I", 23).append(Setup.say("English armies are Protestant again (card 23)."));
       case 13: return triggered(13) ? league() : Setup.say("Schmalkaldic League is not triggered yet: it needs Turn 2 or later and 12 Protestant spaces (21.6; FAQ). The card goes to the discard pile.");
@@ -311,6 +312,34 @@ final class Rulers {
     return c.append(Engine.set("Attempts", "Counter Reformation|English|2|burn" + (cp >= 4 ? ",marydebate" : "")));
   }
 
+  /** Six-player: Mary I rules England. */
+  static boolean maryRules() { return !Engine.twoPlayer() && "Mary I".equals(Engine.prop("Ruler England")); }
+
+  /** 21.3 English Impulses Under Mary I: the card England plays (not a Mandatory Event) is shown and a die rolled; on 1-3
+   *  the card is spent, the Papacy acts in England by its CP (1-2 burn books, 3 a debate, 4+ both) and the English impulse
+   *  ends. Returns that, or null to play on (a 4-6 roll goes into roll[0] for the log). Skipped when every English home
+   *  space in the English language zone is Catholic. */
+  static Command maryImpulse(String pw, GamePiece card, Command[] roll) {
+    if (!"England".equals(pw) || !maryRules() || "Mandatory".equals(Cards.type(card)) || !Engine.enforced()) return null;
+    boolean anyProt = false;
+    for (Data.Space s : Data.SPACES.values()) if ("England".equals(s.home) && "English".equals(s.language) && Religion.protestant(s)) anyProt = true;
+    if (!anyProt) return null;
+    final String name = Engine.name(card);
+    final int r = Religion.die(Engine.rng(), "event");
+    if (r >= 4) {
+      roll[0] = Setup.say("Mary I: England shows " + name + " and rolls " + r + ": the card is played as normal (21.3).");
+      return null;
+    }
+    final int cp = Worms.cp(card);
+    final DrawPile d = DrawPile.findDrawPile("Discard Pile");
+    Command c = Setup.say("Mary I: England shows " + name + " (" + cp + " CP) and rolls " + r + ": the Papacy acts in England with it, and the English impulse is over (21.3).");
+    if (d != null) c = c.append(Cards.toPile(card, d));
+    c = c.append(Engine.set("Played", name)).append(Engine.set("CP", "0")).append(Engine.set("Passes", "0"));
+    if (cp == 3) return c.append(maryDebate(Engine.rng()));
+    c = c.append(Setup.say("The Papacy burns books in England: 2 Counter Reformation attempts in the English language zone.")).append(Engine.set("Targeted", ""));
+    return c.append(Engine.set("Attempts", "Counter Reformation|English|2|burn" + (cp >= 4 ? ",marydebate" : "")));
+  }
+
   static Command maryDebate(Random rng) {
     final String was = Engine.refused;
     final Command d = Debate.call("Papacy", "English", rng);
@@ -319,6 +348,6 @@ final class Rulers {
       Engine.refused = was;
       return Setup.say("Mary I: no debate in England (" + why + ").");
     }
-    return Setup.say("Mary I: the Papacy calls a debate in England (Two-Player 21.3).").append(d);
+    return Setup.say("Mary I: the Papacy calls a debate in England (" + (Engine.twoPlayer() ? "Two-Player " : "") + "21.3).").append(d);
   }
 }

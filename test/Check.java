@@ -1254,6 +1254,39 @@ public class Check extends VassalTest {
       logged("Henry II in Lyon", act(act, "estep", "space", "Lyon"), "Henry II takes Francis I's place in Lyon.");
       edt.apply(() -> rmN.invoke(null, "Henry II"));
       edt.apply(() -> ldr.invoke(null, "Francis I", spaceData.get("Paris")));
+      // card review E3 (Mary I in the six-power game), E9 (Foul Weather against piracy and naval moves), E10 (Foreign Recruits)
+      final String ruler = String.valueOf(propM.invoke(null, "Ruler England")), schm = String.valueOf(propM.invoke(null, "Schmalkaldic"));
+      setP.accept("Ruler England", "Mary I");
+      final java.lang.reflect.Method mr = rulC.getDeclaredMethod("maryRules");
+      final java.lang.reflect.Method cok = Class.forName("hereistand.Combat", true, lc).getDeclaredMethod("ok", int.class, String.class, String.class, String.class, String.class, String.class, String.class);
+      mr.setAccessible(true); cok.setAccessible(true);
+      expect("Mary I rules (21.3)", mr.invoke(null), true);
+      expect("under Mary I England plays no Combat card (21.3)", cok.invoke(null, 24, "field", "A", "England", "France", "England", "London"), false);
+      setP.accept("Ruler England", ruler);
+      setP.accept("FoulWeather", "Ottoman");
+      final java.lang.reflect.Method pb = Class.forName("hereistand.Piracy", true, lc).getDeclaredMethod("block", String.class, String.class, String.class);
+      final java.lang.reflect.Method nb = Class.forName("hereistand.Naval", true, lc).getDeclaredMethod("startBlock", String.class);
+      pb.setAccessible(true); nb.setAccessible(true);
+      expect("Foul Weather stops piracy (card 31)", pb.invoke(null, "Ottoman", "Ionian Sea", "Venice"), "Foul Weather: no piracy this impulse (card 31).");
+      expect("Foul Weather stops naval moves (card 31)", String.valueOf(nb.invoke(null, "Ottoman")).startsWith("Foul Weather") || String.valueOf(nb.invoke(null, "Ottoman")).startsWith("Finish"), true);
+      setP.accept("FoulWeather", "");
+      give.accept("France", 31);
+      expect("Foul Weather answers piracy (card 31)",
+             ((List<?>) ans.invoke(null, "France", (Object) new String[] {"piracy", "Ottoman", "Initiate piracy in sea zone~Ionian Sea>Venice", ""})).contains(31), "Action".equals(String.valueOf(propM.invoke(null, "Phase"))));
+      edt.apply(() -> dsc.invoke(null, hl.invoke(null, "France", 31)));
+      setP.accept("BuildOnly", "true");
+      setP.accept("Schmalkaldic", "");
+      final java.lang.reflect.Method bbk = milC.getDeclaredMethod("buildBlock", String.class, String.class, spC, String.class);
+      bbk.setAccessible(true);
+      final java.lang.reflect.Method ctl = engine.getDeclaredMethod("control", spC);
+      ctl.setAccessible(true);
+      expect("Foreign Recruits: no Hapsburg build in an electorate before the League (card 76)",
+             String.valueOf(bbk.invoke(null, "Hapsburg", "Raise regular troop", spaceData.get("Augsburg"), null)).startsWith("The Hapsburgs may not build in an electorate")
+             || !"Hapsburg".equals(String.valueOf(ctl.invoke(null, spaceData.get("Augsburg")))), true);
+      expect("Foreign Recruits: only an active ally's units (card 76; FAQ)", bbk.invoke(null, "France", "Raise regular troop", spaceData.get("Paris"), "Hungary"),
+             "Foreign Recruits builds units of France's active minor allies only (card 76; FAQ).");
+      setP.accept("BuildOnly", "");
+      setP.accept("Schmalkaldic", schm);
       setP.accept("ScenarioKey", "TwoPlayer");
     }
     setP.accept("Played", "");
@@ -1592,10 +1625,13 @@ public class Check extends VassalTest {
         // Professional Rowers (card 34) held by a power not under test: passed, as the Response windows are
         final java.lang.reflect.Method pr = act.getDeclaringClass().getDeclaredMethod("prop", String.class);
         pr.setAccessible(true);
-        for (int i = 0; i < 8 && autoRespond && !"rowers".equals(a)
-             && (!String.valueOf(pr.invoke(null, "Rowers")).isEmpty() || !String.valueOf(pr.invoke(null, "RowersRoll")).isEmpty()); i++) {
+        // and a Response window (Foul Weather against piracy, card 31) is let go on
+        for (int i = 0; i < 8 && autoRespond && !"rowers".equals(a) && !"respond".equals(a)
+             && (!String.valueOf(pr.invoke(null, "Rowers")).isEmpty() || !String.valueOf(pr.invoke(null, "RowersRoll")).isEmpty()
+                 || String.valueOf(pr.invoke(null, "Respond")).startsWith("piracy|")); i++) {
+          final String what = String.valueOf(pr.invoke(null, "Respond")).startsWith("piracy|") ? "respond" : "rowers";
           javax.swing.SwingUtilities.invokeAndWait(() -> {
-            try { c[0] = (VASSAL.command.Command) act.invoke(null, "rowers", new String[] {"pass"}); }
+            try { c[0] = (VASSAL.command.Command) act.invoke(null, what, new String[] {"pass"}); }
             catch (Exception e) { throw new RuntimeException(e); }
           });
           made.add(c[0]);
