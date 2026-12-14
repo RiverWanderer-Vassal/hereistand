@@ -395,6 +395,9 @@ final class Bot {
       case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;
       case "estep": case "dstep":
         if ("card".equals(a1) && !a2.isEmpty()) return cardChoice(side, label, a2);
+        // Unpaid Mercenaries / Unsanitary Camp: the enemy's biggest loss, never our own (Mark, 2026-12-14)
+        if ("unit".equals(a1) && o.length > 5 && label.contains("mercenaries in")) return 5 + 10 * Military.unitsAt(a2, o[5], true) * foe(side, o[5]);
+        if ("unit".equals(a1) && o.length > 5 && label.contains(" stack in ")) return 5 + 10 * ((Military.unitsAt(a2, o[5], false) + 2) / 3) * foe(side, o[5]);
         if ("dstep".equals(action)) return 5;
       {
         // Leipzig Debate (card 6, 18.5): name the best uncommitted Papal debater, or bar the strongest Protestant when
@@ -452,6 +455,26 @@ final class Bot {
     return Math.max(c == null ? 0 : eventValue(pw, c.number), 20 + 8 * cp);
   }
 
+  /** How much harm to this power helps us: an enemy at war 1, a neutral a little, ourselves or an ally a loss. */
+  static double foe(String side, String pw) {
+    if (side.equals(pw) || Policy.allies(side, pw) || Engine.samePlayer(side, pw)) return -1;
+    return Land.atWar(side, pw) ? 1 : 0.25;
+  }
+
+  /** Unpaid Mercenaries (106): the most enemy mercenaries in one place, weighed by foe(). */
+  static double bestMercs(String side) {
+    double best = 0;
+    for (String k : Military.mercChoices()) { final String[] f = k.split("\\|"); best = Math.max(best, Military.unitsAt(f[0], f[1], true) * foe(side, f[1])); }
+    return best;
+  }
+
+  /** Unsanitary Camp (107): the most enemy units lost from one stack (a third, rounded up), weighed by foe(). */
+  static double bestCamp(String side) {
+    double best = 0;
+    for (String k : Military.campChoices()) { final String[] f = k.split("\\|"); best = Math.max(best, ((Military.unitsAt(f[0], f[1], false) + 2) / 3) * foe(side, f[1])); }
+    return best;
+  }
+
   static double eventValue(String side, int n) {
     final boolean prot = "Protestant".equals(side);
     final int turn = Engine.turn();
@@ -485,6 +508,10 @@ final class Bot {
       case 1: case 2: case 3: case 4: case 9: case 42: case 48: case 50: case 53: case 54: case 101: case 66: case 69: case 92: case 110:
       case 93: case 94: case 80: case 97: case 113: case 114: case 115: case 116: case 105: case 83:
         return Policy.sixEvent(side, n);
+      // situational events (Mark, 2026-12-14: "bots make no effort to play events even when seemingly obvious - e.g.
+      // unpaid mercs against an enemy with lots of mercs"): each mercenary removed is worth about a CP and a half
+      case 106: { final double m = bestMercs(side); return m >= 2 ? 20 + 12 * m : 0; }
+      case 107: { final double u = bestCamp(side); return u >= 2 ? 20 + 14 * u : 0; }
       // Andrea Doria: Genoa (and its key) becomes the player's ally, for France, the Hapsburgs or the Papacy (22.1)
       case 68: return ("France".equals(side) || "Hapsburg".equals(side) || "Papacy".equals(side)) && !side.equals(Minor.ally("Genoa")) ? 62 : 0;
       // either side

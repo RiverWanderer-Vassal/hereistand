@@ -1,3 +1,6 @@
+v0.3.186
+- Bots and the coach judge Unpaid Mercenaries and Unsanitary Camp on the board: played as events when an enemy at war has 2 or more units to lose there, aimed at the biggest enemy loss, never at their own or an ally's units.
+
 v0.3.185
 - Coach and bots: when an event makes you discard or give a card, they keep the best card and choose the least useful (its event or CP, whichever is worth more). Before, every card scored alike and the first was suggested.
 - Bots value Andrea Doria's event (Genoa becomes their ally) for France, the Hapsburgs and the Papacy.
