@@ -15,6 +15,17 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Player aids restored (v0.3.179)
+- Mark, 2026-12-14: player aids back in the module "in the same format as before" (removed in v0.3.128 with the rule
+  books). build.py PLAYER_AIDS: PAC-1/2/3 PDFs from the art repo's rules folder, BrowserPDFFile items in Help. The
+  rule books (2023 and 2010 rules and scenario books) stay out, linked from help/rules.html.
+- Mark: module name "Here I Stand (Training)": build.py SHOWN_NAME (BasicModule name, About title), HisAbout.NAME;
+  HisAbout.GAME stays "Here I Stand" for the GMT/Find a copy text. File name, log folder, prefs tab unchanged.
+- Mark: "is all the tiling needed?" Vassal 3.8 TilingHandler.isFresh re-tiles an image when its zip entry time is
+  newer than any of its tiles; vmod.pack takes file mtimes, so every build re-tiled everything. build.py
+  _stable_image_times sets each image's mtime from src/data/image-times.json (SHA-1 -> first art-build time) before
+  pack; art builds rewrite the record, commit it with the PR. (Could move into core vmod.pack for every module.)
+
 ## Winter with allied minors; victory caps logged (v0.3.178)
 - Mark: Winter at Pressburg offered only Vienna ("room 1"), not Buda. Buda/Pressburg, retaken for Hungary (a Hapsburg
   ally), read as Hungary-controlled, so Winter skipped them. Winter.held(side, space) counts an active minor ally's

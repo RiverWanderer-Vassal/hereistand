@@ -40,7 +40,7 @@ final class HisAbout {
   private HisAbout() { }
 
   static final Color NAVY = new Color(16, 28, 64), CREAM = new Color(0xf2ead8), GOLD = new Color(0xe8c870), GREY = new Color(0x9aa4c0);
-  static final String NAME = "Here I Stand";
+  static final String NAME = "Here I Stand (Training)", GAME = "Here I Stand";
 
   /** The edition the About is about: title, cover (images/), page at GMT, BoardGameGeek id, words to search the shops
    *  for. The 500th Anniversary Edition only (Mark, 2026-12-12: "just 'about' the anniversary edition"). */
@@ -61,7 +61,7 @@ final class HisAbout {
     final BufferedImage cover = image(EDITIONS[0][1]);
     if (cover != null) {
       final JLabel l = new JLabel(new ImageIcon(scaled(cover, 360)));
-      link(l, EDITIONS[0][2], "Open the " + NAME + " " + EDITIONS[0][0] + " page at GMT Games");
+      link(l, EDITIONS[0][2], "Open the " + GAME + " " + EDITIONS[0][0] + " page at GMT Games");
       p.add(row(l));
     }
     final JLabel n = new JLabel(NAME, SwingConstants.CENTER);
@@ -209,7 +209,7 @@ final class HisAbout {
 
   /** An empty box frame with the edition's name, where the module has no cover for it. */
   private static JLabel frame(String title) {
-    final JLabel l = new JLabel("<html><body style='width:110px;text-align:center'>" + NAME + "<br>" + title + "</body></html>", SwingConstants.CENTER);
+    final JLabel l = new JLabel("<html><body style='width:110px;text-align:center'>" + GAME + "<br>" + title + "</body></html>", SwingConstants.CENTER);
     l.setForeground(GREY);
     l.setPreferredSize(new Dimension(151, 200));
     l.setBorder(BorderFactory.createLineBorder(GREY, 2));
