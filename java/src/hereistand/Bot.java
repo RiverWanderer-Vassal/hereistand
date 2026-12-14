@@ -184,6 +184,9 @@ final class Bot {
     }
     for (String b : bots()) {
       if (Talks.holding()) break;   // people are talking with the bots (Claude diplomacy): the bots wait for "Talks are over"
+      // Turn 1 (8.1): the partner confirms England's deal "now", so England waits for the answer before it is done (the
+      // bot England ended at once and a person's France never got to confirm: Claude trial, seed 1)
+      if (Engine.turn() == 1 && "Negotiation".equals(Segments.seg()) && Deals.announced().stream().anyMatch(e -> e[0].equals(b))) continue;
       final List<String[]> opts = options(b);
       if (opts.isEmpty()) continue;
       final Command c = best(b, opts);
