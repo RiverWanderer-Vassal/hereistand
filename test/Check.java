@@ -3523,7 +3523,9 @@ public class Check extends VassalTest {
     if (!trial.isEmpty()) {
       final java.lang.reflect.Field rk = Class.forName("hereistand.Claude", true, cl).getDeclaredField("runKey");
       rk.setAccessible(true);
-      rk.set(null, String.valueOf(System.getenv("ANTHROPIC_API_KEY") == null ? "" : System.getenv("ANTHROPIC_API_KEY")));
+      // the key: HIS_CLAUDE_API_KEY (the cloud environment's name for it), else ANTHROPIC_API_KEY
+      final String k1 = System.getenv("HIS_CLAUDE_API_KEY"), k2 = System.getenv("ANTHROPIC_API_KEY");
+      rk.set(null, k1 != null && !k1.isEmpty() ? k1 : k2 == null ? "" : k2);
       // -Dclaude.fake=true: a stand-in for both Claudes, to check the harness runs (its numbers mean nothing)
       if (Boolean.getBoolean("claude.fake")) {
         final java.lang.reflect.Field be = Class.forName("hereistand.Claude", true, cl).getDeclaredField("backend");
