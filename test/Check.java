@@ -4155,6 +4155,20 @@ public class Check extends VassalTest {
     expect("a deal worth 0 or more to the bot is agreed", action.get(first), "accept");
     expect("and kept for France to announce (France is earlier in Impulse Order)", String.valueOf(prop.invoke(null, "Agreed")).startsWith("Papacy~France~France~"), true);
     expect("the bot remembers it", String.valueOf(prop.invoke(null, "TalkMemory")).contains("|Papacy|France|agreed|"), true);
+    { // once announced, the agreed deal is not drafted again (Claude trial, seed 1: draft and set aside looped for ever)
+      final String[] ag = String.valueOf(prop.invoke(null, "Agreed")).split(";")[0].split("~", -1);
+      final java.lang.reflect.Method ds = Class.forName("hereistand.Policy", true, cl).getDeclaredMethod("draftScore", String.class, String.class, String.class);
+      ds.setAccessible(true);
+      final String term = ag[3].split(",")[0], deals0 = String.valueOf(prop.invoke(null, "Deals"));
+      expect("the agreed term is drafted first", ds.invoke(null, "France", "Papacy", term), 30.0);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) set.invoke(null, "Deals", "France~Papacy~" + ag[3])); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("and not again once announced", ds.invoke(null, "France", "Papacy", term), -5.0);
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { GameModule.getGameModule().sendAndLog((VASSAL.command.Command) set.invoke(null, "Deals", deals0)); } catch (Exception e) { throw new RuntimeException(e); }
+      });
+    }
     expect("the spend is counted", Double.parseDouble(String.valueOf(prop.invoke(null, "ClaudeSpend"))) > 0, true);
     script[0] = "offer-bad";
     final int before = asked.size();
