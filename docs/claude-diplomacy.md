@@ -21,6 +21,14 @@ own key; the host never sees talks), 5 cross-game player profiles (opt-in, Disco
   save (a global property). Not hidden from someone who opens the save in an editor; online secrecy is phase 4.
 - Spend: ClaudeSpend; the window shows it; Talks.say refuses past the cap.
 
+## Table talk (phase 3, v0.3.196)
+- TableTalk listens to the chat (vbase.room.LogTap). A line with "@<power name>" (NAMES: France, French, Francis, pope,
+  Rome, Ottomans, Turks, Suleiman, Habsburg, Charles, England, Henry, Protestant, Luther...) addressed to a bot power is
+  answered on the bot host with its key, as a public log line "X to Y: “...” (table talk, not binding, 9.1)". The
+  speaker is the first power this computer plays that no bot plays (solo). One answer every 3 seconds at most.
+- Claude returns reply, kind (promise, threat, warning, request, other) and a one-line summary; all but "other" go to
+  TalkMemory as "table talk, <kind>"; a threat adds a grudge once a turn. Talks read that memory in Negotiation.
+
 ## Trial (phase 1)
 By hand, with a key in ANTHROPIC_API_KEY:
     TEST_PROPS="-Dbot.six=true -Dbot.human=France -Dbot.seed=N -Dclaude.trial=honest|liar|hard -Dbot.ms=3000000 -Dtest.watchdog.ms=3600000" ./build.sh
