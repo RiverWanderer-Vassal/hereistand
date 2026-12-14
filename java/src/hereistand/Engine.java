@@ -654,7 +654,7 @@ final class Engine {
         // effects "for the rest of the turn" end: Printing Press, Augsburg Confession (6.1); Calvin Expelled ends (card 45)
         c = c.append(set("ViennaFrozen", "")).append(set("Deployed", "")).append(set("WinterDone", "")).append(set("WinterLeft", "")).append(set("SpringPrep", "")).append(set("NoProtestantDebates", "")).append(set("PrintingPress", "")).append(set("Augsburg", ""))
              .append(set("PlayedThisTurn", "")).append(set("DivorceGranted", "")).append(set("Flirt", "")).append(Events.returnOffMap()).append(Diplo.addLaterCards()).append(cardDraw())
-             .append(set("Fuggers", "")).append(set("Julia", "")).append(WarEvents.returnLeaders())
+             .append(set("Fuggers", "")).append(set("Julia", "")).append(set("SkipImpulse", ""))   // Halley's Comet: a skip not used this turn lapses (card review S3).append(WarEvents.returnLeaders())
              .append(Rulers.removeNamed("Thomas More"));
         break;
       case "Diplomacy":

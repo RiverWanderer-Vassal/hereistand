@@ -42,6 +42,7 @@ final class Combat {
       return "";
     }
     if ("foreign".equals(kind)) return "Independent";   // the foreign units of a Foreign War card (21.7)
+    if ("sack".equals(kind)) return "Papacy";           // Sack of Rome: the Papal regulars in Rome (21.5)
     final Data.Space s = Data.SPACES.get(place);
     if ("assault".equals(kind)) return Engine.control(s);
     for (GamePiece g : Land.army(s, null, false)) if (Land.isUnit(g) && Land.atWar(att, Land.owner(g))) return Land.owner(g);
@@ -73,6 +74,14 @@ final class Combat {
 
   static boolean ok(int n, String kind, String side, String power, String enemy, String player, String place) {
     if (Rulers.maryRules() && "England".equals(player)) return false;   // under Mary I: Combat and Response cards only for CP (21.3)
+    if ("sack".equals(kind)) {   // Sack of Rome: a field battle (21.5; card review S7); place is the sacking stack's space
+      switch (n) {
+        case 24: case 25: return true;                                                   // extra dice
+        case 26: return "D".equals(side) && mercs(Data.SPACES.get(place), enemy) > 0;   // bribed: they leave the stack (FAQ: they don't defend)
+        case 33: case 36: return "A".equals(side) && !"Ottoman".equals(player);          // more mercenaries in the stack; Papal ones are ignored
+        default: return false;
+      }
+    }
     if ("foreign".equals(kind)) {   // a Foreign War is fought like a field battle (21.7); the foreign side plays no cards
       if (!"A".equals(side)) return false;
       return n == 24 || n == 25 || n == 29 || ((n == 33 || n == 36) && !"Ottoman".equals(player));
@@ -132,7 +141,7 @@ final class Combat {
     return resolve(kind, att, place, entered, "");
   }
 
-  static String rule(String kind) { return "field".equals(kind) ? "14" : "assault".equals(kind) ? "15.1" : "foreign".equals(kind) ? "21.7" : "16.2"; }
+  static String rule(String kind) { return "sack".equals(kind) ? "21.5" : "field".equals(kind) ? "14" : "assault".equals(kind) ? "15.1" : "foreign".equals(kind) ? "21.7" : "16.2"; }
 
   static Command resolve(String kind, String att, String place, String entered, String mods) {
     switch (kind) {
@@ -154,6 +163,7 @@ final class Combat {
         return (happens ? c.append(Phony.fight(att, ctl)) : c).append(Minor.hungaryCheck());
       }
       case "foreign": return ForeignWar.fight(att, place, Engine.rng(), mods);
+      case "sack": return Military.sack(place + "|" + att, Engine.rng(), mods);
       default: return Naval.resolveCombat(att, place, entered, mods);
     }
   }
@@ -332,7 +342,7 @@ final class Combat {
         final List<GamePiece> m = new ArrayList<>();
         for (GamePiece g : Land.army(s, enemy, null)) if ("mercenary".equals(Land.kind(g))) m.add(g);
         Command c = Land.rebuild(m, Land.UNIT.matcher(Engine.name(m.get(0))).replaceAll("$1") + " mercenary", mercs(s, enemy) - half);
-        c = c.append(Diplo.units(power + " mercenary", half, s));
+        c = c.append(Diplo.units(power + " mercenary", half, "sack".equals(w[0]) ? Data.SPACES.get("Rome") : s));
         return c.append(Setup.say("Mercenaries Bribed: " + half + " of " + enemy + "'s mercenaries change sides and join " + power + "."));
       }
       case 33: case 36: {                                            // Landsknechts (33), Swiss Mercenaries (36)

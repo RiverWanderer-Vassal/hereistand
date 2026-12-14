@@ -307,8 +307,8 @@ final class Military {
         return c.append(Setup.say("Spring Preparations: 1 " + Diplo.adj(pw) + " regular added to " + String.join(" and ", names)
                + "; a formation deploying this spring may cross passes, move more than 5 units by sea and cross a sea zone holding other powers' fleets (card 102; FAQ: still one sea zone)."));
       }
-      case 109:
-        return Setup.say("Venetian Informant: " + pw + " reviews the other player's hand in secret: ask them to show it to you only (card 109).");
+      case 109:   // a power's hand reviewed in secret (card 109; card review S6)
+        return Events.set("informant", pw, "1", "").append(Setup.say("Venetian Informant: " + pw + " chooses a power whose hand it reviews in secret (card 109)."));
       case 107: return Events.set("camp", pw, "1", "").append(Setup.say("Unsanitary Camp: " + pw + " picks a stack of land units (card 107)."));
       case 92: case 93: case 110: return ForeignWar.start(n, pw);   // Foreign War cards (21.7)
       default: return MoreEvents.start(n, pw);
@@ -648,7 +648,10 @@ final class Military {
 
   /** Sack of Rome (95; 21.5): the stack fights the Papal regulars in Rome, no formation limit, the Papacy defending
    *  (1 extra die, wins ties), then goes home. Combat cards are not offered in this battle yet. */
-  static Command sack(String k, Random rng) {
+  static Command sack(String k, Random rng) { return sack(k, rng, ""); }
+
+  /** mods: the Combat cards declared (Combat window kind "sack"; card review S7). */
+  static Command sack(String k, Random rng, String mods) {
     final String[] f = k.split("\\|");
     final Data.Space from = Data.SPACES.get(f[0]), rome = Data.SPACES.get("Rome");
     final String owner = f[1];
@@ -657,11 +660,12 @@ final class Military {
     for (GamePiece g : Land.army(rome, null, null)) if ("regular".equals(Land.kind(g)) && Engine.name(g).startsWith("Papacy ")) papal.add(g);
     // the 2010 rules roll 1 die a unit only; the 500th adds the best leader's Battle Rating (21.5 step 2)
     final int au = Land.units(stack), pr = Land.units(papal), lead = Cards.originalEdition() ? 0 : Land.bestBattle(stack);
-    final int ad = au + lead, dd = pr == 0 ? 1 : pr + 1;
+    final int xa = Combat.extra(mods, "A", owner, "field"), xd = Combat.extra(mods, "D", "Papacy", "field");
+    final int ad = au + lead + xa, dd = (pr == 0 ? 1 : pr + 1) + xd;
     final int[] ar = Religion.roll(rng, ad, "Sack of Rome, attacker"), dr = Religion.roll(rng, dd, "Sack of Rome, Papal regulars");
     final int ah = Debate.hits(ar), dh = Debate.hits(dr);
     Command c = Setup.say("Sack of Rome: " + Diplo.adj(owner) + " stack from " + from.name + " attacks the Papal regulars in Rome (21.5): "
-      + ad + " dice" + (lead > 0 ? " (leader +" + lead + ")" : "") + " " + java.util.Arrays.toString(ar) + ", " + ah + " hits; Papacy " + dd + " dice "
+      + ad + " dice" + (lead > 0 ? " (leader +" + lead + ")" : "") + (xa > 0 ? " (cards +" + xa + ")" : "") + " " + java.util.Arrays.toString(ar) + ", " + ah + " hits; Papacy " + dd + " dice" + (xd > 0 ? " (cards +" + xd + ")" : "") + " "
       + java.util.Arrays.toString(dr) + ", " + dh + " hits.");
     // Papal hits fall as evenly as possible on the attacker's mercenaries and regulars (21.5 step 3)
     int left = Math.min(dh, au);
@@ -850,7 +854,10 @@ final class Military {
         }
         else {
           for (GamePiece p : Debate.pool(true, st[3], false)) out.add(new String[] {Debate.who(p) + " debates for the Papacy", "estep", "papal", Debate.who(p)});
-          for (GamePiece p : Debate.pool(false, st[3], null)) out.add(new String[] {Debate.who(p) + " may not debate in the first round", "estep", "ban", Debate.who(p)});
+          for (GamePiece p : Debate.pool(false, st[3], null)) {   // FAQ: the ban covers any one round (card review S4)
+            out.add(new String[] {Debate.who(p) + " may not debate in the first round", "estep", "ban", Debate.who(p)});
+            out.add(new String[] {Debate.who(p) + " may not debate in the second round", "estep", "ban2", Debate.who(p)});
+          }
           out.add(new String[] {"Neither: debaters at random", "estep", "go"});
         }
         return true;
@@ -980,10 +987,12 @@ final class Military {
         }
         if ("papal".equals(what)) Debate.forced = arg;
         else if ("ban".equals(what)) Debate.banned = arg;
+        else if ("ban2".equals(what)) Debate.banned2 = arg;
         else if (!"go".equals(what)) return Engine.refuse("Choose a Papal debater, a Protestant debater to keep out of the first round, or neither (card 6).");
         final Command d = Debate.call("Papacy", st[3], rng);
         Debate.forced = "";
         Debate.banned = "";
+        Debate.banned2 = "";
         return Engine.refused.isEmpty() ? Events.done().append(d) : d;
       }
       case "hereistand": {
@@ -1015,6 +1024,8 @@ final class Military {
       case "rebels": {
         final Data.Space s = Data.SPACES.get(arg);
         if (!"space".equals(what) || s == null || !rebelTargets().contains(s)) return Engine.refuse("Choose a captured key not under siege (card 71).");
+        final Command o = Response.offer("rebels", st[1], s.name);   // Landsknechts, Swiss Mercenaries before the dice (FAQ)
+        if (o != null) return Events.done().append(o);
         return Events.done().append(rebels(s, st[1], rng));
       }
       case "ransom": {
@@ -1066,7 +1077,7 @@ final class Military {
       }
       case "sack":
         if (!"unit".equals(what) || a.length < 3 || !sackStacks().contains(a[1] + "|" + a[2])) return Engine.refuse("Choose a stack offered (21.5).");
-        return Events.done().append(sack(a[1] + "|" + a[2], rng));
+        return Events.done().append(Combat.start("sack", a[2], a[1], ""));   // Combat cards first (21.5: a field battle)
       case "sackkeep": {
         final List<String> two = java.util.Arrays.asList(st[3].split("~"));
         if (!"keep".equals(what) || !two.contains(arg)) return Engine.refuse("Keep one of the two cards (21.5).");

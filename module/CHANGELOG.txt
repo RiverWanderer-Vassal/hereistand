@@ -1,3 +1,6 @@
+v0.3.191
+- Card review fixes, part 4: after The Wartburg, Here I Stand can't bring Luther into a debate; Halley's Comet works from "Play as event", uses up your impulse when played in it, and an unused skip ends with the turn; Leipzig Debate can keep a Protestant debater out of either round; Landsknechts and Swiss Mercenaries can answer an enemy move or come before the dice of City State Rebels; Venetian Informant lets you pick a power and shows you its hand (on your computer only); Combat cards can be played in the Sack of Rome battle.
+
 v0.3.190
 - Card review fixes, part 3: while Mary I rules England (six-power game), each English card is shown and a die rolled; on 1-3 the Papacy uses it in England (burn books, a debate, or both) and the English impulse ends, and England plays Response and Combat cards only for CP; Foul Weather may answer piracy, and after it no piracy or naval move that impulse; Foreign Recruits can't build Hapsburg units in an electorate before the Schmalkaldic League, and can build an allied minor's regulars or squadrons in any space you control (Genoese and Venetian squadrons in Mediterranean ports only).
 

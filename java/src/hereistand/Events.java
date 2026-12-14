@@ -35,7 +35,13 @@ final class Events {
 
   static Command set(String... f) { return Engine.set("EventStep", String.join("|", f)); }
 
-  static Command done() { return Engine.set("EventStep", ""); }
+  static Command done() {
+    final Command c = Engine.set("EventStep", "");
+    // a Response card's event (Landsknechts, Swiss Mercenaries) played into a window: the window goes on (Response.resume)
+    final String r = Engine.prop("ResumeRespond");
+    if (r.isEmpty()) return c;
+    return c.append(Engine.set("ResumeRespond", "")).append(Response.resume(r));
+  }
 
   // ------------------------------------------------------------------ helpers
 
