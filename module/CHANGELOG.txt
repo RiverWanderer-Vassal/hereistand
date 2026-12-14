@@ -1,3 +1,6 @@
+v0.3.182
+- Victory made plain when a player holds two powers: the VP window and your summary show each power's VP as it counts for victory ("Protestant 25, counts 23"), the target and the Domination lead.
+
 v0.3.181
 - Log: taking control of a Protestant space no longer says it "turns Protestant" (its influence didn't change).
 

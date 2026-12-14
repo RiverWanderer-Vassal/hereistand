@@ -3548,6 +3548,14 @@ public class Check extends VassalTest {
       final int h = (Integer) tot.invoke(null, "Hapsburg"), pa = (Integer) tot.invoke(null, "Papacy");
       expect("the higher of one player's powers counts at most the lower plus 5 (Victory Point Calculation)",
              fv.invoke(null, h >= pa ? "Hapsburg" : "Papacy"), Math.min(Math.max(h, pa), Math.min(h, pa) + 5));
+      { // Mark, issue 121: how victory stands, each power as it counts
+        final java.lang.reflect.Method st = Class.forName("hereistand.VP", true, cl).getDeclaredMethod("standing");
+        st.setAccessible(true);
+        final String line = String.valueOf(st.invoke(null));
+        System.out.println("  " + line);
+        expect("victory standing names the targets (23.3)", line.contains("Wins at 25; from Turn 4, a 5 VP lead"), true);
+        expect("victory standing lists the Papacy", line.contains("Papacy " + pa), true);
+      }
       { // original (2010) edition: two-power Domination averages the pair (2010 Scenario Book, Controlling 2 Powers)
         gm.getMutableProperty("Edition").setPropertyValue("Original");
         final java.lang.reflect.Method dm = Class.forName("hereistand.VP", true, cl).getDeclaredMethod("domination", String.class);

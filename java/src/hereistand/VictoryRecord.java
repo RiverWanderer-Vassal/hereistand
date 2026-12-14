@@ -45,7 +45,7 @@ final class VictoryRecord {
 
   static JButton button() { return button; }
   private static JDialog window;
-  private static JLabel luck;
+  private static JLabel luck, standing;
   private static BufferedImage sheet;
   private static String shown = "";
 
@@ -106,6 +106,9 @@ final class VictoryRecord {
       luck = new JLabel();
       luck.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 8, 8, 8));
       window.getContentPane().add(p, BorderLayout.CENTER);
+      standing = new JLabel();
+      standing.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 2, 8));
+      window.getContentPane().add(standing, BorderLayout.NORTH);
       window.getContentPane().add(luck, BorderLayout.SOUTH);
     }
     refresh();
@@ -116,11 +119,13 @@ final class VictoryRecord {
   /** Called by the turn guide: repaints an open sheet when the record or the luck changes. */
   static void refresh() {
     if (window == null || !window.isVisible()) return;
-    final String key = Engine.prop("VPHistory") + "|" + Engine.prop("Luck");
+    final String now = VP.standing();
+    final String key = Engine.prop("VPHistory") + "|" + Engine.prop("Luck") + "|" + now;
     if (key.equals(shown)) return;
     shown = key;
     final List<String> r = Luck.ranking();
     final int w = (int) Math.round((sheet != null ? sheet.getWidth() : 687) * SCALE) - 16;
+    standing.setText("<html><body style='width:" + w + "px'>" + now + "</body></html>");
     luck.setText("<html><body style='width:" + w + "px'><b>Luck of the dice</b> (actual against average; 1.00 is average, higher is luckier): "
                  + (r.isEmpty() ? "no dice rolled yet." : String.join("; ", r) + ".") + "</body></html>");
     window.pack();
