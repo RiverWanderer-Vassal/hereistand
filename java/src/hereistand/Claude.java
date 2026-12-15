@@ -29,8 +29,8 @@ final class Claude {
     MODELS.put("claude-haiku-5-5", new double[] {0.10, 0.01, 0.125, 0.50});
     MODELS.put("claude-opus-5-5", new double[] {4.0, 0.20, 5.0, 20.0});
   }
-  static final Map<String, String> MODEL_NAMES = Map.of("claude-sonnet-5-5", "Claude Sonnet 5.5 (recommended)",
-      "claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)", "claude-opus-5-5", "Claude Opus 5.5 (strongest)");
+  static final Map<String, String> MODEL_NAMES = Map.of("claude-sonnet-5-5", "Claude Sonnet 5.5 (about ten times the cost)",
+      "claude-haiku-5-5", "Claude Haiku 5.5 (recommended, cheapest)", "claude-opus-5-5", "Claude Opus 5.5 (strongest)");
 
   private static final String URL = "https://api.anthropic.com/v1/messages";
   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -50,7 +50,7 @@ final class Claude {
   static String model() {
     final String m = System.getProperty("claude.model", "");
     if (MODELS.containsKey(m)) return m;
-    try { final String p = prefs().get("claudeModel", ""); return MODELS.containsKey(p) ? p : "claude-sonnet-5-5"; } catch (RuntimeException e) { return "claude-sonnet-5-5"; }
+    try { final String p = prefs().get("claudeModel", ""); return MODELS.containsKey(p) ? p : "claude-haiku-5-5"; } catch (RuntimeException e) { return "claude-haiku-5-5"; }   // trial 2026-12-14: Haiku as fast at a tenth of the cost
   }
   static void setModel(String m) { if (MODELS.containsKey(m)) prefs().put("claudeModel", m); }
   /** The most one game may spend, in dollars (default 5). */

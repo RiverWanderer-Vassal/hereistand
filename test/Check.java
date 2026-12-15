@@ -3628,7 +3628,15 @@ public class Check extends VassalTest {
               final java.lang.reflect.Field rf = act.getDeclaringClass().getDeclaredField("refused");
               rf.setAccessible(true);
               if (String.valueOf(rf.get(null)).isEmpty()) c[0] = x;
-              else e1[0] = "";
+              else { e1[0] = ""; System.out.println("    the person's turn, no step offered; Next refused: " + rf.get(null) + "; Impulse: " + prop.invoke(null, "Impulse") + "; options: " + o);
+                for (String k : new String[] {"Played", "Raid", "Naval", "Window", "Respond", "EventStep", "DiploStep", "Artillery", "Land", "Piracy", "MinorWar", "Intervene", "Passes", "Bots", "BotHost", "Garrison", "Janissaries", "Rowers", "RowersRoll", "Phase", "Mode"})
+                  System.out.println("      " + k + " = " + prop.invoke(null, k));
+                final java.lang.reflect.Method bo = bot.getDeclaredMethod("options", String.class);
+                bo.setAccessible(true);
+                final String imp = String.valueOf(prop.invoke(null, "Impulse"));
+                final java.util.List<?> po = (java.util.List<?>) bo.invoke(null, imp);
+                System.out.println("      holding = " + holdingM.invoke(null) + "; " + imp + " bot options: " + po.size());
+                for (Object ox : po) System.out.println("        " + java.util.Arrays.toString((String[]) ox)); }
             }
           }
           catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
@@ -4189,6 +4197,19 @@ public class Check extends VassalTest {
       });
     }
     expect("the spend is counted", Double.parseDouble(String.valueOf(prop.invoke(null, "ClaudeSpend"))) > 0, true);
+    { // the bot's own offers stay fair (trial 2026-12-14: 8 French towns for white peace)
+      final java.lang.reflect.Method gr = ta.getDeclaredMethod("greed", String.class, String.class, String.class, List.class);
+      gr.setAccessible(true);
+      final Object[] g = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          g[0] = gr.invoke(null, "Papacy", "France", "Papacy", List.of("cards:2:France"));
+          g[1] = gr.invoke(null, "Papacy", "France", "Papacy", List.of("cards:2:France", "yield:Lyon:France"));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a small ask for nothing is a fair offer", g[0], "");
+      expect("a key and cards for nothing is too greedy", String.valueOf(g[1]).startsWith("it asks too much"), true);
+    }
     script[0] = "offer-bad";
     final int before = asked.size();
     final Object second = say.invoke(null, c[0], "And Rome as well?");
