@@ -3628,7 +3628,14 @@ public class Check extends VassalTest {
               final java.lang.reflect.Field rf = act.getDeclaringClass().getDeclaredField("refused");
               rf.setAccessible(true);
               if (String.valueOf(rf.get(null)).isEmpty()) c[0] = x;
-              else e1[0] = "";
+              else {
+                e1[0] = "";
+                // as the bots' timer does in a game (Bot.tick, every PACE ms): look again once. A first look right
+                // after the person's step can find nothing (Claude trial 2026-12-14: the Papacy "stalled" with 9
+                // choices; the next look acted), so only a second empty look is a stall
+                c[0] = (VASSAL.command.Command) step.invoke(null);
+                if (c[0] == null) System.out.println("    stall on the person's turn; Next refused: " + rf.get(null) + "; Impulse: " + prop.invoke(null, "Impulse"));
+              }
             }
           }
           catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
@@ -4189,6 +4196,19 @@ public class Check extends VassalTest {
       });
     }
     expect("the spend is counted", Double.parseDouble(String.valueOf(prop.invoke(null, "ClaudeSpend"))) > 0, true);
+    { // the bot's own offers stay fair (trial 2026-12-14: 8 French towns for white peace)
+      final java.lang.reflect.Method gr = ta.getDeclaredMethod("greed", String.class, String.class, String.class, List.class);
+      gr.setAccessible(true);
+      final Object[] g = new Object[2];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          g[0] = gr.invoke(null, "Papacy", "France", "Papacy", List.of("cards:2:France"));
+          g[1] = gr.invoke(null, "Papacy", "France", "Papacy", List.of("cards:2:France", "yield:Lyon:France"));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("a small ask for nothing is a fair offer", g[0], "");
+      expect("a key and cards for nothing is too greedy", String.valueOf(g[1]).startsWith("it asks too much"), true);
+    }
     script[0] = "offer-bad";
     final int before = asked.size();
     final Object second = say.invoke(null, c[0], "And Rome as well?");

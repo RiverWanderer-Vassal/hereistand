@@ -226,7 +226,12 @@ final class Engine {
     final List<Data.Box> boxes = Data.BOXES.get(power);
     if (boxes == null) return null;
     final int open = boxes.size() - covered(power);
-    return open <= 0 ? null : boxes.get(Math.min(open, boxes.size()) - 1);
+    if (open <= 0) return null;
+    // The last box is Auto Win (23.1), printed with no cards and no VP: an open Auto Win box keeps the values of the
+    // box before it, it doesn't drop the power to 0 VP and 1 card (trial seed 4: "France 21 to 1").
+    final int i = Math.min(open, boxes.size()) - 1;
+    final Data.Box b = boxes.get(i);
+    return i > 0 && i == boxes.size() - 1 && b.vp == 0 && b.cards == 0 ? boxes.get(i - 1) : b;
   }
 
   static int electorates(String power) {
