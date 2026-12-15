@@ -5,7 +5,7 @@ Phases: 1 trial, 2 solo Claude diplomacy, 3 table talk, 4 online secret talks on
 own key; the host never sees talks), 5 cross-game player profiles (opt-in, Discord-keyed).
 
 ## How it works (phase 2, v0.3.195)
-- Tools > "Claude diplomacy…" (ClaudeSettings): on/off, the player's Claude API key, model (Sonnet 5.5 default, Haiku
+- Tools > "Claude diplomacy…" (ClaudeSettings): on/off, the player's Claude API key, model (Haiku 5.5 default since v0.3.199, Sonnet
   5.5, Opus 5.5), most a game may spend (default $5). Java preferences on this computer only; never in a save, log,
   report or room. Standard Java HTTP (Claude.java), no SDK jar: vassal-base rule "standard Java and Vassal's API only".
 - Negotiation Segment (9.1, the only private talk): Talks.open sets TalkOpen when a person here has a bot partner; the

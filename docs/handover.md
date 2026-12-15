@@ -15,6 +15,17 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Claude trial follow-ups (v0.3.199)
+- Fair offers (trial 2026-12-14: a Claude bot asked 8 French towns for white peace and the Hapsburgs won on it):
+  Talks.greed refuses a bot's own offer that gets more than twice what it gives plus 4 (Policy.itemValue), or yields
+  keys that would open the receiver's Auto Win box (23.1). Only the bot's offers; the person may still offer more.
+  The prompt says so. Default model Claude Haiku 5.5 (same speed, a tenth of Sonnet's cost).
+- 23.1/23.2: the last key box is Auto Win, printed with no cards and no VP. Engine.lastUncovered now returns the box
+  before it when Auto Win is open ("Victory points: France 21 to 1" and a 1-card draw, trial seed 4).
+- "Bot stalls" in the trial were the harness: botGame6 stopped at the first empty bot look on the person's turn; a
+  game's timer looks again every PACE ms and goes on (checked: the second look acts). The harness now looks once more.
+  The "last refusal" it prints is often stale, not the cause. Why the first look is empty is not known yet.
+
 ## Turn 1 deal answered before England is done (v0.3.198)
 - 8.1/9.1: on Turn 1 the partner confirms England's deal "now"; Bot.step now skips a bot England while a deal it
   announced waits for an answer, so a person's France or Hapsburg gets to confirm it (the bot England ended at once and

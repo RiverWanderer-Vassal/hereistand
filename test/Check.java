@@ -3628,15 +3628,14 @@ public class Check extends VassalTest {
               final java.lang.reflect.Field rf = act.getDeclaringClass().getDeclaredField("refused");
               rf.setAccessible(true);
               if (String.valueOf(rf.get(null)).isEmpty()) c[0] = x;
-              else { e1[0] = ""; System.out.println("    the person's turn, no step offered; Next refused: " + rf.get(null) + "; Impulse: " + prop.invoke(null, "Impulse") + "; options: " + o);
-                for (String k : new String[] {"Played", "Raid", "Naval", "Window", "Respond", "EventStep", "DiploStep", "Artillery", "Land", "Piracy", "MinorWar", "Intervene", "Passes", "Bots", "BotHost", "Garrison", "Janissaries", "Rowers", "RowersRoll", "Phase", "Mode"})
-                  System.out.println("      " + k + " = " + prop.invoke(null, k));
-                final java.lang.reflect.Method bo = bot.getDeclaredMethod("options", String.class);
-                bo.setAccessible(true);
-                final String imp = String.valueOf(prop.invoke(null, "Impulse"));
-                final java.util.List<?> po = (java.util.List<?>) bo.invoke(null, imp);
-                System.out.println("      holding = " + holdingM.invoke(null) + "; " + imp + " bot options: " + po.size());
-                for (Object ox : po) System.out.println("        " + java.util.Arrays.toString((String[]) ox)); }
+              else {
+                e1[0] = "";
+                // as the bots' timer does in a game (Bot.tick, every PACE ms): look again once. A first look right
+                // after the person's step can find nothing (Claude trial 2026-12-14: the Papacy "stalled" with 9
+                // choices; the next look acted), so only a second empty look is a stall
+                c[0] = (VASSAL.command.Command) step.invoke(null);
+                if (c[0] == null) System.out.println("    stall on the person's turn; Next refused: " + rf.get(null) + "; Impulse: " + prop.invoke(null, "Impulse"));
+              }
             }
           }
           catch (Exception e) { e1[0] = String.valueOf(e.getCause() != null ? e.getCause() : e); if (e.getCause() != null) e.getCause().printStackTrace(); }
