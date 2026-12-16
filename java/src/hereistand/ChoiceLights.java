@@ -24,14 +24,22 @@ final class ChoiceLights implements Drawable {
   private ChoiceLights() { }
 
   static final Color ENEMY = new Color(255, 40, 0);
-  private static final Set<String> from = new LinkedHashSet<>(), target = new LinkedHashSet<>(), hover = new LinkedHashSet<>(), coach = new LinkedHashSet<>();
+  private static final Set<String> from = new LinkedHashSet<>(), target = new LinkedHashSet<>(), hover = new LinkedHashSet<>(), coach = new LinkedHashSet<>(),
+    pick = new LinkedHashSet<>();
   static final Color COACH = new Color(0, 170, 70);
   private static ChoiceLights on;
 
   /** The enemy move behind the step now open, if any: its source and target spaces. */
-  static void context() {
+  static void context() { context(java.util.List.of()); }
+
+  /** Also lights the spaces an event step asks you to pick (Unrest, Jesuit universities, ...): a click on one picks it
+   *  (HisMenu.spaceMenu). Mark, 2026-12-16, Peasants' War: "I was given no opportunity to specify locations for unrest,
+   *  or I didn't notice it" (the choices were only a long list in the choice window). */
+  static void context(java.util.List<String[]> opts) {
     from.clear();
     target.clear();
+    pick.clear();
+    for (String[] o : opts) if (o.length > 4 && "estep".equals(o[2]) && "space".equals(o[3]) && Data.SPACES.containsKey(o[4])) pick.add(o[4]);
     final String[] land = Land.pending();
     if (land != null && land.length > 3) {
       if (Data.SPACES.containsKey(land[2]) && !land[2].equals(land[3])) from.add(land[2]);
@@ -59,10 +67,14 @@ final class ChoiceLights implements Drawable {
     install();
   }
 
+  /** The spaces lit for the open step's picks (tests). */
+  static Set<String> picks() { return pick; }
+
   static void clear() {
     coach.clear();
     from.clear();
     target.clear();
+    pick.clear();
     hover.clear();
     repaint();
   }
@@ -80,10 +92,11 @@ final class ChoiceLights implements Drawable {
   }
 
   @Override public void draw(Graphics g, Map map) {
-    if (from.isEmpty() && target.isEmpty() && hover.isEmpty() && coach.isEmpty()) return;
+    if (from.isEmpty() && target.isEmpty() && hover.isEmpty() && coach.isEmpty() && pick.isEmpty()) return;
     final Graphics2D g2 = (Graphics2D) g.create();
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     final double z = map.getZoom() * map.getView().getGraphicsConfiguration().getDefaultTransform().getScaleX();
+    for (String s : pick) if (!hover.contains(s) && !coach.contains(s)) MoveTool.ring(g2, map, Data.SPACES.get(s), MoveTool.ONE, z);
     for (String s : coach) if (!hover.contains(s)) MoveTool.ring(g2, map, Data.SPACES.get(s), COACH, z);
     for (String s : from) MoveTool.ring(g2, map, Data.SPACES.get(s), ENEMY, z);
     for (String s : target) MoveTool.ring(g2, map, Data.SPACES.get(s), MoveTool.TWO, z);
