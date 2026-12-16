@@ -139,6 +139,7 @@ public final class Reports {
       {"report.empty", "Please say what happened, or what you would like."},
       {"report.sent.title", "Report sent"},
       {"report.sent", "Thank you. Your report is issue {0}:<br>{1}"},
+      {"report.logs.kept", "They are kept in {0}"},
       {"report.saved.title", "Report saved"},
       {"report.saved", "The report couldn't be sent just now, so it has been saved on this computer as<br>{0}<br><br>It is also on the clipboard, ready to paste into an email or a message to the module's maintainer."},
       {"report.attachLogs", "Attach this game's logs ({0}) so the problem can be replayed. The issue links to them publicly, and they show the players' names."},
@@ -226,7 +227,7 @@ public final class Reports {
       try (ZipOutputStream z = new ZipOutputStream(b)) {
         for (File f : files) {
           if (pass == 1 && !f.getName().matches("(?i).+\\.(vlog|txt|md)")) continue;
-          z.putNextEntry(new ZipEntry(dir.getName() + "/" + f.getName()));
+          z.putNextEntry(new ZipEntry(f.getName()));   // flat, as the C&C UE modules write it
           Files.copy(f.toPath(), z);
           z.closeEntry();
         }
@@ -246,6 +247,7 @@ public final class Reports {
    * game's log folder (null for none). Returns "sent #N url", or "saved path\nwhy" when it couldn't be sent. Off the UI thread.
    */
   static String deliver(String kind, String title, Map<String, String> fields0, String email, File logs) {
+    filesNote = "";
     final Map<String, String> fields = new LinkedHashMap<>(fields0);
     byte[] zip = null;
     String note = "";
@@ -273,12 +275,19 @@ public final class Reports {
         final String created = call(relay() + "/reports", js.toString(), null);
         final String id = str(created, "reportId"), token = str(created, "uploadToken");
         if (id == null || token == null) throw new java.io.IOException("unexpected answer");
+        String submit = "{}";
         if (zip != null) {
           final String up = str(created, "url");
-          // a file the service won't take (its storage full) still lets the report go, without it
-          try { put(up != null ? up : relay() + "/reports/" + id + "/files/" + zipName().replace(" ", "%20"), zip, token); } catch (java.io.IOException ignored) { }
+          // a file the service won't take (refused, its storage full) still lets the report go, without it; but the issue
+          // says why (the service shows "note" under Files; an older service ignores it) and the zip is kept here
+          try { put(up != null ? up : relay() + "/reports/" + id + "/files/" + zipName().replace(" ", "%20"), zip, token); }
+          catch (java.io.IOException ex) {
+            filesNote = "logs not attached: " + (ex.getMessage() == null ? "no answer" : ex.getMessage());
+            submit = "{\"note\":" + q("(" + filesNote + ")") + "}";
+            keepZip(zip);
+          }
         }
-        final String done = call(relay() + "/reports/" + id + "/submit", "{}", token);
+        final String done = call(relay() + "/reports/" + id + "/submit", submit, token);
         final int n = num(done, "issue");
         final String url = str(done, "url");
         return lastResult = "sent #" + n + (url == null ? "" : " " + url);
@@ -303,6 +312,22 @@ public final class Reports {
     }
   }
 
+  /** Why the last report's logs did not reach the service ("" when they did or none were sent), for the tests. */
+  static volatile String filesNote = "";
+  /** The last zip kept by {@link #keepZip} (the tests delete it). */
+  static volatile File keptZip;
+
+  /** A zip the service refused, kept beside the saved reports so the logs are not lost. */
+  static void keepZip(byte[] zip) {
+    try {
+      final File dir = savedFolder();
+      dir.mkdirs();
+      final File f = new File(dir, "Report " + new SimpleDateFormat("yyyy-MM-dd HHmmss").format(new Date()) + " game logs.zip");
+      Files.write(f.toPath(), zip);
+      keptZip = f;
+    } catch (Exception e) { /* nothing more to do */ }
+  }
+
   /** Where a report that can't be sent is saved: beside the game logs. */
   static File savedFolder() {
     try {
@@ -317,7 +342,8 @@ public final class Reports {
     final java.awt.Frame w = VASSAL.build.GameModule.getGameModule().getPlayerWindow();
     if (outcome.startsWith("sent")) {
       final String[] p = outcome.split(" ", 3);
-      javax.swing.JOptionPane.showMessageDialog(w, wrap(t(sentKey, p[1], p.length > 2 ? p[2] : "")), t("report.sent.title"),
+      final String missing = filesNote.isEmpty() ? "" : "<br><br>(" + filesNote + ". " + t("report.logs.kept", savedFolder().getPath()) + ")";
+      javax.swing.JOptionPane.showMessageDialog(w, wrap(t(sentKey, p[1], p.length > 2 ? p[2] : "") + missing), t("report.sent.title"),
         javax.swing.JOptionPane.INFORMATION_MESSAGE);
     } else {
       final String file = outcome.substring(6).split("\n", 2)[0];
