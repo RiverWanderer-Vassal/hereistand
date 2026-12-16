@@ -76,6 +76,14 @@ Status on 10 December 2026:
     units there would match the landing force, x 10 within 2; taken off transport()'s score.
   - transport() refuses an enemy space when the origin port has no line of communication (12.1); seaNeeds keeps the
     crossing's zones wanted (crossing(pw, target, 0)) while an army is outside the target with no land line.
+- v0.3.207 (Mark, 2026-12-16: "crack on with land too"): Policy.moveRisk(mover, from, to, formation), taken off every
+  Bot.move score. Same conditions as Land.interceptors (13.2): not into a friendly fortified space not under siege, not
+  across a pass, not by a besieged stack; one power's stacks only (the most units one power can bring). Chance any stack
+  succeeds x 24 when the enemy would match the formation, x 10 within 2 units, 0 with the 2-unit margin kept.
+  Found by the seed 7 game: Naval.interceptors offered an inactive minor's squadron an interception (22.1: "do not
+  intercept or avoid battle"; naval units "remain in their port and defend"), a dead end for bots and people alike.
+  Naval.interceptors and advanceAvoid now skip a power that is a minor (Naval.owner gives the minor's own name only
+  while it has no major ally).
 - Still open from the review: U5 a map pick is two clicks (space, then the pick), kept on purpose.
 
 ## Pick spaces on the map (v0.3.201)

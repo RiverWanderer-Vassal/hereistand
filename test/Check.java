@@ -2432,6 +2432,15 @@ public class Check extends VassalTest {
             ir = po.getDeclaredMethod("interceptRisk", String.class, String.class, String.class, int.class),
             pi2 = po.getDeclaredMethod("pIntercept", int.class), sr = po.getDeclaredMethod("seaRoutes", String.class, String.class);
         for (java.lang.reflect.Method m : new java.lang.reflect.Method[] {rc, ir, pi2, sr}) m.setAccessible(true);
+        final Class<?> spC = Class.forName("hereistand.Data$Space", true, cl);
+        final java.lang.reflect.Method mr = po.getDeclaredMethod("moveRisk", String.class, spC, spC, List.class),
+            du = Class.forName("hereistand.Diplo", true, cl).getDeclaredMethod("units", String.class, int.class, spC),
+            spG = java.util.Map.class.getMethod("get", Object.class);
+        mr.setAccessible(true); du.setAccessible(true);
+        final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+        spF.setAccessible(true);
+        final Object spacesMap = spF.get(null);
+        final double[] lr = new double[3];
         final int[] rp = new int[3];
         final double[] rk = new double[3];
         expect("an interception succeeds 10 times in 36 with no leader, 21 with a rating of 2 (13.2, 16.1)",
@@ -2449,6 +2458,14 @@ public class Check extends VassalTest {
             dw.invoke(null, "Hapsburg", "Ottoman", false);
             for (Object g : (java.util.Collection<?>) pcs.invoke(null, eur)) if (!before.contains(g)) tmp.add((VASSAL.counters.GamePiece) g);
             v[5] = (Boolean) aw.invoke(null, "Hapsburg", "Ottoman") ? 1 : 0;
+            // 13.2 (Mark, 2026-12-16: land too): an Ottoman army next to the destination may intercept a Hapsburg move
+            final Object graz = spG.invoke(spacesMap, "Graz"), vienna = spG.invoke(spacesMap, "Vienna"), linz = spG.invoke(spacesMap, "Linz"), agram = spG.invoke(spacesMap, "Agram");
+            lr[0] = (double) mr.invoke(null, "Hapsburg", vienna, graz, new java.util.ArrayList<VASSAL.counters.GamePiece>());
+            final java.util.List<Object> b4 = new java.util.ArrayList<>((java.util.Collection<?>) pcs.invoke(null, eur));
+            du.invoke(null, "Ottoman regular", 4, agram);
+            for (Object g : (java.util.Collection<?>) pcs.invoke(null, eur)) if (!b4.contains(g)) tmp.add((VASSAL.counters.GamePiece) g);
+            lr[1] = (double) mr.invoke(null, "Hapsburg", vienna, graz, new java.util.ArrayList<VASSAL.counters.GamePiece>());
+            lr[2] = (double) mr.invoke(null, "Hapsburg", linz, vienna, new java.util.ArrayList<VASSAL.counters.GamePiece>());
             v[0] = (double) sq2.invoke(null, "Hapsburg", "Cartagena");
             useful[0] = (Boolean) fu.invoke(null, "Hapsburg");
             for (String k : new String[] {"Ottoman corsair", "Ottoman corsair"}) { final Object g = cloneM.invoke(null, k); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Barbary Coast"); }
@@ -2474,6 +2491,9 @@ public class Check extends VassalTest {
         expect("the sea way from Istanbul to the Barbary Coast is 3 zones, a crossing a bot may plan (16.3)", ((List<?>) sp2.invoke(null, "Ottoman", "Istanbul", "Barbary Coast")).size(), 3);
         System.out.println("  fleets: " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(useful));
         expect("a bot builds a squadron by the sea the corsairs can reach (16.4 step 2, 17.2)", v[0] >= 20, true);
+        System.out.println("  land interception risk: " + java.util.Arrays.toString(lr));
+        expect("an enemy army next to the destination adds interception risk to a bot's land move (13.2)", lr[1] >= lr[0] + 5, true);
+        expect("no interception into a friendly fortified space not under siege (13.2)", lr[2], 0.0);
         System.out.println("  routes: " + java.util.Arrays.toString(rp) + " " + java.util.Arrays.toString(rk));
         expect("a crossing is never planned through a sea zone holding enemy ships (16.3)", rp[0] < 0 && rp[1] > 0, true);
         expect("a 2-zone crossing is not planned with 1 naval unit (16.3 step 2)", rp[2], -1);

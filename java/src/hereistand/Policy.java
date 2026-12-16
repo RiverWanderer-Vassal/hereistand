@@ -762,6 +762,44 @@ final class Policy {
     return (1 - none) * (ours <= there + worst ? 30 : ours <= there + worst + 2 ? 10 : 0);
   }
 
+  /** What an interception is expected to cost a land move (13.2; Mark, 2026-12-16: "crack on with land too"). Each
+   *  enemy stack next to the destination may try: two dice plus its best battle rating, +1 for Ottoman cavalry with
+   *  it, -1 against a formation with Ottoman cavalry, 9 or more. Never into a friendly fortified space not under
+   *  siege, never across a pass, never by a besieged stack, never where units of a power not its ally already stand.
+   *  Once one power succeeds no other may try, so the worst case is the most units one power can bring. The
+   *  interceptors count as there before the formation arrives and may not avoid battle (step 5), and the bot fights
+   *  only with 2 units more (Bot.move): the chance that any stack succeeds, times 24 when the enemy would then match
+   *  the formation, 10 when it would come within 2 units, nothing when the formation still has its margin. */
+  static double moveRisk(String mover, Data.Space from, Data.Space to, List<VASSAL.counters.GamePiece> f) {
+    if (to == null || to.fortified() && Land.friendly(mover, to) && Land.powersIn(to, true).isEmpty()) return 0;
+    final int ours = Land.units(f);
+    int there = 0;
+    final Set<String> present = Land.powersIn(to, false);
+    present.remove(mover);
+    for (String o : present) if (Land.atWar(mover, o)) there += Land.units(Land.army(to, o, false));
+    final String ctl = Engine.control(to);
+    double none = 1;
+    int worst = 0;
+    for (String o : Land.ORDER) {
+      if (!Land.atWar(o, mover)) continue;
+      if (!present.isEmpty() && !present.stream().allMatch(x -> Land.allied(o, x))) continue;
+      if (ctl != null && !Land.allied(o, ctl) && !Land.atWar(o, ctl) && !"Independent".equals(ctl)) continue;
+      int units = 0;
+      for (String n : to.adjacent) {
+        if (to.passes.contains(n) || Land.besieged(n, o)) continue;
+        final Data.Space s = Data.SPACES.get(n);
+        final List<VASSAL.counters.GamePiece> a = new ArrayList<>(Land.army(s, o, false));
+        if (Land.units(a) == 0) continue;
+        final int mod = Land.bestBattle(a) + ("Ottoman".equals(o) && Land.cavalry(a) ? 1 : 0) - (!"Ottoman".equals(o) && Land.cavalry(f) ? 1 : 0);
+        none *= 1 - pIntercept(mod);
+        units += Land.units(a);
+      }
+      worst = Math.max(worst, units);
+    }
+    if (worst == 0) return 0;
+    return (1 - none) * (ours <= there + worst ? 24 : ours < there + worst + 2 ? 10 : 0);
+  }
+
   /** Building a squadron in the port (17.2, 2 CP): when a blockade or a crossing wants ships the power can't bring
    *  (40 or 34: it opens an assault or a landing), or against piracy (16.4 step 2: each squadron of the targeted power next to the zone rolls a die
    *  against the corsairs, at war with the Ottoman or not; strategy notes: "a strong navy against piracy"), 2 a zone at most (30, 25: above a regular away from the front, 22).

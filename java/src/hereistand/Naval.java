@@ -348,6 +348,10 @@ final class Naval {
       for (String from : adjacent(dest)) {
         if (!powersAt(from).stream().noneMatch(o -> movers(p[1]).contains(o))) continue;   // not from a location holding the active power's ships
         for (String o : powersAt(from)) {
+          // 22.1: an inactive minor power's naval units stay in port and only defend; they never intercept. (A seeded
+          // bot game, 2026-12-16: England sailed beside Edinburgh at war with Scotland and the game waited on
+          // "Scotland may intercept", which no player could answer.)
+          if (Minor.MINORS.contains(o)) continue;
           if (!won.isEmpty() && !won.equals(o)) continue;
           boolean enemy = false;
           for (String m : powersAt(dest)) if (movers(p[1]).contains(m) && Land.atWar(o, m)) enemy = true;
@@ -531,7 +535,7 @@ final class Naval {
       final String z = zones.get(0);
       String who = "";
       for (String o : powersAt(z)) if (!movers(p[1]).contains(o)) { who = o; break; }
-      if (!who.isEmpty() && !avoidTargets(who, z).isEmpty()) break;
+      if (!who.isEmpty() && !Minor.MINORS.contains(who) && !avoidTargets(who, z).isEmpty()) break;   // 22.1: an inactive minor never avoids battle
       zones.remove(0);
     }
     if (!zones.isEmpty()) {
