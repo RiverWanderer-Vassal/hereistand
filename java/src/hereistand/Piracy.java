@@ -87,7 +87,7 @@ final class Piracy {
     final String zone = f[0], target = f.length > 1 ? f[1] : "";
     Command c = Engine.set("PiracyZones", String.join(",", add(zones(), zone)));
     final GamePiece m = Religion.clone("Piracy");
-    if (m != null) c = c.append(Naval.put(m, zone));
+    if (m != null) c = c.append(Engine.map(Religion.EUROPE).placeOrMerge(m, markPoint(zone)));   // beside the ships, seen (16.4 step 1)
     c = c.append(Setup.say("The Ottoman corsairs in " + zone + " turn to piracy against the " + target + " (16.4 step 1)."));
     final List<String> why = new ArrayList<>();
     final int dd = defence(target, zone, why);
@@ -122,6 +122,12 @@ final class Piracy {
   }
 
   static List<String> add(List<String> l, String s) { l.add(s); return l; }
+
+  /** The Piracy marker's place in a sea zone: beside the ships, not under them (Mark, 2026-12-16). */
+  static java.awt.Point markPoint(String zone) {
+    final int[] m = Data.SEA_MARK.get(zone);
+    return m != null ? new java.awt.Point(m[0], m[1]) : Naval.point(zone);
+  }
 
   static String[] pending() { final String p = Engine.prop("Piracy"); return p.isEmpty() ? null : p.split("\\|", -1); }
 

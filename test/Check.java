@@ -2230,6 +2230,20 @@ public class Check extends VassalTest {
            "The Ottoman has no corsairs in Tyrrhenian Sea (16.4).");
     final String pir = run.apply("spend", new String[] {"Initiate piracy in sea zone", "Ionian Sea>Hapsburg"});
     logged("piracy declared (16.4)", pir, "The Ottoman corsairs in Ionian Sea turn to piracy against the Hapsburg (16.4 step 1).");
+    { // Mark, 2026-12-16: "has not placed a piracy marker": it went under the corsairs; now beside them, in the zone
+      final java.lang.reflect.Method mpM = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("markPoint", String.class);
+      mpM.setAccessible(true);
+      final java.awt.Point mp = (java.awt.Point) mpM.invoke(null, "Ionian Sea");
+      final java.lang.reflect.Method npM = Class.forName("hereistand.Naval", true, cl).getDeclaredMethod("point", String.class);
+      npM.setAccessible(true);
+      final java.awt.Point sp = (java.awt.Point) npM.invoke(null, "Ionian Sea");
+      boolean there = false;
+      for (VASSAL.counters.GamePiece g : VASSAL.build.module.Map.getMapById("Europe") == null ? new VASSAL.counters.GamePiece[0] : VASSAL.build.module.Map.getMapById("Europe").getAllPieces()) {
+        if (g instanceof VASSAL.counters.Stack) { for (VASSAL.counters.GamePiece q : ((VASSAL.counters.Stack) g).asList()) if ("Piracy".equals(q.getName()) && q.getPosition().equals(mp)) there = true; }
+        else if ("Piracy".equals(g.getName()) && g.getPosition().equals(mp)) there = true;
+      }
+      expect("the Piracy marker is placed in the zone, beside the corsairs (16.4 step 1)", there && !mp.equals(sp), true);
+    }
     expect("the Hapsburgs roll or have no dice (16.4 step 2)", pir.contains("The Hapsburg rolls ") || pir.contains("The Hapsburg has no dice"), true);
     final java.lang.reflect.Method pirP = Class.forName("hereistand.Piracy", true, cl).getDeclaredMethod("pending");
     pirP.setAccessible(true);
@@ -2278,6 +2292,16 @@ public class Check extends VassalTest {
       final java.util.List<VASSAL.counters.GamePiece> alg = new java.util.ArrayList<>();
       for (Object g : (java.util.List<?>) ofM.invoke(null, "Algiers", "Ottoman")) alg.add((VASSAL.counters.GamePiece) g);
       expect("the fleet is in Algiers", alg.size() >= 3, true);
+      { // Mark, 2026-12-16: the Ottoman bot left a corsair behind in Algiers; it gathers them all for piracy
+        final Class<?> po = Class.forName("hereistand.Policy", true, cl);
+        final java.lang.reflect.Method pz = po.getDeclaredMethod("pirateZone"), gn = po.getDeclaredMethod("corsairGain");
+        final java.lang.reflect.Method na = po.getDeclaredMethod("navalAdd", String.class, String.class, String.class, String.class, int.class);
+        pz.setAccessible(true); gn.setAccessible(true); na.setAccessible(true);
+        expect("the bot gathers its corsairs on the Barbary Coast (16.4)", String.valueOf(pz.invoke(null)), "Barbary Coast");
+        expect("a Naval Move would bring 2 more corsairs there", String.valueOf(gn.invoke(null)), "2");
+        expect("the bot declares the whole fleet from Algiers, not part of it (16.1)",
+               (double) na.invoke(null, "Ottoman", "Algiers", "Barbary Coast", "Ottoman", 3) > (double) na.invoke(null, "Ottoman", "Algiers", "Barbary Coast", "Ottoman", 1) + 3, true);
+      }
       final int[] bar = ((java.util.Map<String, int[]>) seasF.get(null)).get("Barbary Coast");
       final String[] r = (String[]) routeN.invoke(null, alg, new java.awt.Point(bar[0], bar[1]));
       System.out.println("  Algiers drag: " + String.join(" ", r));

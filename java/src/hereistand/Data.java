@@ -98,6 +98,8 @@ final class Data {
 
   static final Map<String, Space> SPACES = new LinkedHashMap<>();
   static final Map<String, int[]> SEAS = new LinkedHashMap<>();
+  /** Where each sea zone's Piracy marker goes: beside its ships, inside the zone (build.py sea_marker_point; 16.4). */
+  static final Map<String, int[]> SEA_MARK = new LinkedHashMap<>();
   static final Map<String, Set<String>> SEA_ADJ = new HashMap<>();
   static final Map<String, List<Box>> BOXES = new LinkedHashMap<>();
   static final Map<String, Ruler> RULERS = new LinkedHashMap<>();
@@ -122,7 +124,10 @@ final class Data {
           SEA_ADJ.computeIfAbsent(f[1], k -> new LinkedHashSet<>()).add(f[2]);
           SEA_ADJ.computeIfAbsent(f[2], k -> new LinkedHashSet<>()).add(f[1]);
           break;
-        case "Z": SEAS.put(f[1], new int[] {Integer.parseInt(f[2]), Integer.parseInt(f[3])}); break;
+        case "Z":
+          SEAS.put(f[1], new int[] {Integer.parseInt(f[2]), Integer.parseInt(f[3])});
+          if (f.length > 5) SEA_MARK.put(f[1], new int[] {Integer.parseInt(f[4]), Integer.parseInt(f[5])});
+          break;
         default: break;
       }
     }
