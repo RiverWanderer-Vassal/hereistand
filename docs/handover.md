@@ -15,6 +15,14 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Hover picture face (v0.3.213)
+- Mark, 2026-12-16 ("another non-fix"): Brandenburg's hover said Protestant but showed the Hapsburg marker's Catholic
+  (yellow) face. HisMenu.picture cached by BasicName, shared by both faces; now keyed by the face too.
+- The state was right: a Protestant home space turned Protestant stays Hapsburg-controlled until the League (21.6, League
+  "convert all Protestant home spaces"; 2.4 marker examples 5-7). The note now says so.
+- Test reads the Wittenberg hover picture's pixels (white = Protestant face) and saves the hover as
+  tmp/his-hover-wittenberg.png.
+
 ## Six Wives as an event (v0.3.212)
 - Mark, 2026-12-16: on Turn 1 the choice window listed Six Wives under "1 event not playable now" (the marriage only
   starts Turn 2) and the hand's Event button was greyed, though the card's war option is its event (card 3 text, 21.3).

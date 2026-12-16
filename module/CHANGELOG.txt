@@ -1,3 +1,6 @@
+v0.3.213
+- Hovering over a space shows its control marker's face as it lies: a Protestant electorate under Hapsburg control (Brandenburg) showed the Catholic side's picture. Such spaces also say "Hapsburg control until the Schmalkaldic League (21.6)".
+
 v0.3.212
 - Six Wives of Henry VIII: the war on France, the Hapsburgs or Scotland is the card's event (card 3, 21.3). On Turn 1 it is no longer listed under "events not playable now"; the hand's Event button is live and lists the wars (and the marriage from Turn 2); the choice window shows the wars with England's events.
 - Printing Press, Augsburg Confession and The Wartburg put their marker on the Turn Track when played as events, and it comes off at the next turn's Card Draw (6.1; Mark).

@@ -2384,6 +2384,29 @@ public class Check extends VassalTest {
           try { wn[0] = String.valueOf(atM.invoke(null, VASSAL.build.module.Map.getMapById("Europe"), new java.awt.Point(wx, wy))); } catch (Exception e) { throw new RuntimeException(e); }
         });
         System.out.println("  Wittenberg note: " + wn[0]);
+        // Mark, 2026-12-16 ("another non-fix"): Brandenburg, Protestant, was hovered with the Catholic side's picture.
+        // As the player sees it: the hover box drawn to a picture, and the marker picture's face read from its pixels
+        if ((Boolean) spM.invoke(null, wit)) {
+          expect("a Protestant electorate under Hapsburg control says why (21.6)", wn[0].contains("until the Schmalkaldic League (21.6)"), true);
+          final java.util.regex.Matcher im = java.util.regex.Pattern.compile("<img src='([^']+)'").matcher(wn[0]);
+          expect("the hover shows the marker's picture", im.find(), true);
+          final java.awt.image.BufferedImage pic = javax.imageio.ImageIO.read(new java.net.URL(im.group(1)));
+          final java.awt.Color c = new java.awt.Color(pic.getRGB((int) (pic.getWidth() * 0.13), pic.getHeight() / 2), true);
+          System.out.println("  Wittenberg marker picture at the hex body: " + c);
+          expect("the hover picture is the marker's Protestant (white) side (2.4)", c.getRed() > 220 && c.getGreen() > 220 && c.getBlue() > 200, true);
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              final javax.swing.JToolTip tip = new javax.swing.JToolTip();
+              tip.setTipText(wn[0]);
+              tip.setSize(tip.getPreferredSize());
+              final java.awt.image.BufferedImage shot = new java.awt.image.BufferedImage(tip.getWidth(), tip.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+              final java.awt.Graphics2D g2 = shot.createGraphics();
+              tip.paint(g2);
+              g2.dispose();
+              javax.imageio.ImageIO.write(shot, "png", new java.io.File(System.getProperty("java.io.tmpdir"), "his-hover-wittenberg.png"));
+            } catch (Exception e) { throw new RuntimeException(e); }
+          });
+        }
         expect("hovering over a space shows its religious influence (2.3)", wn[0].contains("Wittenberg")
                && wn[0].contains((Boolean) spM.invoke(null, wit) ? ", Protestant" : ", Catholic"), true);
       }

@@ -136,6 +136,9 @@ public class HisMenu extends MenuDisplayer {
     // Ottoman home spaces never change religion (2.3): no influence shown
     final String faith = "Ottoman".equals(s.home) ? "" : Religion.protestant(s) ? ", Protestant" : ", Catholic";
     b.append("<b>").append(s.name).append("</b><br>").append(home).append("<br>").append(Engine.control(s)).append("-controlled").append(faith);
+    // a Protestant home space turned Protestant stays under Hapsburg control until the Schmalkaldic League (21.6)
+    if ("Protestant".equals(s.home) && Religion.protestant(s) && "Hapsburg".equals(Engine.control(s)) && !"true".equals(Engine.prop("Schmalkaldic")))
+      b.append("<br><i>Hapsburg control until the Schmalkaldic League (21.6)</i>");
     return b.append("</td></tr></table></html>").toString();
   }
 
@@ -157,7 +160,9 @@ public class HisMenu extends MenuDisplayer {
   private static final java.util.Map<String, String> PICS = new java.util.HashMap<>();
 
   private static String picture(GamePiece p) {
-    final String key = Engine.name(p);
+    // the face shown, not only the marker: a Hapsburg control marker's Protestant side is a different picture (Mark,
+    // 2026-12-16: Brandenburg, Protestant, hovered with the Catholic side's picture)
+    final String key = Engine.name(p) + "|" + p.getName();
     return PICS.computeIfAbsent(key, k -> {
       try {
         final java.awt.Rectangle r = p.boundingBox();
