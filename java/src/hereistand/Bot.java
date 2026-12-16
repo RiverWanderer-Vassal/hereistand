@@ -344,7 +344,7 @@ final class Bot {
       case "bonus": return 40 - Policy.bonusCost(a1);                           // a weak debater's bonus is free (18.2)
       case "move": return move(side, a1, a2, o.length > 5 ? o[5] : "");
       case "transport": return 4;
-      case "naval": return "add".equals(a1) && o.length > 7 ? Policy.navalAdd(side, a2, o[5], o[7]) : "go".equals(a1) ? 15 : 5;
+      case "naval": return "add".equals(a1) && o.length > 7 ? Policy.navalAdd(side, a2, o[5], o[7], intOr(o[6], 1)) : "go".equals(a1) ? 15 : 5;
       case "intercept": return "none".equals(a1) ? 10 : 6;
       // 13.3, 13.4: by the odds, so the random tie-break can't send a lone unit into a hopeless battle (Mark: the
       // Papacy's 1 unit fought 6 Ottoman dice at Ravenna instead of withdrawing into the fortifications)
@@ -579,7 +579,8 @@ final class Bot {
       case "Raise regular troop": return ("Ottoman".equals(side) ? 24 : 22) + Policy.buildPlace(side, where);
       case "Raise cavalry (Sipahi)": return 20 + Policy.buildPlace(side, where);   // cheap units, +1 to intercept and avoid (notes)
       case "Build corsair": return 21;                              // piracy after Barbary Pirates (21.1)
-      case "Initiate piracy in sea zone": return 40;
+      // 2 corsairs or more roll 2 base dice (16.4 step 4): gather them first (Naval move below) when more can come
+      case "Initiate piracy in sea zone": return 36 + 3 * Math.min(3, Piracy.corsairs(zone.split(">")[0]).size());
       case "Buy mercenary": return 18 + Policy.buildPlace(side, where);
       case "Control unfortified space": {
         final Data.Space s = Data.SPACES.get(where);
@@ -587,7 +588,7 @@ final class Bot {
       }
       case "Build naval squadron": return 8;
       // corsairs out to sea for piracy (16.1, 16.4; strategy notes: piracy is the Ottoman's VP once Barbary Pirates is in)
-      case "Naval move": return "Ottoman".equals(side) && Policy.corsairsToSail() ? 39 : 3;
+      case "Naval move": return "Ottoman".equals(side) && Policy.corsairsToSail() ? 39 + 4 * Math.min(2, Policy.corsairGain()) : 3;
       // the New World (strategy notes): the Hapsburgs colonise and aim for 5 VP or more; England conquers while the
       // Aztecs are left and explores every turn; French explorers are strong
       case "Conquer": return "England".equals(side) || "Hapsburg".equals(side) ? 28 : 24;   // VP now and cards later (20.3, 20.4)
@@ -595,5 +596,9 @@ final class Bot {
       case "Colonize": return "Hapsburg".equals(side) ? 26 : 14;     // a card most turns (20.1, 20.4)
       default: return 3;
     }
+  }
+
+  private static int intOr(String s, int or) {
+    try { return Integer.parseInt(s); } catch (NumberFormatException e) { return or; }
   }
 }

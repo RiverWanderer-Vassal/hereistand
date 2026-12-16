@@ -1,3 +1,6 @@
+v0.3.200
+- Piracy: the Piracy marker now sits beside the corsairs in the sea zone, where it can be seen (it went under them). The Ottoman bot gathers all its corsairs in one sea zone before piracy: it moves whole fleets out of port, picks the zone where most can meet, and sails first when more corsairs can join (2 corsairs roll 2 base dice).
+
 v0.3.199
 - Claude diplomacy: the bots' own offers stay fair (no more than about twice what they give, and never keys that would hand anyone a military victory); Claude Haiku 5.5 is the default model (as quick, a tenth of the cost).
 - Victory points no longer drop when a power's Auto Win box opens (they showed "France 21 to 1").

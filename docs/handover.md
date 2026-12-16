@@ -15,6 +15,16 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Piracy marker and corsair gathering (v0.3.200)
+- Mark, 2026-12-16: "the ottoman bot did not optimise its Corsairs for piracy (left one behind in Algiers). Also it has not
+  placed a piracy marker". The marker was placed at the zone's ship point in the Control layer, so under the corsairs.
+  build.py sea_marker_point writes a second point per zone (Z|zone|x|y|mx|my, inside the board.json outline);
+  Data.SEA_MARK, Piracy.markPoint. Old saves keep their hidden markers until Winter (19.6).
+- Bot: Policy.gather/pirateZone/corsairGain; navalAdd scores the bigger declared move higher (+4 into pirateZone); the
+  Naval move spend scores 39 + 4*gain and "Initiate piracy" 36 + 3*corsairs (max 3), so it gathers before pirating.
+  Mark's log was not read (his Mac was offline): cause of the corsair left in Algiers is inferred from the scoring
+  (random tie-break between "1 to" and "2 to", and piracy outscoring the gathering move).
+
 ## Claude trial follow-ups (v0.3.199)
 - Fair offers (trial 2026-12-14: a Claude bot asked 8 French towns for white peace and the Hapsburgs won on it):
   Talks.greed refuses a bot's own offer that gets more than twice what it gives plus 4 (Policy.itemValue), or yields

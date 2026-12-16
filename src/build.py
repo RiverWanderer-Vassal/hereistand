@@ -928,6 +928,32 @@ os.makedirs(os.path.join(WORK, 'data'))
 for n in ('spaces.json', 'connections.json', 'powers.json'):
     shutil.copy(os.path.join(DATA, n), os.path.join(WORK, 'data', n))
 POWERS = load('powers.json')
+
+
+def sea_marker_point(name, x, y):
+    """Where a sea zone's Piracy marker goes (16.4): beside the zone's ships, not under them, wholly inside the zone's
+    outline (board.json); a marker under a stack can't be seen (Mark, 2026-12-16: "has not placed a piracy marker")."""
+    import math
+    poly = next(([tuple(map(int, q.split(','))) for q in z['path'].split(';') if q] for z in BOARD['zones'] if z['name'] == name), None)
+
+    def inside(px, py):
+        c = False
+        for i in range(len(poly)):
+            (x1, y1), (x2, y2) = poly[i], poly[i - 1]
+            if (y1 > py) != (y2 > py):
+                if px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
+                    c = not c
+        return c
+    if poly:
+        for d in (130, 160, 200, 250, 110):
+            for k in range(16):
+                a = math.pi / 2 - k * math.pi / 8
+                q = (round(x + d * math.cos(a)), round(y + d * math.sin(a)))
+                if all(inside(q[0] + e, q[1] + f) for e in (-50, 50) for f in (-55, 55)):
+                    return q
+    return x, y + 130
+
+
 with open(os.path.join(WORK, 'data', 'map.txt'), 'w', encoding='utf-8') as f:
     for sp in SPACES:
         f.write(f"S|{sp['name']}|{sp['x']}|{sp['y']}|{sp['home']}|{sp['type']}|{sp['language'] or ''}\n")
@@ -940,7 +966,8 @@ with open(os.path.join(WORK, 'data', 'map.txt'), 'w', encoding='utf-8') as f:
     for a, b in CONN['sea_adjacency']:
         f.write(f'A|{a}|{b}\n')
     for n, (sx, sy) in L.SEA_POINTS.items():
-        f.write(f'Z|{n}|{sx}|{sy}\n')
+        mx, my = sea_marker_point(n, sx, sy)
+        f.write(f'Z|{n}|{sx}|{sy}|{mx}|{my}\n')
 with open(os.path.join(WORK, 'data', 'pool.txt'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(FP.data()) + '\n')
 with open(os.path.join(WORK, 'data', 'powers.txt'), 'w', encoding='utf-8') as f:

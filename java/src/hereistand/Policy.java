@@ -403,22 +403,50 @@ final class Policy {
     return Data.SEAS.containsKey(zone) && !Piracy.zones().contains(zone) && Piracy.zones().size() < 4 && !Piracy.targets(zone).isEmpty();
   }
 
-  /** Corsairs in port next to such a sea zone: worth a Naval Move (16.1) to take them out to it. */
-  static boolean corsairsToSail() {
-    if (Actions.cp() < 3) return false;   // 1 CP for the move, 2 for the piracy
+  /** Corsairs that a Naval Move could have in the zone: those there and those free in ports next to it (16.1). */
+  static int gather(String zone) {
+    int n = Piracy.corsairs(zone).size();
     for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
       if (!"Ottoman corsair".equals(Engine.name(g))) continue;
       final String at = Naval.where(g);
-      if (at.isEmpty() || Data.SEAS.containsKey(at)) continue;
-      for (String z : Naval.adjacent(at)) if (pirateSea(z)) return true;
+      if (!at.isEmpty() && !Data.SEAS.containsKey(at) && Naval.adjacent(at).contains(zone)) n++;
     }
-    return false;
+    return n;
   }
 
-  /** A naval unit move the Ottoman declares (16.1): corsairs out of port to a sea zone it may pirate. */
-  static double navalAdd(String pw, String from, String to, String power) {
+  /** The sea zone to gather the corsairs in: a zone it may pirate where the most can be (2 or more give 2 dice, 16.4 step 4),
+   *  or "" when no corsair can reach one. Mark, 2026-12-16: the bot left a corsair behind in Algiers. */
+  static String pirateZone() {
+    String best = "";
+    int most = 0;
+    for (String z : Data.SEAS.keySet()) {
+      if (!pirateSea(z)) continue;
+      final int n = gather(z);
+      if (n > most) { most = n; best = z; }
+    }
+    return best;
+  }
+
+  /** How many more corsairs a Naval Move would bring into the best zone (0: piracy now gains nothing by waiting). */
+  static int corsairGain() {
+    final String z = pirateZone();
+    return z.isEmpty() ? 0 : gather(z) - Piracy.corsairs(z).size();
+  }
+
+  /** Corsairs in port next to such a sea zone: worth a Naval Move (16.1) to take them out to it. */
+  static boolean corsairsToSail() {
+    return Actions.cp() >= 3 && corsairGain() > 0;   // 1 CP for the move, 2 for the piracy
+  }
+
+  /** A naval unit move the Ottoman declares (16.1): corsairs out of port to a sea zone it may pirate, all of them (the
+   *  bigger move scores more), into the zone where most can gather. */
+  static double navalAdd(String pw, String from, String to, String power) { return navalAdd(pw, from, to, power, 1); }
+
+  static double navalAdd(String pw, String from, String to, String power, int n) {
     if (!"Ottoman".equals(pw) || !"Ottoman".equals(power) || Data.SEAS.containsKey(from) || !pirateSea(to)) return 2;
-    for (VASSAL.counters.GamePiece g : Naval.at(from)) if ("Ottoman corsair".equals(Engine.name(g))) return 22;
+    for (VASSAL.counters.GamePiece g : Naval.at(from)) {
+      if ("Ottoman corsair".equals(Engine.name(g))) return 22 + 2 * Math.min(n, 6) + (to.equals(pirateZone()) ? 4 : 0);
+    }
     return 2;
   }
 
