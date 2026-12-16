@@ -1,3 +1,7 @@
+v0.3.207
+- Fixed a dead end: with a fleet moved next to the port of a minor power you are at war with (England beside Edinburgh), the game waited for that minor to intercept, which nobody could answer. An inactive minor's ships stay in port and only defend; they never intercept or avoid battle (22.1).
+- Bots weigh interception in their land moves too (13.2). Before moving, a bot counts the chance that an enemy army next to the destination intercepts (two dice plus its best leader's battle rating, Ottoman cavalry counted, 9 or more) and what that army would add to the battle. A move that could be caught short loses value; a move with units to spare is unchanged.
+
 v0.3.206
 - Bots plan a sea crossing by cost and risk. A route is priced by its CP and by the naval units each sea zone takes to hold; a zone holding enemy ships is closed, so the bot takes a longer way round (up to 3 zones) when the short one is blocked.
 - A zone next to an enemy fleet is held with squadrons enough to match it, not a single unit that could be picked off.

@@ -582,9 +582,11 @@ final class Bot {
     if (from != null && Arrays.asList(Engine.prop("Sieges").split(";")).contains(fromName + ":" + mover) && enemy == 0) aim -= 20;
     // a capital of its own besieged or short with an enemy near: bring the army home or relieve it (13.2, 15.2)
     if (Policy.capitalInDanger(mover, to)) aim += 24;
-    if (enemy > 0) return ours >= enemy + 2 ? 40 + aim : 2;           // battle only with the odds (14)
-    if (Land.atWar(mover, Engine.control(to))) return (to.fortified() ? 30 : 34) + aim;   // siege or take control (12, 15)
-    return 8 + aim;
+    // enemy stacks next to the destination may intercept and force a field battle there (13.2): the chance and the cost
+    final double risk = Policy.moveRisk(mover, from, to, f);
+    if (enemy > 0) return ours >= enemy + 2 ? 40 + aim - risk : 2;           // battle only with the odds (14)
+    if (Land.atWar(mover, Engine.control(to))) return (to.fortified() ? 30 : 34) + aim - risk;   // siege or take control (12, 15)
+    return 8 + aim - risk;
   }
 
   private static double spend(String side, String what, String where) {
