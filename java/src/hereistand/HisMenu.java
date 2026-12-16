@@ -393,7 +393,7 @@ public class HisMenu extends MenuDisplayer {
     for (String[] o : Guide.personOptions()) {
       if (!ChoiceLights.pickSpaces(o).contains(at.name)) continue;
       final String[] r = new String[o.length - 1];
-      r[0] = o[1];
+      r[0] = "spend".equals(o[2]) ? "Remove unrest in " + at.name + " (1 CP)" : o[1];
       System.arraycopy(o, 2, r, 1, o.length - 2);
       out.add(r);
     }

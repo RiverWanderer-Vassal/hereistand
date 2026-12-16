@@ -2789,6 +2789,110 @@ public class Check extends VassalTest {
       expect("the Printing Press marker comes off at the next Card Draw (6.1)", where[0], "");
       for (String k : new String[] {"Attempts", "EventStep", "PrintingPress", "Played"}) setP.accept(k, "");
     }
+    { // Mark's game 26121602 (issue 129): England could not assault Brussels from Calais once Charles Bourbon's
+      // Renegade leader was there (he counted as an independent enemy), and removing unrest sat in a hidden menu (12.4)
+      final Class<?> landC9 = Class.forName("hereistand.Land", true, cl), spC2 = Class.forName("hereistand.Data$Space", true, cl);
+      final java.lang.reflect.Method ownerM9 = landC9.getDeclaredMethod("owner", GamePiece.class), enemyM = landC9.getDeclaredMethod("hasEnemy", String.class, spC2),
+                                     cbM = landC9.getDeclaredMethod("controlBlock", String.class, spC2);
+      ownerM9.setAccessible(true); enemyM.setAccessible(true); cbM.setAccessible(true);
+      final java.lang.reflect.Field spF2 = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+      spF2.setAccessible(true);
+      final java.util.Map<?, ?> spaces = (java.util.Map<?, ?>) spF2.get(null);
+      final java.util.function.Function<String, List<GamePiece>> at = n -> {
+        final List<GamePiece> out = new java.util.ArrayList<>();
+        try {
+          final java.lang.reflect.Method atM = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("at", spC2);
+          atM.setAccessible(true);
+          for (Object o : (List<?>) atM.invoke(null, spaces.get(n))) out.add((GamePiece) o);
+        } catch (Exception e) { throw new RuntimeException(e); }
+        return out;
+      };
+      final java.lang.reflect.Method evCh2 = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
+      evCh2.setAccessible(true);
+      // nothing left open by earlier checks (a naval battle's Combat card window was, now and then)
+      for (String k : new String[] {"EventStep", "Window", "Respond", "Janissaries", "Rowers", "RowersRoll", "Artillery", "Land", "Naval"}) setP.accept(k, "");
+      toHand.accept(70, "England");
+      setP.accept("Impulse", "England");
+      setP.accept("Played", "");
+      setP.accept("CP", "0");
+      String bl = run.apply("event", new String[] {"70 Charles Bourbon"});
+      System.out.println("  Bourbon play: " + bl.replace("\n", " / "));
+      // the choices are read on the event thread, where the bots and the step run (a read off it once found none)
+      final String[][] cal = new String[1][];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try { for (Object o : (List<?>) evCh2.invoke(null)) if (java.util.Arrays.asList((String[]) o).contains("Calais")) cal[0] = (String[]) o; }
+        catch (Exception e) { throw new RuntimeException(e); }
+      });
+      final String[] calais = cal[0];
+      expect("Charles Bourbon may enter Calais (card 70)", calais != null, true);
+      if (calais != null) bl += run.apply("estep", java.util.Arrays.copyOfRange(calais, 2, calais.length));
+      logged("the Renegade leader enters Calais (card 70)", bl, "Charles Bourbon: the Renegade leader and 3 English mercenaries enter Calais");
+      final String[] who = {""};
+      final boolean[] enemy = {true};
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (GamePiece g : at.apply("Calais")) if ("Renegade leader".equals(String.valueOf(g.getProperty("BasicName")))) who[0] = String.valueOf(ownerM9.invoke(null, g));
+          enemy[0] = (Boolean) enemyM.invoke(null, "England", spaces.get("Calais"));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("the Renegade leader serves England this turn (card 70)", who[0], "England");
+      expect("Calais holds no enemy of England, so its line of communication runs from there (12.1)", enemy[0], false);
+      // unrest next to English units is removed from the map: the space is lit, and a click on it offers the step (12.4)
+      final java.lang.reflect.Method cloneR = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("clone", String.class);
+      cloneR.setAccessible(true);
+      final java.lang.reflect.Field fx2 = spC2.getDeclaredField("x"), fy2 = spC2.getDeclaredField("y");
+      fx2.setAccessible(true); fy2.setAccessible(true);
+      final List<GamePiece> placed = new java.util.ArrayList<>();
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (String n : new String[] {"Norwich", "London"}) {
+            final GamePiece u = (GamePiece) cloneR.invoke(null, "Unrest");
+            VASSAL.build.module.Map.getMapById("Europe").placeOrMerge(u, new java.awt.Point(fx2.getInt(spaces.get(n)), fy2.getInt(spaces.get(n)))).execute();
+            placed.add(u);
+          }
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      setP.accept("EventStep", "");
+      setP.accept("Played", "test card");
+      setP.accept("CP", "2");
+      final java.lang.reflect.Method optM2 = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("personOptions");
+      optM2.setAccessible(true);
+      final java.lang.reflect.Method pickS = Class.forName("hereistand.ChoiceLights", true, cl).getDeclaredMethod("pickSpaces", String[].class);
+      pickS.setAccessible(true);
+      final java.lang.reflect.Method picksAtM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("picksAt", spC2);
+      picksAtM.setAccessible(true);
+      final String[] seen = {"", "", "", ""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (Object o : (List<?>) optM2.invoke(null)) {
+            final String[] a2 = (String[]) o;
+            if (a2.length > 4 && "Norwich".equals(a2[4]) && "spend".equals(a2[2])) {
+              seen[0] = a2[0];
+              seen[1] = String.valueOf(pickS.invoke(null, (Object) a2));
+            }
+          }
+          for (Object o : (List<?>) picksAtM.invoke(null, spaces.get("Norwich"))) seen[2] = ((String[]) o)[0];
+          seen[3] = String.valueOf(cbM.invoke(null, "England", spaces.get("London")));
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      System.out.println("  Norwich unrest: " + String.join(" / ", seen));
+      expect("removing unrest next to English units has its own menu (12.4)", seen[0], "England: remove unrest (1 CP)");
+      expect("the space in unrest is lit on the map (12.4)", seen[1], "[Norwich]");
+      expect("a click on it offers the step by name (12.4)", seen[2], "Remove unrest in Norwich (1 CP)");
+      expect("unrest comes off a fortified space too (12.4)", seen[3], "");
+      final String rl = run.apply("spend", new String[] {"Control unfortified space", "Norwich"});
+      logged("England removes the unrest in Norwich from London (12.4)", rl, "England removes the unrest in Norwich (12.4).");
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (String n : new String[] {"Norwich", "London", "Calais"})
+            for (GamePiece g : at.apply(n)) {
+              final String bn = String.valueOf(g.getProperty("BasicName"));
+              if ("Unrest".equals(bn) || "Renegade leader".equals(bn) || ("Calais".equals(n) && bn.startsWith("England mercenary"))) new VASSAL.command.RemovePiece(g).execute();
+            }
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      for (String k : new String[] {"Renegade", "EventStep", "Played", "CP"}) setP.accept(k, "");
+    }
     // an event that can't happen now is not offered as a choice (shown greyed in the menu, with its reason)
     toHand.accept(36, "Protestant");
     toHand.accept(34, "Protestant");

@@ -554,6 +554,7 @@ V.global_properties(x, [('Scenario', '', 'The scenario set up for this game (Sce
                         ('Targeted', '', 'Spaces already targeted by attempts this impulse (18.3)'),
                         ('ThesesPlayed', '', 'true once Luther\'s 95 Theses has been played (18.1)'),
                         ('PrintingPress', '', 'true while Printing Press gives +1 die this turn (18.3)'),
+                        ('Renegade', '', 'The power the Renegade leader serves this turn (card 70)'),
                         ('EventStep', '', 'A main-deck event waiting for a choice: kind|who|count|extra'),
                         ('Occurred', '', 'Mandatory Events that have happened, by card number (19.8)'),
                         ('EnglishRulerTurn', '0', 'The turn the English ruler last changed (Two-Player 21.3)'),

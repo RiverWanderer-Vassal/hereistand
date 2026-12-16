@@ -1,3 +1,7 @@
+v0.3.214
+- Charles Bourbon's Renegade leader now serves the power that played him until Winter (card 70). He counted as an independent enemy, so England had no line of communication from Calais and could not assault Brussels (Mark's game 26121602).
+- Removing unrest has its own menu, "remove unrest (1 CP)", and the spaces where you may remove it are ringed on the map: click one to remove it (12.4). Unrest can now be removed from fortified spaces too.
+
 v0.3.213
 - Hovering over a space shows its control marker's face as it lies: a Protestant electorate under Hapsburg control (Brandenburg) showed the Catholic side's picture. Such spaces also say "Hapsburg control until the Schmalkaldic League (21.6)".
 

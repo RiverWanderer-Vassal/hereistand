@@ -15,6 +15,15 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Issue 129: Renegade owner, unrest removal (v0.3.214)
+- Mark's game 26121602 (log read from the Mac): England besieged Brussels from Antwerp; Charles Bourbon then put the
+  Renegade leader in Calais. leaders.json gives him "Independent", so Land.hasEnemy(England, Calais) was true and
+  Land.loc found no source (Antwerp was in unrest, Calais held an "enemy"): no assault. Property Renegade = the playing
+  power (set in the bourbon step, cleared in Winter 19.2); Land.owner reads it.
+- Unrest: Guide splits "remove unrest (1 CP)" from "control an unfortified space"; ChoiceLights.pickSpaces lights
+  removable unrest spaces; HisMenu.picksAt labels "Remove unrest in X (1 CP)". Land.controlBlock no longer refuses a
+  fortified space in unrest (12.4 has no such limit).
+
 ## Hover picture face (v0.3.213)
 - Mark, 2026-12-16 ("another non-fix"): Brandenburg's hover said Protestant but showed the Hapsburg marker's Catholic
   (yellow) face. HisMenu.picture cached by BasicName, shared by both faces; now keyed by the face too.

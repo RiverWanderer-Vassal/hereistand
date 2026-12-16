@@ -69,6 +69,7 @@ final class Land {
     String pw;
     final Matcher m = UNIT.matcher(Engine.name(p));
     if (m.matches()) pw = m.group(1);
+    else if ("Renegade leader".equals(Engine.name(p)) && !Engine.prop("Renegade").isEmpty()) pw = Engine.prop("Renegade");   // card 70
     else if (isLeader(p)) pw = Data.LEADERS.get(Engine.name(p)).power;
     else return "";
     if (!ORDER.contains(pw)) { final String a = Minor.MINORS.contains(pw) ? Minor.ally(pw) : ""; return a.isEmpty() ? pw : a; }   // 22.3
@@ -1415,8 +1416,9 @@ final class Land {
 
   static String controlBlock(String pw, Data.Space s) {
     if (!unrest(s) && !twoPlayerControl(s).isEmpty()) return twoPlayerControl(s);
-    if (s.fortified()) return s.name + " is fortified: it changes hands by siege, not this action (12.3).";
     final boolean unrest = unrest(s);
+    // unrest comes off any space, fortified or not (12.4: Antwerp, a key, was left in unrest)
+    if (s.fortified() && !unrest) return s.name + " is fortified: it changes hands by siege, not this action (12.3).";
     final String ctl = Engine.control(s);
     final boolean in = units(army(s, pw, false)) > 0;
     boolean near = false, enemyNear = false;

@@ -63,6 +63,9 @@ final class ChoiceLights implements Drawable {
   /** The spaces this choice ({menu path, label, action, args...}) asks the player to pick, if it is a pick step's. */
   static java.util.List<String> pickSpaces(String[] o) {
     final java.util.List<String> out = new java.util.ArrayList<>();
+    // a space whose unrest the power may remove now (12.4): lit too, so the step is seen on the map
+    if (o.length > 4 && "spend".equals(o[2]) && "Control unfortified space".equals(o[3]) && Data.SPACES.containsKey(o[4])
+        && Land.unrest(Data.SPACES.get(o[4]))) { out.add(o[4]); return out; }
     if (o.length < 4 || !PICKS.contains(o[2]) || NOT_SPACE.contains(o[3])) return out;
     for (int i = 3; i < o.length; i++) if (Data.SPACES.containsKey(o[i])) out.add(o[i]);
     return out;

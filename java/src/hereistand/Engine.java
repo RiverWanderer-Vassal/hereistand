@@ -687,7 +687,7 @@ final class Engine {
         c = c.append(Setup.say("Winter (19): loaned squadrons back, the Renegade Leader out, naval units to port, land units"
           + " to fortified spaces, alliances end, 1 regular to each capital, piracy markers off, debaters uncommitted."));
         c = c.append(Loans.winter());                                      // 19.1
-        c = c.append(Rulers.removeNamed("Renegade leader"));               // 19.2
+        c = c.append(Rulers.removeNamed("Renegade leader")).append(set("Renegade", ""));   // 19.2
         c = c.append(Diplo.winterLeaders());                               // Two-Player 19
         c = c.append(Winter.naval());                                      // 19.3: naval units first
         c = c.append(Winter.begin());                                      // 19.3: land units, power by power
