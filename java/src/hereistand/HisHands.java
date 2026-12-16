@@ -548,7 +548,7 @@ final class HisHands implements CommandEncoder {
     final GameModule gm = GameModule.getGameModule();
     gm.addCommandEncoder(new HisHands());
     if (!gm.isEditorOpen() && gm.getPrefs().getOption(PREF) == null) {
-      gm.getPrefs().addOption("Here I Stand", new VASSAL.configure.BooleanConfigurer(PREF,
+      gm.getPrefs().addOption(HisAbout.NAME, new VASSAL.configure.BooleanConfigurer(PREF,
         "Hide each power's cards in games between people on different computers (Fair Play service)", Boolean.TRUE));
     }
     // game over: this computer presses End game for its seats, so the service publishes every card (replays, reports)

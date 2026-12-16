@@ -62,7 +62,7 @@ public class HisRoster extends PlayerRoster {
       catch (RuntimeException e) { /* no game open yet */ }
       if (!bot) return s;
       javax.swing.JOptionPane.showMessageDialog(VASSAL.build.GameModule.getGameModule().getPlayerWindow(),
-        s + " is played by a bot. To play it yourself, stop its bot first (Turn menu, Bots).", "Here I Stand",
+        s + " is played by a bot. To play it yourself, stop its bot first (Turn menu, Bots).", HisAbout.NAME,
         javax.swing.JOptionPane.INFORMATION_MESSAGE);
       newSide = null;
     }

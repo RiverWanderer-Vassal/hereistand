@@ -92,7 +92,7 @@ final class Lessons {
     final GameModule gm = GameModule.getGameModule();
     if (gm == null || pref != null) return;
     pref = new BooleanConfigurer("hisLessons", "Lessons as you play (Training)", Boolean.TRUE);
-    gm.getPrefs().addOption("Here I Stand", pref);
+    gm.getPrefs().addOption(HisAbout.NAME, pref);
     seenPref = new StringConfigurer("hisLessonsSeen", null, "");
     gm.getPrefs().addOption(null, seenPref);
   }
