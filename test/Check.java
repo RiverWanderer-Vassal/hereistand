@@ -1181,6 +1181,25 @@ public class Check extends VassalTest {
     setP.accept("Played", "");
     give.accept("Papacy", 88);
     logged("Peasants' War (card 88)", act(act, "event", "88 Peasants' War"), "Peasants' War: unrest on up to 5 unoccupied German-speaking spaces (card 88).");
+    { // Mark, 2026-12-16: "I was given no opportunity to specify locations for unrest": the spaces are lit on the map
+      final java.lang.reflect.Method ech = Class.forName("hereistand.Events", true, cl).getDeclaredMethod("choices");
+      ech.setAccessible(true);
+      final List<String[]> gopts = new java.util.ArrayList<>();
+      for (Object f : (List<?>) ech.invoke(null)) {
+        final String[] a = (String[]) f;
+        final String[] o = new String[a.length + 1];
+        o[0] = "";
+        System.arraycopy(a, 0, o, 1, a.length);
+        gopts.add(o);
+      }
+      final Class<?> chl = Class.forName("hereistand.ChoiceLights", true, cl);
+      final java.lang.reflect.Method ctx = chl.getDeclaredMethod("context", List.class), pk = chl.getDeclaredMethod("picks");
+      ctx.setAccessible(true); pk.setAccessible(true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { ctx.invoke(null, gopts); } catch (Exception e) { throw new RuntimeException(e); } });
+      final java.util.Set<?> lit = (java.util.Set<?>) pk.invoke(null);
+      expect("Peasants' War lights its unrest spaces on the map (card 88)", lit.size() >= 5 && lit.size() == gopts.size() - 1, true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { final java.lang.reflect.Method cl0 = chl.getDeclaredMethod("clear"); cl0.setAccessible(true); cl0.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
+    }
     logged("unrest placed", firstChoice.get(), "goes into unrest.");
     logged("and no more", act(act, "estep", "done"), "Papacy places no more unrest.");
     setP.accept("Played", "");

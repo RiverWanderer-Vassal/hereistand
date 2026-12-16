@@ -212,7 +212,7 @@ final class Prompt {
 
   private static void show(List<String[]> opts, String now, String hint) {
     final Frame owner = GameModule.getGameModule().getPlayerWindow();
-    ChoiceLights.context();   // where the enemy move comes from and goes to, lit on the map
+    ChoiceLights.context(opts);   // where the enemy move comes from and goes to, and the spaces to pick, lit on the map
     if (dialog == null) {
       dialog = new JDialog(owner, "Here I Stand: your choice", false);
       dialog.setFocusableWindowState(false);   // never takes the keyboard from the map or the chat

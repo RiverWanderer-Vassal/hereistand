@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Pick spaces on the map (v0.3.201)
+- Mark, 2026-12-16 (issue 126, Peasants' War): the unrest picks were only a long list in the choice window. ChoiceLights.context(opts)
+  now rings (magenta) every space an "estep space X" option names; a click opens HisMenu.spaceMenu with that pick. The
+  unrest title says "click a lit space on the map". The report had no log (secrets missing); the game's chat log on the
+  iMac stopped before the card, so who played it is unknown.
+
 ## Piracy marker and corsair gathering (v0.3.200)
 - Mark, 2026-12-16: "the ottoman bot did not optimise its Corsairs for piracy (left one behind in Algiers). Also it has not
   placed a piracy marker". The marker was placed at the zone's ship point in the Control layer, so under the corsairs.

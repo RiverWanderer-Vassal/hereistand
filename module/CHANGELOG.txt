@@ -1,3 +1,6 @@
+v0.3.201
+- Event steps that ask you to pick spaces (Peasants' War and the other unrest cards, Jesuit universities, and the rest) light those spaces on the map; click one to pick it, or use the choice window. Mark: "I was given no opportunity to specify locations for unrest, or I didn't notice it."
+
 v0.3.200
 - Piracy: the Piracy marker now sits beside the corsairs in the sea zone, where it can be seen (it went under them). The Ottoman bot gathers all its corsairs in one sea zone before piracy: it moves whole fleets out of port, picks the zone where most can meet, and sails first when more corsairs can join (2 corsairs roll 2 base dice).
 
