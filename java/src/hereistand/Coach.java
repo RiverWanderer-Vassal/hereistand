@@ -30,7 +30,7 @@ final class Coach {
     final GameModule gm = GameModule.getGameModule();
     if (gm == null || pref != null) return;
     pref = new BooleanConfigurer(PREF, "Coach: suggest a play and review each turn (Training)", Boolean.TRUE);
-    gm.getPrefs().addOption("Here I Stand", pref);
+    gm.getPrefs().addOption(HisAbout.NAME, pref);
   }
 
   static boolean on() { return pref == null || pref.booleanValue(); }

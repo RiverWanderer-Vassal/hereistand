@@ -162,7 +162,7 @@ final class Setup {
       }
       if (mine.size() > 1) {
         JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(),
-          "Take one seat (or none, to watch the bots). Each seat is one player (Scenario Book).", "Here I Stand", JOptionPane.INFORMATION_MESSAGE);
+          "Take one seat (or none, to watch the bots). Each seat is one player (Scenario Book).", HisAbout.NAME, JOptionPane.INFORMATION_MESSAGE);
         continue;
       }
       final boolean original = orig.isSelected();

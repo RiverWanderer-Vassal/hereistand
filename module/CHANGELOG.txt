@@ -1,3 +1,6 @@
+v0.3.210
+- The module is named "Here I Stand (Training)" in Vassal's module list, the Help page, the Preferences tab and its message windows too (Mark). The file name stays HereIStand.vmod; game-log and report folders keep "Here I Stand".
+
 v0.3.209
 - Test reports: if the game-log zip can't be uploaded, the report still goes through, the "Report sent" message says the logs weren't attached, and the zip is kept in the Reports folder beside the game logs (core e022cd4).
 

@@ -909,12 +909,12 @@ x.close('VASSAL.launch.BasicModule')
 with open(os.path.join(WORK, 'buildFile.xml'), 'w', encoding='utf-8') as f:
     f.write(x.text())
 with open(os.path.join(WORK, 'moduledata'), 'w', encoding='utf-8') as f:
-    f.write(V.moduledata(NAME, VERSION, CFG['description'], CFG['vassalVersion']))
+    f.write(V.moduledata(SHOWN_NAME, VERSION, CFG['description'], CFG['vassalVersion']))   # the name in Vassal's module list (Mark, 2026-12-16)
 
 # ------------------------------------------------------------------ help, rule books, licence, custom code
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
-html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
+html = open(idx, encoding='utf-8').read().replace('@NAME@', SHOWN_NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)
 for pdf, title in PLAYER_AIDS:   # the publisher's PDFs from $ART_DIR/rules, byte for byte; else a one-page stand-in
     src = os.path.join(ART_DIR, 'rules', pdf) if ART_DIR else None
