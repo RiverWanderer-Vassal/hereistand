@@ -511,26 +511,120 @@ final class Policy {
     return out;
   }
 
+  // ---- sea routes by cost and risk (Mark, 2026-12-16: "decide on whether a 1 2 or 3 sea zone crossing is effective,
+  // and optimise risk and cost"; "do also weigh intercept risks and impacts")
+
+  /** The chance of an interception with this battle rating: two dice plus the rating, 9 or more (13.2, 16.1 step 4). */
+  static double pIntercept(int rating) {
+    final int need = 9 - rating;                                    // on two dice
+    if (need <= 2) return 1;
+    int ways = 0;
+    for (int a = 1; a <= 6; a++) for (int b = 1; b <= 6; b++) if (a + b >= need) ways++;
+    return ways / 36.0;
+  }
+
+  /** Enemy naval units in a location, as combat dice with no port bonus, and their best naval leader's rating. */
+  private static int[] enemyFleet(String pw, String loc) {
+    final List<VASSAL.counters.GamePiece> e = new ArrayList<>();
+    for (VASSAL.counters.GamePiece g : Naval.at(loc)) if ((Naval.isNaval(g) || Naval.isNavalLeader(g)) && Land.atWar(pw, Naval.owner(g))) e.add(g);
+    return Naval.ships(e) == 0 ? new int[] {0, 0} : new int[] {Naval.dice(e), Naval.bestLeader(e)};
+  }
+
+  /** The strongest enemy fleet that could sail or intercept into the sea zone: in a location next to it (16.1). */
+  static int threat(String pw, String zone) {
+    int t = 0;
+    for (String a : Naval.adjacent(zone)) t = Math.max(t, enemyFleet(pw, a)[0]);
+    return t;
+  }
+
+  /** Naval units the power leaves to hold a sea zone of a crossing: one where no enemy fleet is near (16.3 asks for
+   *  one), otherwise squadrons enough to roll as many dice as the strongest fleet next to the zone (2 dice each, 16.2),
+   *  so the one unit left behind is not picked off and the army stranded without its line of communication (12.1). */
+  static int holdUnits(String pw, String zone) {
+    return Math.max(1, Math.min(4, (threat(pw, zone) + 1) / 2));
+  }
+
+  /** What an enemy interception is expected to cost dice moving into a sea zone where no friendly ship stands (16.1
+   *  step 4: only such a stack may be intercepted): for each enemy fleet next to the zone, its chance of intercepting
+   *  times the dice it would have over the mover (it defends, so ties are its win, 16.2), 6 a die. */
+  static double interceptRisk(String pw, String from, String to, int dice) {
+    if (!Data.SEAS.containsKey(to) || ownDice(pw, to) > 0) return 0;
+    double risk = 0;
+    for (String a : Naval.adjacent(to)) {
+      if (a.equals(from)) continue;
+      final int[] e = enemyFleet(pw, a);
+      if (e[0] > 0) risk += pIntercept(e[1]) * Math.max(0, e[0] - dice + 1) * 6;
+    }
+    return risk;
+  }
+
+  /** Every way by sea from a port to a sea zone, 3 zones or fewer, never twice through a zone (16.1). */
+  static List<List<String>> seaRoutes(String from, String zone) {
+    final List<List<String>> out = new ArrayList<>();
+    final Data.Space port = Data.SPACES.get(from);
+    if (port == null) return out;
+    final java.util.ArrayDeque<List<String>> q = new java.util.ArrayDeque<>();
+    for (String z : port.seas) q.add(List.of(z));
+    while (!q.isEmpty()) {
+      final List<String> path = q.poll();
+      final String last = path.get(path.size() - 1);
+      if (last.equals(zone)) { out.add(path); continue; }
+      if (path.size() >= 3) continue;
+      for (String n : Data.SEA_ADJ.getOrDefault(last, Set.of())) {
+        if (path.contains(n)) continue;
+        final List<String> next = new ArrayList<>(path);
+        next.add(n);
+        q.add(next);
+      }
+    }
+    return out;
+  }
+
+  /** What a crossing by this route costs the power: a CP for each sea zone and the landing (16.3), and a naval unit
+   *  for each unit a zone takes to hold (holdUnits); -1 when a zone holds enemy ships it can't sail a transport
+   *  through (it would have to beat them first), or it has too few naval units for the whole route. */
+  static int routeCost(String pw, List<String> path, int ships) {
+    int hold = 0;
+    for (String z : path) {
+      if (enemyFleet(pw, z)[0] > 0) return -1;
+      hold += holdUnits(pw, z);
+    }
+    if (path.size() > 1 && ships < hold || path.size() == 1 && ships > 0 && ships < hold) return -1;
+    return 2 * (path.size() + 1) + hold;
+  }
+
+  /** Naval units of the power on the map. */
+  static int fleet(String pw) {
+    int ships = 0;
+    for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (Naval.isNaval(g) && pw.equals(Naval.owner(g)) && !Naval.where(g).isEmpty()) ships++;
+    return ships;
+  }
+
   /** The port an army of the power would sail from for the target and the sea zones it would cross (16.3): the
-   *  shortest crossing of 3 sea zones or fewer (Mark, 2026-12-16) from a port it controls holding 3 units or more, for
-   *  a target no army of its own stands within 4 land steps of; null when the target is reached by land or no army is
-   *  in such a port. A crossing needs a naval unit in every zone (16.3 step 2), so one of 2 or 3 zones is planned
-   *  only with that many naval units on the map. */
-  static String[] crossing(String pw, Data.Space target) {
+   *  cheapest crossing of 3 sea zones or fewer (routeCost: CP and the ships each zone takes to hold, so a longer way
+   *  round a waiting enemy fleet can beat the short one) from a port it controls holding 3 units or more, for a
+   *  target no army of its own stands within 4 land steps of; null when the target is reached by land, no army is in
+   *  such a port or every route is closed. minUnits 0: the supply line of an army already outside the target (12.1). */
+  static String[] crossing(String pw, Data.Space target) { return crossing(pw, target, 3); }
+
+  static String[] crossing(String pw, Data.Space target, int minUnits) {
     final List<String> t = List.of(target.name);
     String[] best = null;
-    for (Data.Space s : Data.SPACES.values()) {
+    int bestCost = 0;
+    if (minUnits > 0) for (Data.Space s : Data.SPACES.values()) {
       if (s == target || unitsAt(pw, s) < 2) continue;
       if (steps(s.name, t) <= 4) return null;
     }
-    int ships = 0;
-    for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (Naval.isNaval(g) && pw.equals(Naval.owner(g)) && !Naval.where(g).isEmpty()) ships++;
+    final int ships = fleet(pw);
     for (Data.Space s : Data.SPACES.values()) {
-      if (s == target || s.seas.isEmpty() || !pw.equals(Engine.control(s)) || unitsAt(pw, s) < 3 || Land.besieged(s.name, pw)) continue;
+      if (s == target || s.seas.isEmpty() || !pw.equals(Engine.control(s)) || unitsAt(pw, s) < minUnits || Land.besieged(s.name, pw)) continue;
+      if (!Land.loc(pw, s)) continue;                                  // the siege after the landing needs it (12.1, 15.1)
       for (String z : target.seas) {
-        final List<String> path = seaPath(pw, s.name, z);
-        if (path == null || path.size() > 3 || path.size() > 1 && ships < path.size()) continue;
-        if (best == null || path.size() < best[1].split(",").length) best = new String[] {s.name, String.join(",", path)};
+        for (List<String> path : seaRoutes(s.name, z)) {
+          final int cost = routeCost(pw, path, ships);
+          if (cost < 0) continue;
+          if (best == null || cost < bestCost) { best = new String[] {s.name, String.join(",", path)}; bestCost = cost; }
+        }
       }
     }
     return best;
@@ -554,7 +648,9 @@ final class Policy {
         for (String x : s.seas) if (ownDice(pw, x) > ownDice(pw, z)) z = x;   // join the squadrons already there
         out.merge(z, Land.squadrons(pw, s, false) <= Land.squadrons(ctl, s, true) ? 10 : 11, Math::max);
       }
-      final String[] c = crossing(pw, s);
+      String[] c = crossing(pw, s);
+      // landed with no way back by land: the sea zones stay held, or the assault has no line of communication (12.1, 15.1)
+      if (c == null && outside && !Land.loc(pw, s)) c = crossing(pw, s, 0);
       if (c != null) for (String z : c[1].split(",")) out.merge(z, 8, Math::max);
     }
     for (String z : Data.SEAS.keySet()) {
@@ -580,20 +676,23 @@ final class Policy {
     if (!pw.equals(power)) return 2;
     final Map<String, Integer> needs = seaNeeds(pw);
     if (needs.isEmpty()) return 2;
-    // a zone it wants keeps one naval unit; the rest may go on to the next zone of a crossing (16.3 step 2). From
-    // anywhere else the whole stack moves
+    // a zone it wants keeps the naval units that hold it (holdUnits: one, or a match for the enemy fleet next to it);
+    // the rest may go on to the next zone of a crossing (16.3 step 2). From anywhere else the whole stack moves
     final boolean hold = needs.containsKey(from);
-    if (hold ? n < 1 || n != Naval.free(from, power) - 1 || ownDice(pw, from) == 0 || enemyDice(pw, from) > 0 || needs.get(from) >= 10
+    if (hold ? n < 1 || n != Naval.free(from, power) - holdUnits(pw, from) || ownDice(pw, from) == 0 || enemyDice(pw, from) > 0 || needs.get(from) >= 10
              : n < Naval.free(from, power)) return hold ? 1 : 2;
     if (enemyDice(pw, to) > 0 && !needs.containsKey(to)) return 1;
     if (hold && !(needs.containsKey(to) && needs.get(to) == 8 && ownDice(pw, to) == 0 && enemyDice(pw, to) == 0)) return 1;
-    if (needs.containsKey(to) && (ownDice(pw, to) == 0 || enemyDice(pw, to) > 0 || needs.get(to) == 10)) return 24 + needs.get(to) + Math.min(n, 4);
+    // an enemy fleet next to the zone may intercept a stack that arrives where no friendly ship stands (16.1 step 4)
+    final int all = Naval.ships(Naval.of(from, pw));
+    final double risk = interceptRisk(pw, from, to, all == 0 ? 0 : ownDice(pw, from) * n / all);
+    if (needs.containsKey(to) && (ownDice(pw, to) == 0 || enemyDice(pw, to) > 0 || needs.get(to) == 10)) return Math.max(1, 24 + needs.get(to) + Math.min(n, 4) - risk);
     if (!Data.SEAS.containsKey(to)) return 2;                                // a port leads nowhere new
     double best = 2;
     for (Map.Entry<String, Integer> e : needs.entrySet()) {
       if (e.getValue() == 11 || ownDice(pw, e.getKey()) > 0 && enemyDice(pw, e.getKey()) == 0 && e.getValue() != 10) continue;
       final List<String> a = seaPath(pw, from, e.getKey()), b = seaPath(pw, to, e.getKey());
-      if (a != null && b != null && b.size() < a.size()) best = Math.max(best, 18 + e.getValue() / 2.0 + Math.min(n, 4));
+      if (a != null && b != null && b.size() < a.size()) best = Math.max(best, 18 + e.getValue() / 2.0 + Math.min(n, 4) - risk);
     }
     return best;
   }
@@ -607,7 +706,7 @@ final class Policy {
       if (from.isEmpty()) continue;
       final int all = Naval.ships(Naval.of(from, pw));
       for (String to : Naval.adjacent(from)) {
-        for (int n = all; n >= Math.max(1, all - 1); n--) {
+        for (int n = all; n >= 1; n--) {
           if (!Naval.moveBlock(pw, from, to, n, pw).isEmpty()) continue;
           if (fleetAdd(pw, from, to, pw, n) >= 16) return true;
         }
@@ -630,12 +729,37 @@ final class Policy {
     for (String o : Land.powersIn(to, null)) if (Land.atWar(mover, o)) enemy += Land.units(Land.army(to, o, null));
     final String ctl = Engine.control(to);
     final boolean short_ = guardShort(mover, from, unitsAt(mover, from) - ours);
+    final double landing = landingRisk(mover, to, ours, enemy);
     if (ctl != null && !ctl.isEmpty() && Land.atWar(mover, ctl)) {
       if (ours < enemy + 3 || short_) return 3;
-      return (to.fortified() ? 32 : 30) + (openTargets(mover).contains(toName) ? 12 : to.key() ? 6 : 0) - (cost - 2);
+      if (!Land.loc(mover, from)) return 3;   // no line of communication after landing: no assault, no control (12.1)
+      return Math.max(3, (to.fortified() ? 32 : 30) + (openTargets(mover).contains(toName) ? 12 : to.key() ? 6 : 0) - (cost - 2) - landing);
     }
     if (enemy > 0) return 3;
-    return capitalInDanger(mover, to) && !short_ ? 34 - cost : 3;
+    return capitalInDanger(mover, to) && !short_ ? Math.max(3, 34 - cost - landing) : 3;
+  }
+
+  /** What an interception on landing is expected to cost (16.3 step 3: the move into the port is a Move action, so
+   *  enemy stacks next to it may intercept, 13.2; step 4: a lost field battle there eliminates every unit carried and
+   *  captures the leaders). The chance that any enemy army next to the port intercepts (its best battle rating, +1
+   *  for Ottoman cavalry), times 30 when the biggest of them with the units already there would match the landing
+   *  force, 10 when it would come within 2. */
+  static double landingRisk(String mover, Data.Space to, int ours, int there) {
+    double none = 1;
+    int worst = 0;
+    for (String n : to.adjacent) {
+      if (to.passes.contains(n)) continue;                           // never across a pass (13.2)
+      final Data.Space s = Data.SPACES.get(n);
+      for (String o : Land.ORDER) {
+        if (!Land.atWar(o, mover) || Land.besieged(n, o)) continue;
+        final List<VASSAL.counters.GamePiece> a = Land.army(s, o, false);
+        if (Land.units(a) == 0) continue;
+        none *= 1 - pIntercept(Land.bestBattle(a) + ("Ottoman".equals(o) && Land.cavalry(a) ? 1 : 0));
+        worst = Math.max(worst, Land.units(a));
+      }
+    }
+    if (worst == 0) return 0;
+    return (1 - none) * (ours <= there + worst ? 30 : ours <= there + worst + 2 ? 10 : 0);
   }
 
   /** Building a squadron in the port (17.2, 2 CP): when a blockade or a crossing wants ships the power can't bring
