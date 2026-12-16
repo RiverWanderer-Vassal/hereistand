@@ -1018,7 +1018,9 @@ final class Military {
         final boolean cav = "Ottoman".equals(st[1]) && !Engine.twoPlayer();                       // the Ottoman gets cavalry (card 70)
         Command c = Events.done();
         if (!st[1].equals(Engine.control(s))) c = c.append(Land.control(st[1], s));                // next to Lyon: control comes with them
-        return c.append(Diplo.leader("Renegade leader", s)).append(Diplo.units(st[1] + (cav ? " cavalry" : " mercenary"), 3, s))
+        // the Renegade leader is the playing power's until he leaves (card 70); Mark's game 26121602: as an independent he
+        // made Calais "hold an enemy", so England had no line of communication to Brussels
+        return c.append(Engine.set("Renegade", st[1])).append(Diplo.leader("Renegade leader", s)).append(Diplo.units(st[1] + (cav ? " cavalry" : " mercenary"), 3, s))
                 .append(Setup.say("Charles Bourbon: the Renegade leader and 3 " + Diplo.adj(st[1]) + (cav ? " cavalry" : " mercenaries") + " enter " + s.name + "; he leaves at the end of the turn (card 70)."));
       }
       case "rebels": {

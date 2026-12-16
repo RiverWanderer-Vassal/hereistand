@@ -614,12 +614,16 @@ final class Guide {
           if (f.getItemCount() > 0) mv.add(f);
         }
         if (mv.getItemCount() > 0) m.add(mv);
-        final javax.swing.JMenu ct = new javax.swing.JMenu(pw + ": control an unfortified space or remove unrest (1 CP)");
+        // removing unrest has its own menu, and its spaces are lit on the map (12.4; Mark's game 26121602: "England not
+        // able to suppress unrest (in an obvious way) by an adjacent land unit (though in a hidden away menu it was possible)")
+        final javax.swing.JMenu un = new javax.swing.JMenu(pw + ": remove unrest (1 CP)");
+        final javax.swing.JMenu ct = new javax.swing.JMenu(pw + ": control an unfortified space (1 CP)");
         for (Data.Space s : Data.SPACES.values()) {
           boolean ok = Land.controlBlock(pw, s).isEmpty();
           for (String x : Land.ORDER) ok |= !x.equals(pw) && Land.controls(pw, x) && Land.controlBlock(x, s).isEmpty();
-          if (ok) ct.add(item(s.name, "spend", "Control unfortified space", s.name));
+          if (ok) (Land.unrest(s) ? un : ct).add(item(s.name, "spend", "Control unfortified space", s.name));
         }
+        if (un.getItemCount() > 0) m.add(un);
         if (ct.getItemCount() > 0) m.add(ct);
       }
       if (!Actions.played().isEmpty()) m.add(item("End the " + pw + " impulse", "done"));   // no card yet: play one or pass (11; Mark refused 3 times)
