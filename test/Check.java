@@ -2393,7 +2393,9 @@ public class Check extends VassalTest {
           final java.awt.image.BufferedImage pic = javax.imageio.ImageIO.read(new java.net.URL(im.group(1)));
           final java.awt.Color c = new java.awt.Color(pic.getRGB((int) (pic.getWidth() * 0.13), pic.getHeight() / 2), true);
           System.out.println("  Wittenberg marker picture at the hex body: " + c);
-          expect("the hover picture is the marker's Protestant (white) side (2.4)", c.getRed() > 220 && c.getGreen() > 220 && c.getBlue() > 200, true);
+          // GMT's marker pictures come with the art (ART_DIR); GitHub builds draw placeholders with no white face
+          if (System.getenv("ART_DIR") != null && !System.getenv("ART_DIR").isEmpty())
+            expect("the hover picture is the marker's Protestant (white) side (2.4)", c.getRed() > 220 && c.getGreen() > 220 && c.getBlue() > 200, true);
           javax.swing.SwingUtilities.invokeAndWait(() -> {
             try {
               final javax.swing.JToolTip tip = new javax.swing.JToolTip();
