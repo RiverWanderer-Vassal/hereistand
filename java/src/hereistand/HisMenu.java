@@ -317,7 +317,11 @@ public class HisMenu extends MenuDisplayer {
     // a card's two plays side by side, Event and CP, each greyed with its reason when it can't be played (Fable review
     // U2: cards were played for CP, undone and replayed as events 17 times in one game)
     final String why = p == null ? "" : eventWhyNot(p, acts);
-    final String[] ev = acts.stream().filter(o -> "event".equals(o[1])).findFirst().orElse(null),
+    // the event's plays: one, or Six Wives of Henry VIII's options (war on France, the Hapsburgs or Scotland, or the
+    // marriage from Turn 2; card 3, 21.3), chosen from a list under the Event button
+    final List<String[]> evs = new ArrayList<>();
+    for (String[] o : acts) if (isEvent(o[1])) evs.add(o);
+    final String[] ev = evs.isEmpty() ? null : evs.get(0),
                    cp = acts.stream().filter(o -> "cp".equals(o[1])).findFirst().orElse(null);
     if (p != null && "card".equals(String.valueOf(p.getProperty("Kind"))) && (ev != null || cp != null)) {
       final JPopupMenu menu = pop;
@@ -326,7 +330,19 @@ public class HisMenu extends MenuDisplayer {
       final javax.swing.JButton eb = new javax.swing.JButton("<html><center><b>Event</b></center></html>");
       eb.setEnabled(ev != null);
       eb.setToolTipText(ev != null ? "Play " + Engine.name(p) + " as its event" : why.isEmpty() ? "Not playable as an event now" : why);
-      if (ev != null) eb.addActionListener(a -> { menu.setVisible(false); Guide.run("event", Arrays.copyOfRange(ev, 2, ev.length)); });
+      if (evs.size() == 1) eb.addActionListener(a -> { menu.setVisible(false); Guide.run(ev[1], Arrays.copyOfRange(ev, 2, ev.length)); });
+      else if (evs.size() > 1) {
+        final List<JMenuItem> choices = items(evs);
+        eb.addActionListener(a -> {
+          final java.awt.Component inv = menu.getInvoker();
+          final Point at = eb.getLocationOnScreen();
+          menu.setVisible(false);
+          final JPopupMenu which = new JPopupMenu();
+          for (JMenuItem it : choices) which.add(it);
+          javax.swing.SwingUtilities.convertPointFromScreen(at, inv);
+          which.show(inv, at.x, at.y + eb.getHeight());
+        });
+      }
       final javax.swing.JButton cb = new javax.swing.JButton("<html><center><b>" + Worms.cp(p) + " CP</b></center></html>");
       cb.setEnabled(cp != null);
       cb.setToolTipText(cp != null ? cp[0] : "Not playable for CP now");
@@ -334,7 +350,7 @@ public class HisMenu extends MenuDisplayer {
       two.add(eb);
       two.add(cb);
       pop.insert(two, i++);
-      acts.removeIf(o -> o == ev || o == cp);
+      acts.removeIf(o -> evs.contains(o) || o == cp);
     }
     else if (!why.isEmpty()) {   // the event can't happen now: say so, greyed, with the reason on hover
       final JMenuItem no = new JMenuItem("Play as an event (not now)");
@@ -511,7 +527,7 @@ public class HisMenu extends MenuDisplayer {
   /** Why this card in the active power's hand can't be played as an event now, when its other plays are offered; else "". */
   static String eventWhyNot(GamePiece p, List<String[]> acts) {
     if (!"card".equals(String.valueOf(p.getProperty("Kind"))) || !Engine.enforced()) return "";
-    if (acts.stream().noneMatch(o -> "cp".equals(o[1])) || acts.stream().anyMatch(o -> "event".equals(o[1]))) return "";
+    if (acts.stream().noneMatch(o -> "cp".equals(o[1])) || acts.stream().anyMatch(o -> isEvent(o[1]))) return "";
     final String pw = Actions.active();
     if (!Actions.eventCards(pw).contains(p)) return "";
     final int num = Engine.cardNumber(p);
@@ -519,9 +535,13 @@ public class HisMenu extends MenuDisplayer {
     return Events.block(num, pw);
   }
 
+  /** A play of the card as its event: "event", or Six Wives of Henry VIII's declaration of war (card 3, 21.3). */
+  static boolean isEvent(String action) { return "event".equals(action) || "sixwives".equals(action); }
+
   private static String text(String[] o, boolean card) {
     if (card && "cp".equals(o[2])) return "Play for CP: " + o[1];
-    if (card && "event".equals(o[2])) return "Play as an event";
+    if (card && "sixwives".equals(o[2])) return "Event: war on " + (o.length > 3 ? o[3] : "") + ", then 5 CP";
+    if (card && "event".equals(o[2])) return o[1].startsWith("3 Six Wives") ? "Event: advance Henry's marriage" : "Play as an event";
     final String[] path = o[0].split(" > ");
     int k = path.length - 1;
     // "French language zone (17)" is only the long list's grouping (17 spaces), not the step: name the step itself,

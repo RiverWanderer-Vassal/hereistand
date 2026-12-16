@@ -481,6 +481,23 @@ final class Guide {
                              : Events.block(num, pw);
           final Data.Card dc = Data.CARDS.get(Engine.name(c));
           final boolean mand = dc != null && "Mandatory".equals(dc.type());   // event first, then 2 CP (6.1)
+          if (num == 3 && !Engine.twoPlayer()) {
+            // Six Wives of Henry VIII is one event with two options (card 3 text, 21.3): the marriage from Turn 2 on, OR
+            // war on France, the Hapsburgs or Scotland then 5 CP. Both are its event, side by side (Mark, 2026-12-16:
+            // "1 event not playable now" listed it on Turn 1 while the war was open)
+            final java.util.List<String> wars = new java.util.ArrayList<>();
+            for (String t : new String[] {"France", "Hapsburg", "Scotland"}) {
+              if (!Engine.enforced() || Segments.dowBlock(pw, t, false).isEmpty()) {
+                ev.add(item(Engine.name(c) + ": war on " + t + ", then 5 CP", "sixwives", t));
+                wars.add(t);
+              }
+            }
+            final JMenuItem wed = item(Engine.name(c) + ": advance Henry's marriage" + (why.isEmpty() ? "" : " (not now)"), "event", Engine.name(c));
+            if (!why.isEmpty()) { wed.setEnabled(false); wed.setToolTipText(why); }
+            ev.add(wed);
+            if (!why.isEmpty() && wars.isEmpty()) notNow.add(Engine.name(c) + ": " + why + " No declaration of war is open either (9.6).");
+            continue;
+          }
           final JMenuItem ei = item(Engine.name(c) + (mand ? " (Mandatory: event, then 2 CP)" : "") + (why.isEmpty() ? "" : " (not now)"), "event", Engine.name(c));
           if (!why.isEmpty()) { ei.setEnabled(false); ei.setToolTipText(why); notNow.add(Engine.name(c) + ": " + why); }
           ev.add(ei);
@@ -492,13 +509,6 @@ final class Guide {
           cp.add(item(Engine.name(c) + " (" + Worms.cp(c) + " CP)", "cp", Engine.name(c)));
         }
         m.add(cp);
-        if ("England".equals(pw) && !Engine.twoPlayer() && Actions.inHandNamed(pw, "3 Six Wives of Henry VIII")) {
-          final javax.swing.JMenu sw = new javax.swing.JMenu("England: Six Wives of Henry VIII, declare war then 5 CP");
-          for (String t : new String[] {"France", "Hapsburg", "Scotland"}) {
-            if (Segments.dowBlock(pw, t, false).isEmpty()) sw.add(item("War on " + t + ", then 5 CP", "sixwives", t));
-          }
-          if (sw.getItemCount() > 0) m.add(sw);
-        }
       }
       else if (Actions.cp() > 0 && p == null) {
         final javax.swing.JMenu sp = new javax.swing.JMenu(pw + ": spend CP (" + Actions.cp() + " left)");

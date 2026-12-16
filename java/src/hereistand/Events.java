@@ -198,7 +198,7 @@ final class Events {
         return set("trent", "Papacy", "4", "").append(Setup.say("Council of Trent: the Papacy chooses up to 4 uncommitted debaters, then the Protestant up to 2 (card 17)."))
                .append(skipIfStuck());
       case 39:
-        return commit("Melanchthon").append(Engine.set("Augsburg", "true"))
+        return commit("Melanchthon").append(Engine.set("Augsburg", "true")).append(turnEffect("Augsburg Confession active"))
                .append(Setup.say("Augsburg Confession: for the rest of the turn, -1 to each Papal roll in Counter Reformation attempts,"
                                  + " and 1 less die when the Papacy calls a debate (card 39)."));
       case 41: return set("marburg", "Protestant", "0", "").append(Setup.say("Marburg Colloquy: the Protestant commits 1 debater from each pair (card 41).")).append(marburgAuto());
@@ -265,7 +265,7 @@ final class Events {
         return commit("Luther").append(attempts("Reformation", ALL_ZONES, 5, "", "Katherina Bora: 5 Reformation attempts in all language zones (card 85)."));
       case 88: return unrestStep(pw, "peasants", 5, "Peasants' War: unrest on up to 5 unoccupied German-speaking spaces (card 88).");
       case 90:
-        return Engine.set("PrintingPress", "true")
+        return Engine.set("PrintingPress", "true").append(turnEffect("Printing Press active"))
                .append(attempts("Reformation", ALL_ZONES, 3, "", "Printing Press: 1 extra die in Reformation attempts for the rest of the turn;"
                                 + " 3 Reformation attempts in all language zones now (card 90)."));
       default: return Military.start(n, pw, rng);
@@ -772,5 +772,26 @@ final class Events {
         return m != null ? m : Engine.refuse("No event is waiting for a choice.");
       }
     }
+  }
+
+  /** Augsburg Confession, Printing Press and The Wartburg last to the end of the turn: their marker goes on the Turn
+   *  Track box of this turn while it holds, and comes off in the next Card Draw Phase (6.1; Mark, 2026-12-16). */
+  static final List<String> TURN_EFFECTS = List.of("Printing Press active", "Augsburg Confession active", "Wartburg played");
+
+  static Command turnEffect(String marker) {
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    final int[] at = Setup.region(Religion.EUROPE, "Turn " + Engine.turn());
+    if (m == null || at == null) return new NullCommand();
+    for (GamePiece g : Engine.pieces(m)) if (marker.equals(Engine.name(g))) return new NullCommand();   // already there
+    final GamePiece g = Religion.clone(marker);
+    if (g == null) return new NullCommand();
+    // below the Turn marker, one row each, clear of Thomas More (+30)
+    return m.placeOrMerge(g, new java.awt.Point(at[0], at[1] + 80 + 50 * TURN_EFFECTS.indexOf(marker)));
+  }
+
+  static Command clearTurnEffects() {
+    Command c = new NullCommand();
+    for (String n : TURN_EFFECTS) c = c.append(Rulers.removeNamed(n));
+    return c;
   }
 }
