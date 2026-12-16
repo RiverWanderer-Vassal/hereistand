@@ -2285,6 +2285,41 @@ public class Check extends VassalTest {
         } catch (Exception e) { throw new RuntimeException(e); }
       });
       expect("clicking Six Wives of Henry VIII in the hand offers its declaration of war (card 3)", swWar[0], true);
+      // Mark, 2026-12-16: on Turn 1 the choice window said "1 event not playable now: Six Wives" and the hand's Event
+      // button was greyed, though the war is the card's event (card 3 text, 21.3). As a player sees it: the Event
+      // button is live, the war is listed with the events, and Six Wives is not among the events not playable now
+      final java.lang.reflect.Method optM = Class.forName("hereistand.Guide", true, cl).getDeclaredMethod("personOptions");
+      optM.setAccessible(true);
+      final java.lang.reflect.Method cpM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("cardPlays", javax.swing.JPopupMenu.class, VASSAL.counters.GamePiece.class, List.class, int.class);
+      cpM.setAccessible(true);
+      final java.lang.reflect.Field nnF = Class.forName("hereistand.Guide", true, cl).getDeclaredField("NOT_NOW");
+      nnF.setAccessible(true);
+      final boolean[] seen = new boolean[3];
+      final String[] notNowSw = {""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (Object o : (List<?>) optM.invoke(null)) {
+            final String[] a = (String[]) o;
+            if ("sixwives".equals(a[2]) && "Scotland".equals(a[3]) && a[0].endsWith("play a card as an event") && a[1].startsWith("3 Six Wives")) seen[0] = true;
+          }
+          for (Object l : (List<?>) ((java.util.Map<?, ?>) nnF.get(null)).get("England")) if (String.valueOf(l).startsWith("3 Six Wives")) notNowSw[0] = String.valueOf(l);
+          for (Object g : (List<?>) handM.invoke(null, "England")) {
+            if (!String.valueOf(((VASSAL.counters.GamePiece) g).getName()).startsWith("3 Six Wives")) continue;
+            final javax.swing.JPopupMenu pop = new javax.swing.JPopupMenu();
+            cpM.invoke(null, pop, g, new java.util.ArrayList<>((List<?>) ofM2.invoke(null, g)), 0);
+            for (java.awt.Component k : pop.getComponents()) {
+              if (!(k instanceof javax.swing.JPanel)) continue;
+              final java.awt.Component eb = ((javax.swing.JPanel) k).getComponent(0);
+              seen[1] = true;
+              seen[2] = eb.isEnabled();
+            }
+          }
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("Six Wives' war is listed with England's events (card 3, 21.3)", seen[0], true);
+      expect("Six Wives is not among the events not playable now while its war is open (card 3)", notNowSw[0], "");
+      expect("the hand's Event | CP row is shown for Six Wives (card 3)", seen[1], true);
+      expect("the hand's Event button is live for Six Wives on Turn 1: its war is the event (card 3, 21.3)", seen[2], true);
     }
     final String sw = run.apply("sixwives", new String[] {"Scotland"});
     logged("Six Wives: war on Scotland, then 5 CP (card 3)", sw, "England plays 3 Six Wives of Henry VIII to declare war on Scotland, then 5 CP (card 3, 21.3).");
