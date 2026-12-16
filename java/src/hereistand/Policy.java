@@ -450,6 +450,229 @@ final class Policy {
     return 2;
   }
 
+  // ------------------------------------------------------------------ fleets (15.1, 16.1 to 16.4, 17.2; Mark,
+  // 2026-12-16: every bot builds squadrons, moves its fleets and uses naval transport, not only the Ottoman corsairs)
+
+  /** Naval combat dice of the powers at war with this one in a location (16.2; +1 for the defender of a port). */
+  static int enemyDice(String pw, String loc) {
+    final List<VASSAL.counters.GamePiece> e = new ArrayList<>();
+    for (VASSAL.counters.GamePiece g : Naval.at(loc)) if (Naval.isNaval(g) || Naval.isNavalLeader(g)) if (Land.atWar(pw, Naval.owner(g))) e.add(g);
+    return Naval.ships(e) == 0 ? 0 : Naval.dice(e) + (Naval.isPort(loc) ? 1 : 0);
+  }
+
+  /** The power's own naval combat dice in a location. */
+  static int ownDice(String pw, String loc) {
+    final List<VASSAL.counters.GamePiece> m = Naval.of(loc, pw);
+    return Naval.ships(m) == 0 ? 0 : Naval.dice(m);
+  }
+
+  /** Dice the power could bring into a sea zone with one Naval Move: those there and those next to it (16.1). */
+  static int reachDice(String pw, String zone) {
+    int n = ownDice(pw, zone);
+    for (String a : Naval.adjacent(zone)) n += ownDice(pw, a);
+    return n;
+  }
+
+  /** Sea zones from a location to a sea zone, each next to the last (16.1), through zones free of a stronger enemy;
+   *  empty when the location is the zone, null when there is no way within 4. */
+  static List<String> seaPath(String pw, String from, String zone) {
+    if (from.equals(zone)) return List.of();
+    final Map<String, String> prev = new java.util.HashMap<>();
+    final java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(List.of(from));
+    final Map<String, Integer> d = new java.util.HashMap<>(Map.of(from, 0));
+    while (!q.isEmpty()) {
+      final String n = q.poll();
+      if (d.get(n) >= 4) continue;
+      for (String m : Naval.adjacent(n)) {
+        if (!Data.SEAS.containsKey(m) || d.containsKey(m)) continue;
+        d.put(m, d.get(n) + 1);
+        prev.put(m, n);
+        if (m.equals(zone)) {
+          final java.util.LinkedList<String> out = new java.util.LinkedList<>();
+          for (String x = m; !x.equals(from); x = prev.get(x)) out.addFirst(x);
+          return out;
+        }
+        q.add(m);
+      }
+    }
+    return null;
+  }
+
+  /** The fortified ports the power campaigns for by sea: its open targets, and any enemy port it stands outside. */
+  static List<Data.Space> seaTargets(String pw) {
+    final List<Data.Space> out = new ArrayList<>();
+    final List<String> open = openTargets(pw);
+    for (Data.Space s : Data.SPACES.values()) {
+      if (s.seas.isEmpty() || !s.fortified()) continue;
+      final String c = Engine.control(s);
+      if (c == null || c.isEmpty() || c.equals(pw) || !Land.atWar(pw, c)) continue;
+      if (open.contains(s.name) || Land.units(Land.army(s, pw, false)) > 0) out.add(s);
+    }
+    return out;
+  }
+
+  /** The port an army of the power would sail from for the target and the sea zones it would cross (16.3): the
+   *  crossing of one sea zone from a port it controls holding 3 units or more (one fleet holds one zone; a longer
+   *  crossing wants a fleet in every zone and a CP for each), for a target no army of its own stands within 4 land
+   *  steps of; null when the target is reached by land or no army is in such a port. */
+  static String[] crossing(String pw, Data.Space target) {
+    final List<String> t = List.of(target.name);
+    String[] best = null;
+    for (Data.Space s : Data.SPACES.values()) {
+      if (s == target || unitsAt(pw, s) < 2) continue;
+      if (steps(s.name, t) <= 4) return null;
+    }
+    for (Data.Space s : Data.SPACES.values()) {
+      if (s == target || s.seas.isEmpty() || !pw.equals(Engine.control(s)) || unitsAt(pw, s) < 3 || Land.besieged(s.name, pw)) continue;
+      for (String z : target.seas) {
+        final List<String> path = seaPath(pw, s.name, z);
+        if (path == null || path.size() != 1) continue;
+        if (best == null || path.size() < best[1].split(",").length) best = new String[] {s.name, String.join(",", path)};
+      }
+    }
+    return best;
+  }
+
+  /** The sea zones the power wants its ships in now, each with its weight. A fleet in such a zone stays there, so two
+   *  wants never pull one fleet to and fro (seeded games: the Ottoman squadrons went Ionian Sea, Adriatic Sea and back
+   *  all turn):
+   *  - a blockade (15.1): it stands outside an enemy port whose squadrons in port stop the assault, so it needs more
+   *    squadrons than those in the sea zones next to the port (weight 10; 11 once it has them);
+   *  - a crossing (16.3): each sea zone between its army's port and a target that it can't reach by land (8);
+   *  - a fight it should win (16.2): enemy ships at sea next to its ports or its siege, corsairs above all, when it
+   *    can bring 2 dice more than they roll (6 to 9). */
+  static Map<String, Integer> seaNeeds(String pw) {
+    final Map<String, Integer> out = new java.util.LinkedHashMap<>();
+    for (Data.Space s : seaTargets(pw)) {
+      final String ctl = Engine.control(s);
+      final boolean outside = Land.units(Land.army(s, pw, false)) > 0;
+      if (outside && Land.squadrons(ctl, s, true) > 0) {
+        String z = s.seas.iterator().next();
+        for (String x : s.seas) if (ownDice(pw, x) > ownDice(pw, z)) z = x;   // join the squadrons already there
+        out.merge(z, Land.squadrons(pw, s, false) <= Land.squadrons(ctl, s, true) ? 10 : 11, Math::max);
+      }
+      final String[] c = crossing(pw, s);
+      if (c != null) for (String z : c[1].split(",")) out.merge(z, 8, Math::max);
+    }
+    for (String z : Data.SEAS.keySet()) {
+      final int e = enemyDice(pw, z);
+      if (e == 0) continue;
+      boolean matters = false, corsairs = false;
+      for (String a : Naval.adjacent(z)) {
+        final Data.Space port = Data.SPACES.get(a);
+        if (port == null) continue;
+        if (pw.equals(Engine.control(port)) || Land.units(Land.army(port, pw, false)) > 0) matters = true;
+      }
+      for (VASSAL.counters.GamePiece g : Naval.at(z)) if ("Ottoman corsair".equals(Engine.name(g))) corsairs = true;
+      if (matters && reachDice(pw, z) >= e + 2) out.merge(z, corsairs ? 9 : 6, Math::max);
+      else out.remove(z);                                              // never into a fleet it would not beat
+    }
+    return out;
+  }
+
+  /** A naval unit move a bot declares (16.1): the whole stack into a sea zone it wants ships in or a step nearer
+   *  one; never into enemy ships it would not beat, and never out of a zone it wants to hold. 16 or more is worth
+   *  declaring ("make the declared moves" is 15). */
+  static double fleetAdd(String pw, String from, String to, String power, int n) {
+    if (!pw.equals(power) || n < Naval.free(from, power)) return 2;
+    final Map<String, Integer> needs = seaNeeds(pw);
+    if (needs.isEmpty()) return 2;
+    if (needs.containsKey(from)) return 1;                                   // holding a zone it wants
+    if (enemyDice(pw, to) > 0 && !needs.containsKey(to)) return 1;
+    if (needs.containsKey(to) && (ownDice(pw, to) == 0 || enemyDice(pw, to) > 0 || needs.get(to) == 10)) return 24 + needs.get(to) + Math.min(n, 4);
+    if (!Data.SEAS.containsKey(to)) return 2;                                // a port leads nowhere new
+    double best = 2;
+    for (Map.Entry<String, Integer> e : needs.entrySet()) {
+      if (e.getValue() == 11 || ownDice(pw, e.getKey()) > 0 && enemyDice(pw, e.getKey()) == 0 && e.getValue() != 10) continue;
+      final List<String> a = seaPath(pw, from, e.getKey()), b = seaPath(pw, to, e.getKey());
+      if (a != null && b != null && b.size() < a.size()) best = Math.max(best, 18 + e.getValue() / 2.0 + Math.min(n, 4));
+    }
+    return best;
+  }
+
+  /** Whether a Naval Move action (1 CP) has a move worth declaring for the power. */
+  static boolean fleetUseful(String pw) {
+    if (seaNeeds(pw).isEmpty()) return false;
+    final Set<String> locs = new java.util.LinkedHashSet<>();
+    for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (Naval.isNaval(g) && pw.equals(Naval.owner(g))) locs.add(Naval.where(g));
+    for (String from : locs) {
+      if (from.isEmpty()) continue;
+      final int n = Naval.ships(Naval.of(from, pw));
+      for (String to : Naval.adjacent(from)) {
+        if (!Naval.moveBlock(pw, from, to, n, pw).isEmpty()) continue;
+        if (fleetAdd(pw, from, to, pw, n) >= 16) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Naval transport (16.3) for a bot: only where walking is no answer (the land way is longer than the CP spent, or
+   *  there is none), into an enemy's space it can take or besiege, or home to a capital in danger. A lost field battle
+   *  on landing eliminates every unit carried (16.3 step 4), so it lands on enemy units only with 3 more. */
+  static double transport(String pw, String fromName, String seas, String toName, String ids) {
+    final Data.Space from = Data.SPACES.get(fromName), to = Data.SPACES.get(toName);
+    if (from == null || to == null) return 3;
+    final List<VASSAL.counters.GamePiece> f = Land.byIds(ids);
+    final String mover = f.isEmpty() ? pw : Land.owner(f.get(0));
+    final int cost = seas.split(",").length + 1, ours = Land.units(f);
+    if (steps(fromName, List.of(toName)) <= cost + 1) return 3;
+    int enemy = 0;
+    for (String o : Land.powersIn(to, null)) if (Land.atWar(mover, o)) enemy += Land.units(Land.army(to, o, null));
+    final String ctl = Engine.control(to);
+    final boolean short_ = guardShort(mover, from, unitsAt(mover, from) - ours);
+    if (ctl != null && !ctl.isEmpty() && Land.atWar(mover, ctl)) {
+      if (ours < enemy + 3 || short_) return 3;
+      return (to.fortified() ? 32 : 30) + (openTargets(mover).contains(toName) ? 12 : to.key() ? 6 : 0) - (cost - 2);
+    }
+    if (enemy > 0) return 3;
+    return capitalInDanger(mover, to) && !short_ ? 34 - cost : 3;
+  }
+
+  /** Building a squadron in the port (17.2, 2 CP): when a blockade or a crossing wants ships the power can't bring
+   *  (40 or 34: it opens an assault or a landing), or against piracy (16.4 step 2: each squadron of the targeted power next to the zone rolls a die
+   *  against the corsairs, at war with the Ottoman or not; strategy notes: "a strong navy against piracy"), 2 a zone at most (30, 25: above a regular away from the front, 22).
+   *  Otherwise 8, as before. Nearer the zone is better. */
+  static double squadron(String pw, String where) {
+    final Data.Space s = Data.SPACES.get(where.contains("~") ? where.split("~")[0] : where);
+    if (s == null || s.seas.isEmpty()) return 8;
+    double best = 8;
+    for (Map.Entry<String, Integer> e : seaNeeds(pw).entrySet()) {
+      final String z = e.getKey();
+      if (e.getValue() < 8 || e.getValue() == 11 || e.getValue() == 8 && ownDice(pw, z) > 0) continue;
+      // ships that can come: none within 2 moves of the zone, or too few squadrons for the blockade
+      boolean near = false;
+      for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) {
+        if (!Naval.isNaval(g) || !pw.equals(Naval.owner(g)) || Naval.where(g).isEmpty()) continue;
+        final List<String> p = seaPath(pw, Naval.where(g), z);
+        if (p != null && p.size() <= 2 && ownDice(pw, z) == 0) near = true;
+      }
+      if (near && e.getValue() != 10) continue;
+      final List<String> p = seaPath(pw, s.name, z);
+      if (p == null) continue;
+      best = Math.max(best, (e.getValue() == 10 ? 40 : 34) + 3 - p.size());
+    }
+    if (!"Ottoman".equals(pw) && Rulers.barbary()) {
+      for (String z : s.seas) {
+        if (!Piracy.targets(z).contains(pw) || gather(z) == 0) continue;
+        int have = 0;
+        for (String a : Naval.adjacent(z)) for (VASSAL.counters.GamePiece g : Naval.of(a, pw)) if (Engine.name(g).endsWith(" squadron")) have++;
+        for (VASSAL.counters.GamePiece g : Naval.of(z, pw)) if (Engine.name(g).endsWith(" squadron")) have++;
+        if (have < 2) best = Math.max(best, have == 0 ? 30 : 25);
+      }
+    }
+    return best;
+  }
+
+  /** A naval interception (16.1 step 4) or avoiding battle at sea, by the dice: intercept or stay with as many dice
+   *  as the enemy rolls, otherwise let it pass or slip away. */
+  static double navalAnswer(String who, String what, String from, String to) {
+    switch (what) {
+      case "try": return ownDice(who, from) >= enemyDice(who, to) && ownDice(who, from) > 0 ? 12 : 3;
+      case "none": return 8;
+      default: return 5;
+    }
+  }
+
   // ------------------------------------------------------------------ Response cards (6.1)
 
   /** Whether the power is set against the other: at war, or the other is the runaway VP leader. */

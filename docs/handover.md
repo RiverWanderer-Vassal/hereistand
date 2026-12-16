@@ -43,8 +43,19 @@ Status on 10 December 2026:
   B7: Bot.score "piracy": VP 8 (3 once the Ottoman has 20 VP or leads by 3), squadron 6, card 4 (16.4's example).
   Seeded games before: France gave Plantations to England; the Hapsburgs' Halley's Comet hit the Protestant twice;
   Janissaries went to Scutari, Nezh, Larissa and Coron.
-- Still open from the review (Mark to say): B6 fleets (no bot but the Ottoman's corsairs sails, builds squadrons or uses
-  naval transport: 0 squadrons, 0 transports in two games), B8 the
+- v0.3.204, B6 fleets (Mark, 2026-12-16: "yes"). Policy "fleets" section: seaNeeds(power) = the sea zones it wants ships in:
+  a blockade (15.1; weight 10, 11 once it has more squadrons than those in the port), a one-zone crossing for an army
+  of 3 or more in a port to a target no army stands within 4 land steps of (crossing(), 8), and a fight it should win
+  (enemy ships beside its ports or siege, reachDice >= enemy dice + 2; corsairs 9, others 6). fleetAdd scores a declared
+  move (whole stack only; into a wanted zone 24+, a step nearer 18+; never out of a wanted zone, never into ships it
+  would not beat), fleetUseful gates the Naval Move action (37), transport() scores 16.3 (land way longer than the CP;
+  enemy space 30 to 44; on enemy units only with 3 more), squadron() the build (40 blockade, 34 crossing, 30/25 against
+  piracy for the first two beside a zone the corsairs can gather in), navalAnswer the interception.
+  First try had crossings of up to 3 zones: one fleet can hold one zone, so the Ottoman squadrons went Ionian Sea,
+  Adriatic Sea and back all turn. Hence one-zone crossings and "a fleet in a wanted zone stays".
+  Seeded games (seeds 3 and 7): before 0 transports and no naval combat; after, the Ottoman landed on Rhodes and Tunis,
+  12 naval combats in one game, no bot error.
+- Still open from the review (Mark to say): B8 the
   Two-Player Diplomatic deck steps are random; U5 a map pick is two clicks (space, then the pick), U6 Halley's Comet
   offers the player's own power.
 
