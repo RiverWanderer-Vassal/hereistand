@@ -1,3 +1,6 @@
+v0.3.209
+- Test reports: if the game-log zip can't be uploaded, the report still goes through, the "Report sent" message says the logs weren't attached, and the zip is kept in the Reports folder beside the game logs (core e022cd4).
+
 v0.3.208
 - Six Wives of Henry VIII: clicking the card in England's hand now offers its declaration of war (on France, the Hapsburgs or Scotland, then 5 CP) beside Event and CP; before, it was only in the choice window. Mark's report: "England want to home card for DoW. Module not allowing this."
 - Hovering over any space shows its name, home power, controller and religious influence (Catholic or Protestant), also where no control marker lies; the religion now comes from the board, not the marker.

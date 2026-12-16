@@ -15,6 +15,10 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Core sync e022cd4 (v0.3.209)
+- Core PR 58: vmcore Reports.deliver no longer swallows a refused zip upload (why issues 120-128 had "No files attached");
+  the zip stays in Reports/, the submit notes the service error. Flat zip entries.
+
 ## Six Wives from the hand; space hover (v0.3.208)
 - Mark's game 26121601 (issue 128, no log attached; comments only). HisMenu.of(card) matched options by card name; the
   "sixwives" option names its target, so a hand click on card 3 gave only Event | CP. Now matched for card 3.

@@ -64,7 +64,7 @@ final class CheckReports extends VassalTest {
     Files.write(new File(game, g + " chat.txt").toPath(), "<A> hello\n#comment (A, Turn 2): the bar hid the map\n".getBytes(StandardCharsets.UTF_8));
     Files.write(new File(game, g + ".jpg").toPath(), new byte[] {9});
     expect("Report logs: the log and chat zipped, no picture", String.join(",", zipNames((byte[]) m(rep, "zipLogs", File.class).invoke(null, game))),
-      g + "/" + g + " chat.txt," + g + "/" + g + ".vlog");
+      g + " chat.txt," + g + ".vlog");
 
     // the test report: asked only for a game that saw play; once one player has sent it, nobody is asked again
     final Method worth = m(test, "worthAsking", int.class, int.class);
@@ -94,6 +94,7 @@ final class CheckReports extends VassalTest {
       if (out.startsWith("saved ")) new File(out.substring(6).split("\n", 2)[0]).delete();
 
       final List<Map<String, Object>> calls = new CopyOnWriteArrayList<>();
+      final boolean[] refuse = { false };
       final com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
       final String base = "http://127.0.0.1:" + srv.getAddress().getPort();
       srv.createContext("/", ex -> {
@@ -109,8 +110,10 @@ final class CheckReports extends VassalTest {
           reply = "{\"reportId\":\"r1\",\"uploadToken\":\"tok\",\"uploads\":[" + (fm.find()
             ? "{\"name\":\"" + fm.group(1) + "\",\"url\":\"" + base + "/reports/r1/files/logs.zip\"}" : "") + "]}";
         } else if (path.equals("/reports/r1/submit")) reply = "{\"issue\":7,\"url\":\"https://example.org/7\"}";
+        final boolean no = refuse[0] && path.contains("/files/");
+        if (no) reply = "{\"error\":\"zip refused\"}";
         final byte[] b = reply.getBytes(StandardCharsets.UTF_8);
-        ex.sendResponseHeaders(201, b.length);
+        ex.sendResponseHeaders(no ? 400 : 201, b.length);
         ex.getResponseBody().write(b);
         ex.close();
       });
@@ -132,6 +135,20 @@ final class CheckReports extends VassalTest {
         expect("Test report: the crash trace", made.contains("java.lang.IllegalStateException: boom"), true);
         expect("Test report: the email goes to the service privately", made.contains("\"email\":\"tester@example.org\""), true);
         expect("Test report: the game's logs uploaded", paths(calls).contains("/files/"), true);
+        // the service refuses the zip: the report still goes, and the issue says why (the submit's note)
+        calls.clear();
+        refuse[0] = true;
+        final String noLogs = (String) m(test, "deliver", String.class, String.class, File.class, String.class, int.class, Throwable.class)
+          .invoke(null, "Good game.", "", vlog, "Turn 4", 37, null);
+        refuse[0] = false;
+        final java.lang.reflect.Field kept = rep.getDeclaredField("keptZip");
+        kept.setAccessible(true);
+        final File keptZip = (File) kept.get(null);
+        expect("Test report: refused logs kept on the computer", keptZip != null && keptZip.isFile(), true);
+        if (keptZip != null) keptZip.delete();
+        expect("Test report: sent when the logs are refused", noLogs, "sent #7 https://example.org/7");
+        final String submitted = calls.size() < 3 ? "" : new String((byte[]) calls.get(2).get("body"), StandardCharsets.UTF_8);
+        expect("Test report: the issue says why the logs are missing", submitted, "{\"note\":\"(logs not attached: zip refused)\"}");
       } finally { srv.stop(0); }
     } finally {
       if (was == null) System.clearProperty(relayProp); else System.setProperty(relayProp, was);
