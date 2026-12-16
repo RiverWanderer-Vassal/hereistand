@@ -2270,6 +2270,22 @@ public class Check extends VassalTest {
       }
       catch (Exception e) { throw new RuntimeException(e); }
     });
+    { // Mark, 2026-12-16: "England want to home card for DoW": a click on Six Wives in the hand offers the war too
+      final java.lang.reflect.Method handM = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("hand", String.class);
+      handM.setAccessible(true);
+      final java.lang.reflect.Method ofM2 = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("of", VASSAL.counters.GamePiece.class);
+      ofM2.setAccessible(true);
+      final boolean[] swWar = new boolean[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> {
+        try {
+          for (Object g : (List<?>) handM.invoke(null, "England")) {
+            if (!String.valueOf(((VASSAL.counters.GamePiece) g).getName()).startsWith("3 Six Wives")) continue;
+            for (Object o : (List<?>) ofM2.invoke(null, g)) if ("sixwives".equals(((String[]) o)[1])) swWar[0] = true;
+          }
+        } catch (Exception e) { throw new RuntimeException(e); }
+      });
+      expect("clicking Six Wives of Henry VIII in the hand offers its declaration of war (card 3)", swWar[0], true);
+    }
     final String sw = run.apply("sixwives", new String[] {"Scotland"});
     logged("Six Wives: war on Scotland, then 5 CP (card 3)", sw, "England plays 3 Six Wives of Henry VIII to declare war on Scotland, then 5 CP (card 3, 21.3).");
     logged("France may intervene without a card (card 3)", sw, "France may intervene for Scotland without playing a card (card 3; 9.6).");
@@ -2317,6 +2333,25 @@ public class Check extends VassalTest {
       });
       System.out.println("  control note: " + note[0] + " / " + note[1]);
       expect("hovering over a control marker shows its note (Mark)", String.valueOf(hoverNote[0]), String.valueOf(note[0]));
+      { // Mark, 2026-12-16: "Mouse over on locations does not show the religious side (when protestant)"
+        final java.lang.reflect.Method atM = Class.forName("hereistand.HisMenu", true, cl).getDeclaredMethod("noteAt", VASSAL.build.module.Map.class, java.awt.Point.class);
+        atM.setAccessible(true);
+        final java.lang.reflect.Method spM = Class.forName("hereistand.Religion", true, cl).getDeclaredMethod("protestant", Class.forName("hereistand.Data$Space", true, cl));
+        spM.setAccessible(true);
+        final java.lang.reflect.Field spF = Class.forName("hereistand.Data", true, cl).getDeclaredField("SPACES");
+        spF.setAccessible(true);
+        final Object wit = ((java.util.Map<?, ?>) spF.get(null)).get("Wittenberg");
+        final java.lang.reflect.Field fx = wit.getClass().getDeclaredField("x"), fy = wit.getClass().getDeclaredField("y");
+        fx.setAccessible(true); fy.setAccessible(true);
+        final int wx = fx.getInt(wit), wy = fy.getInt(wit);
+        final String[] wn = new String[1];
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try { wn[0] = String.valueOf(atM.invoke(null, VASSAL.build.module.Map.getMapById("Europe"), new java.awt.Point(wx, wy))); } catch (Exception e) { throw new RuntimeException(e); }
+        });
+        System.out.println("  Wittenberg note: " + wn[0]);
+        expect("hovering over a space shows its religious influence (2.3)", wn[0].contains("Wittenberg")
+               && wn[0].contains((Boolean) spM.invoke(null, wit) ? ", Protestant" : ", Catholic"), true);
+      }
       expect("a control marker's hover note names the space's original kind (Mark)", String.valueOf(note[0]).contains(" home ") || String.valueOf(note[0]).contains("Independent"), true);
       expect("a control marker's hover note shows the marker's picture (Mark, 2026-12-12)", String.valueOf(note[0]).contains("<img src='file:"), true);
       expect("control markers sit in the Control layer and are fixed in place (Mark)", String.valueOf(note[1]).startsWith("Control|") && !String.valueOf(note[1]).endsWith("|null"), true);

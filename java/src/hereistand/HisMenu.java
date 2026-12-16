@@ -118,27 +118,38 @@ public class HisMenu extends MenuDisplayer {
       if (r.width <= 0 || r.height <= 0) r.setBounds(-38, -38, 76, 76);
       if (r.contains(pt.x - at.x, pt.y - at.y)) best = g;
     }
-    return best == null ? null : controlNote(best);
+    if (best != null) return controlNote(best);
+    // a space with no marker (a home space never taken, a Protestant home space gone Protestant): its facts all the same
+    // (Mark, 2026-12-16: "Mouse over on locations does not show the religious side (when protestant)")
+    final Data.Space s = Religion.EUROPE.equals(m.getMapName()) ? HisMover.spaceAt(pt, 45) : null;
+    return s == null ? null : note(s, null);
+  }
+
+  /** A space's facts for the hover note: name, kind, home, controller, religious influence (2.2, 2.3). */
+  static String note(Data.Space s, String img) {
+    final StringBuilder b = new StringBuilder("<html><table cellpadding=0 cellspacing=4><tr>");
+    if (img != null) b.append("<td valign=middle><img src='").append(img).append("'></td>");
+    b.append("<td valign=middle>");
+    final String kind = "key".equals(s.type) ? "key" : "capital".equals(s.type) ? "capital" : "electorate".equals(s.type) ? "electorate"
+                      : "fortress".equals(s.type) ? "fortress" : "space";
+    final String home = "Independent".equals(s.home) ? "Independent " + kind : Diplo.adj(s.home) + " home " + kind;
+    // Ottoman home spaces never change religion (2.3): no influence shown
+    final String faith = "Ottoman".equals(s.home) ? "" : Religion.protestant(s) ? ", Protestant" : ", Catholic";
+    b.append("<b>").append(s.name).append("</b><br>").append(home).append("<br>").append(Engine.control(s)).append("-controlled").append(faith);
+    return b.append("</td></tr></table></html>").toString();
   }
 
   /** "Hapsburg key control marker (Catholic side). Belgrade: an Ottoman home key, now Hapsburg-controlled." */
   static String controlNote(GamePiece p) {
     // the marker's own picture and the facts, no filler (Mark, 2026-12-12)
     final String n = Engine.name(p);
-    final boolean prot = n.endsWith("(Protestant)");
     final Data.Space s = Data.SPACES.get(String.valueOf(p.getProperty("LocationName")));
-    final StringBuilder b = new StringBuilder("<html><table cellpadding=0 cellspacing=4><tr>");
     final String img = picture(p);
+    if (s != null) return note(s, img);   // religion from the board, not the marker's name (2.3, 2.4)
+    final StringBuilder b = new StringBuilder("<html><table cellpadding=0 cellspacing=4><tr>");
     if (img != null) b.append("<td valign=middle><img src='").append(img).append("'></td>");
     b.append("<td valign=middle>");
-    if (s != null) {
-      final String kind = "key".equals(s.type) ? "key" : "capital".equals(s.type) ? "capital" : "electorate".equals(s.type) ? "electorate"
-                        : "fortress".equals(s.type) ? "fortress" : "space";
-      final String home = "Independent".equals(s.home) ? "Independent " + kind : Diplo.adj(s.home) + " home " + kind;
-      b.append("<b>").append(s.name).append("</b><br>").append(home).append("<br>").append(Engine.control(s)).append("-controlled")
-       .append(prot ? ", Protestant" : "");
-    }
-    else b.append(n.replace(" (Protestant)", "")).append(" marker, placed when this power takes a key");
+    b.append(n.replace(" (Protestant)", "")).append(" marker, placed when this power takes a key");
     return b.append("</td></tr></table></html>").toString();
   }
 
@@ -482,6 +493,9 @@ public class HisMenu extends MenuDisplayer {
       boolean mine = false;
       for (String a : args) {
         if (card && a.equals(name)) mine = true;
+        // Six Wives of Henry VIII's declaration of war names its target, not the card (card 3; Mark, 2026-12-16:
+        // "England want to home card for DoW !!!!!! Module not allowing this")
+        if (card && "sixwives".equals(o[2]) && name.startsWith("3 Six Wives")) mine = true;
         if (!card && id != null && Arrays.asList(a.split(",")).contains(id)) mine = true;
       }
       if (!mine && at != null && !card && (Land.isUnit(p) || "control".equals(kind)) && args.contains(at.name) && !"move".equals(o[2])) mine = true;
