@@ -32,14 +32,14 @@ final class ChoiceLights implements Drawable {
   /** The enemy move behind the step now open, if any: its source and target spaces. */
   static void context() { context(java.util.List.of()); }
 
-  /** Also lights the spaces an event step asks you to pick (Unrest, Jesuit universities, ...): a click on one picks it
-   *  (HisMenu.spaceMenu). Mark, 2026-12-16, Peasants' War: "I was given no opportunity to specify locations for unrest,
+  /** Also lights the spaces the open step asks you to pick (unrest, Jesuit universities, attempts, units to lose,
+   *  ports, retreats, ...; pickSpaces): a click on one picks it (HisMenu.pickMenu). Mark, 2026-12-16, Peasants' War: "I was given no opportunity to specify locations for unrest,
    *  or I didn't notice it" (the choices were only a long list in the choice window). */
   static void context(java.util.List<String[]> opts) {
     from.clear();
     target.clear();
     pick.clear();
-    for (String[] o : opts) if (o.length > 4 && "estep".equals(o[2]) && "space".equals(o[3]) && Data.SPACES.containsKey(o[4])) pick.add(o[4]);
+    for (String[] o : opts) pick.addAll(pickSpaces(o));
     final String[] land = Land.pending();
     if (land != null && land.length > 3) {
       if (Data.SPACES.containsKey(land[2]) && !land[2].equals(land[3])) from.add(land[2]);
@@ -52,6 +52,24 @@ final class ChoiceLights implements Drawable {
     }
     install();
   }
+
+  /** The steps whose choices are picked on the map: event steps of both decks, Reformation and Counter Reformation
+   *  attempts and conversions (18.3, 18.4), the Papacy's peace (Two-Player), invasion forces, avoid battle and retreat
+   *  (13.3, 14.1) and interceptions (13.2). Moves, builds and deployment have their own tools. */
+  static final Set<String> PICKS = Set.of("estep", "dstep", "attempt", "flip", "peace", "invade", "avoid", "retreat", "intercept");
+  /** Step words whose argument is a minor power, not a space, though Genoa and Venice are both (22.1). */
+  private static final Set<String> NOT_SPACE = Set.of("activate", "deactivate", "power", "genoa", "target", "sue", "bull");
+
+  /** The spaces this choice ({menu path, label, action, args...}) asks the player to pick, if it is a pick step's. */
+  static java.util.List<String> pickSpaces(String[] o) {
+    final java.util.List<String> out = new java.util.ArrayList<>();
+    if (o.length < 4 || !PICKS.contains(o[2]) || NOT_SPACE.contains(o[3])) return out;
+    for (int i = 3; i < o.length; i++) if (Data.SPACES.containsKey(o[i])) out.add(o[i]);
+    return out;
+  }
+
+  /** Is this space lit as one to pick now? */
+  static boolean picking(Data.Space s) { return s != null && pick.contains(s.name); }
 
   /** The option under the pointer: the spaces it names (null clears). */
   static void hover(String[] args) {

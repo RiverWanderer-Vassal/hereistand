@@ -45,10 +45,17 @@ final class Prompt {
 
   /** What the rules are waiting on, as one string: when it changes the window is rebuilt. */
   private static String step(String me) {
-    return String.join("#", me, Engine.phase(), Engine.prop("Impulse"), Engine.prop("EventStep"), Engine.prop("Land"),
-                       Engine.prop("Window"), Engine.prop("Respond"), Engine.prop("Attempts"), Engine.prop("DSeg"),
-                       Engine.prop("DTurn"), Engine.prop("Sue"), Engine.prop("Intervene"), Engine.prop("Deployed"),
-                       Engine.prop("DealDraft"), Engine.prop("Deals"), Engine.prop("CP"), Engine.prop("Played"));
+    final StringBuilder k = new StringBuilder(me).append('#').append(Engine.phase());
+    for (String p : Guide.STEP_PROPS) k.append('#').append(Engine.prop(p));
+    return k.toString();
+  }
+
+  /** A choice of the person's own that the game waits on: any step but the ones open at any time (Halley's Comet, a
+   *  debater's bonus). The window opens for every one of them, whoever's impulse or phase it is: the target's piracy
+   *  hits (16.4 step 5), a New World roll of 10 or more (20.2), a Diplomatic card's placements, the Diet of Worms card. */
+  static boolean owes(List<String[]> opts) {
+    for (String[] o : opts) if (!Guide.ANY_TIME.contains(o[2])) return true;
+    return false;
   }
 
   /** Is the game waiting on the player at this computer for something other than an ordinary card play? */
@@ -109,8 +116,8 @@ final class Prompt {
     final String later = spending(me) ? "spend#" + Engine.prop("Turn") + "#" + Engine.prop("Impulse") + "#" + Engine.prop("Played") : now;
     if (now.equals(shown) || later.equals(dismissed)) return;
     shown = now;
-    if (!waiting(me)) { hide(); return; }
     List<String[]> opts = Guide.personOptions();
+    if (!waiting(me) && !owes(opts)) { hide(); return; }
     coachFor = me;
     coachPick = Coach.on() ? Coach.pick(me, opts) : null;   // from every option, the map's too
     String hint = "";
@@ -132,7 +139,10 @@ final class Prompt {
              + " lit: click one to send the formation shown here (1 unit stays to hold the capital), or click the capital's stack to choose the"
              + " units yourself.";
     }
-    if (hint.isEmpty() && opts.stream().filter(Prompt::namesSpace).count() > 12) {
+    if (hint.isEmpty() && opts.stream().anyMatch(o -> !ChoiceLights.pickSpaces(o).isEmpty())) {
+      hint = "The spaces you may choose are ringed in magenta on the map: click one to choose it there, or choose below.";
+    }
+    else if (hint.isEmpty() && opts.stream().filter(Prompt::namesSpace).count() > 12) {
       hint = "A long list: you can also right-click the space on the map to choose it there.";
     }
     if (opts.isEmpty() && hint.isEmpty()) { hide(); return; }

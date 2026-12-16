@@ -1,3 +1,8 @@
+v0.3.202
+- Every step that asks you to pick a place now rings those places in magenta on the map, and a click on one picks it: Reformation and Counter Reformation attempts, stacks and units to lose (Unpaid Mercenaries, Unsanitary Camp, Plague, Siege of Vienna, foreign wars), sieges (Treachery!), ports (Shipbuilding, Venetian Alliance, Knights of St. John), invasion forces, retreats, avoid battle and interceptions. Before, only unrest, Jesuit universities and a few others were lit.
+- A click on a ringed space works whatever lies on it (enemy units, an unrest marker or a reformer used to swallow the click).
+- The choice window now opens for every step that waits on you, whoever's impulse or phase it is: the piracy hits you must pay for, a New World roll of 10 or more, a Diplomatic card's placements, the Protestant's debater substitution, a minor power's war. These were only in the Turn menu.
+
 v0.3.201
 - Event steps that ask you to pick spaces (Peasants' War and the other unrest cards, Jesuit universities, and the rest) light those spaces on the map; click one to pick it, or use the choice window. Mark: "I was given no opportunity to specify locations for unrest, or I didn't notice it."
 

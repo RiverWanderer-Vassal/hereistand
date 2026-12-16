@@ -573,7 +573,7 @@ final class Events {
     if (st == null) return "";
     switch (st[0]) {
       case "jesuit": return "Papacy: place a Jesuit university (" + st[2] + " left)";
-      case "unrest": return st[1] + ": place unrest (" + ("bcp".equals(st[3]) ? st[2] : "up to " + st[2]) + " left; click a lit space on the map, or choose below)";
+      case "unrest": return st[1] + ": place unrest (" + ("bcp".equals(st[3]) ? st[2] : "up to " + st[2]) + " left)";
       case "trent": return st[1] + ": Council of Trent debaters (up to " + st[2] + " more)";
       case "marburg": return "Protestant: Marburg Colloquy, commit " + String.join(" or ", PAIRS[Integer.parseInt(st[2])]);
       case "copernicus": return st[1] + ": Copernicus";

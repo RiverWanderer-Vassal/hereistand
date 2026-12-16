@@ -191,6 +191,10 @@ public class HisMenu extends MenuDisplayer {
       return;
     }
     if (pressedAt == null || pressedAt.distance(e.getPoint()) > 4 || !Religion.EUROPE.equals(map.getMapName()) || MoveTool.armed()) return;
+    // a space lit as one to pick for the open step: its picks, whatever lies on it (an enemy's units, an unrest
+    // marker or a reformer on top used to swallow the click)
+    final Data.Space lit = HisMover.spaceAt(e.getPoint(), 45);
+    if (ChoiceLights.picking(lit) && pickMenu(lit, map.mapToComponent(e.getPoint()))) { e.consume(); return; }
     GamePiece p = map.findPiece(e.getPoint(), targetSelector);
     if (p instanceof Stack) p = ((Stack) p).topPiece();
     if (p == null || "control".equals(String.valueOf(p.getProperty("Kind")))) {
@@ -348,6 +352,36 @@ public class HisMenu extends MenuDisplayer {
     if (!KeyBuffer.getBuffer().contains(p)) { KeyBuffer.getBuffer().clear(); KeyBuffer.getBuffer().add(p); }
     final Point sp = map.mapToComponent(mapPt);
     pop.show(map.getView(), sp.x, sp.y);
+  }
+
+  /** The open step's picks that name this space ({label, action, args...}; ChoiceLights.pickSpaces), with the step's
+   *  own wording ("Unrest in Mainz", "1 regular in Edirne", "Hapsburg mercenaries in Milan"). */
+  static List<String[]> picksAt(Data.Space at) {
+    final List<String[]> out = new ArrayList<>();
+    for (String[] o : Guide.personOptions()) {
+      if (!ChoiceLights.pickSpaces(o).contains(at.name)) continue;
+      final String[] r = new String[o.length - 1];
+      r[0] = o[1];
+      System.arraycopy(o, 2, r, 1, o.length - 2);
+      out.add(r);
+    }
+    return out;
+  }
+
+  /** A click on a lit space: the picks it offers, as a menu by the pointer (false if it has none). */
+  static boolean pickMenu(Data.Space at, Point where) {
+    final List<String[]> here = picksAt(at);
+    final VASSAL.build.module.Map m = Engine.map(Religion.EUROPE);
+    if (here.isEmpty() || m == null) return false;
+    final JPopupMenu pop = new JPopupMenu(at.name);
+    final JMenuItem title = new JMenuItem(at.name);
+    title.setEnabled(false);
+    pop.add(title);
+    pop.addSeparator();
+    for (String[] a : here) pop.add(Guide.item(a[0], a[1], Arrays.copyOfRange(a, 2, a.length)));
+    pop.add(new JMenuItem("Not now"));
+    pop.show(m.getView(), where.x, where.y);
+    return true;
   }
 
   /** The steps that name a space, as a menu at a point of the map view (nothing if there are none). */
