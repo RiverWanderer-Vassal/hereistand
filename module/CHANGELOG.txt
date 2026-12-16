@@ -1,5 +1,6 @@
 v0.3.212
 - Six Wives of Henry VIII: the war on France, the Hapsburgs or Scotland is the card's event (card 3, 21.3). On Turn 1 it is no longer listed under "events not playable now"; the hand's Event button is live and lists the wars (and the marriage from Turn 2); the choice window shows the wars with England's events.
+- Printing Press, Augsburg Confession and The Wartburg put their marker on the Turn Track when played as events, and it comes off at the next turn's Card Draw (6.1; Mark).
 
 v0.3.211
 - The module file is now "HereIStand(Training).vmod" (Mark: rename the file too). Open it from the Vassal module list once; the old HereIStand.vmod is removed from the delivery folder.

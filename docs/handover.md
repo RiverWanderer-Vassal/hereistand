@@ -21,6 +21,8 @@ Status on 10 December 2026:
 - Guide: card 3 gives event-menu rows "…: war on X, then 5 CP" (action sixwives) and "…: advance Henry's marriage"
   (event, greyed before Turn 2); it goes to NOT_NOW only when neither is open. The separate Six Wives menu is gone.
 - HisMenu.cardPlays: Event button covers event + sixwives (isEvent); with several, a click opens a list of them.
+- Turn-long events (6.1: Augsburg Confession, Printing Press, The Wartburg): Events.turnEffect places the marker on
+  this turn's Turn Track box (rows below the Turn marker, clear of Thomas More); Events.clearTurnEffects at Card Draw.
 
 ## File name HereIStand(Training).vmod (v0.3.211)
 - Mark, 2026-12-16: "yes" to renaming the file. module.json name = "Here I Stand (Training)", so build.py and

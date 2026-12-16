@@ -2736,6 +2736,34 @@ public class Check extends VassalTest {
     setP.accept("CP", "0");
     final String pm = run.apply("event", new String[] {"36 Swiss Mercenaries"});
     logged("no Protestant mercenaries before the League (21.6; FAQ)", pm, "The Protestant may not gain mercenaries before the Schmalkaldic League (21.6; FAQ).");
+    { // Mark, 2026-12-16: a card with a turn-long effect puts its marker on the Turn Track, off again at the next turn (6.1)
+      toHand.accept(90, "Protestant");
+      setP.accept("Impulse", "Protestant");
+      setP.accept("Played", "");
+      setP.accept("CP", "0");
+      final String ppl = run.apply("event", new String[] {"90 Printing Press"});
+      logged("Printing Press is played (card 90)", ppl, "Printing Press: 1 extra die");
+      final Class<?> evC = Class.forName("hereistand.Events", true, cl);
+      final java.lang.reflect.Method clr = evC.getDeclaredMethod("clearTurnEffects");
+      clr.setAccessible(true);
+      final java.util.function.Supplier<String> ppAt = () -> {
+        for (VASSAL.build.module.Map mm : VASSAL.build.module.Map.getMapList()) {
+          for (GamePiece g : mm.getAllPieces()) {
+            final java.util.List<GamePiece> in = new java.util.ArrayList<>();
+            if (g instanceof VASSAL.counters.Stack) ((VASSAL.counters.Stack) g).asList().forEach(in::add); else in.add(g);
+            for (GamePiece q : in) if ("Printing Press active".equals(String.valueOf(q.getProperty("BasicName")))) return mm.getMapName() + " " + mm.locationName(q.getPosition());
+          }
+        }
+        return "";
+      };
+      final String[] where = {""};
+      javax.swing.SwingUtilities.invokeAndWait(() -> where[0] = ppAt.get());
+      System.out.println("  Printing Press marker: " + where[0]);
+      expect("the Printing Press marker is on the Turn Track while it holds (6.1)", where[0].contains("Turn " + prop.invoke(null, "Turn")), true);
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { clr.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } where[0] = ppAt.get(); });
+      expect("the Printing Press marker comes off at the next Card Draw (6.1)", where[0], "");
+      for (String k : new String[] {"Attempts", "EventStep", "PrintingPress", "Played"}) setP.accept(k, "");
+    }
     // an event that can't happen now is not offered as a choice (shown greyed in the menu, with its reason)
     toHand.accept(36, "Protestant");
     toHand.accept(34, "Protestant");

@@ -222,7 +222,7 @@ final class Response {
   static Command wartburg(String[] w) {
     Command c = Setup.say("The Wartburg: " + w[2].split("~")[0] + " is cancelled; the " + w[1] + " impulse is over; the Protestant calls no"
                           + " more debates this turn and Luther is committed (card 37).");
-    c = c.append(Engine.set("NoProtestantDebates", "true"));
+    c = c.append(Engine.set("NoProtestantDebates", "true")).append(Events.turnEffect("Wartburg played"));
     for (GamePiece g : Debate.inGame()) if ("Luther".equals(Debate.who(g)) && !Debate.committed(g)) c = c.append(Debate.commit(g));
     return c.append(Engine.set("CP", "0"));
   }
