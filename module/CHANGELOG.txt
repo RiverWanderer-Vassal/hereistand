@@ -1,3 +1,6 @@
+v0.3.211
+- The module file is now "HereIStand(Training).vmod" (Mark: rename the file too). Open it from the Vassal module list once; the old HereIStand.vmod is removed from the delivery folder.
+
 v0.3.210
 - The module is named "Here I Stand (Training)" in Vassal's module list, the Help page, the Preferences tab and its message windows too (Mark). The file name stays HereIStand.vmod; game-log and report folders keep "Here I Stand".
 
