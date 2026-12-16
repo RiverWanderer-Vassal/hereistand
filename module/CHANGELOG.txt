@@ -1,3 +1,9 @@
+v0.3.206
+- Bots plan a sea crossing by cost and risk. A route is priced by its CP and by the naval units each sea zone takes to hold; a zone holding enemy ships is closed, so the bot takes a longer way round (up to 3 zones) when the short one is blocked.
+- A zone next to an enemy fleet is held with squadrons enough to match it, not a single unit that could be picked off.
+- Interception is weighed. At sea, a fleet counts the chance that an enemy fleet next to its destination intercepts (two dice plus the leader's rating, 9 or more) and the dice it would face. On landing, the army counts the chance that an enemy army next to the port intercepts, since a lost battle there loses every unit carried (16.3).
+- A bot lands only where it will have a line of communication for the assault (12.1, 15.1), and keeps the sea zones held while its army is across.
+
 v0.3.205
 - Bots now carry an army across up to 3 sea zones (16.3). A crossing needs a naval unit in every zone, so the fleet sails out and leaves one behind in each zone as it goes; it is planned only when the power has that many naval units.
 - Halley's Comet no longer offers your own power for "skips its next impulse" (the card says any power, but nobody skips their own).

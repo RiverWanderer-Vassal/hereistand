@@ -63,6 +63,19 @@ Status on 10 December 2026:
     MoreEvents "halley" step). The card says "any power", so Engine.act still takes it.
   - B8: Policy.pick covers the Two-Player Diplomatic Deck steps: corsair, plague (Policy.unitPower), vienna, ships,
     marriage, henry, henryzone, henrymercs, henryregs. Not weighed: doria, venice, pressure (Protestant's two options).
+- v0.3.206 (Mark, 2026-12-16: "decide on whether a 1 2 or 3 sea zone crossing is effective, and optimise risk and cost";
+  "do also weigh intercept risks and impacts"). Policy "sea routes by cost and risk":
+  - seaRoutes(port, zone): every way of 3 zones or fewer. routeCost: 2 a CP (zones + 1) plus the naval units each zone
+    takes to hold; -1 when a zone holds enemy ships or the fleet is too small. crossing() takes the cheapest, from a port
+    with a line of communication (Land.loc), so a way round a waiting fleet can beat the short one.
+  - threat(zone) = the strongest enemy fleet next to it; holdUnits = squadrons to match it (1 to 4). fleetAdd leaves
+    holdUnits behind in a wanted zone, not 1.
+  - interceptRisk (16.1 step 4): for each enemy fleet next to a destination with no friendly ship, pIntercept(leader's
+    rating) x the dice it has over the mover + 1, x 6; taken off the move's score.
+  - landingRisk (16.3 steps 3 and 4, 13.2): chance any enemy army next to the port intercepts x 30 when it and the
+    units there would match the landing force, x 10 within 2; taken off transport()'s score.
+  - transport() refuses an enemy space when the origin port has no line of communication (12.1); seaNeeds keeps the
+    crossing's zones wanted (crossing(pw, target, 0)) while an army is outside the target with no land line.
 - Still open from the review: U5 a map pick is two clicks (space, then the pick), kept on purpose.
 
 ## Pick spaces on the map (v0.3.201)

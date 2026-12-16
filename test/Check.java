@@ -2428,6 +2428,16 @@ public class Check extends VassalTest {
         expect("the sea way from Istanbul to Rhodes is the Aegean Sea (16.1)", String.valueOf(sp2.invoke(null, "Ottoman", "Istanbul", "Aegean Sea")), "[Aegean Sea]");
         expect("the sea way from Algiers to the Aegean Sea is 3 zones", ((List<?>) sp2.invoke(null, "Ottoman", "Algiers", "Aegean Sea")).size(), 3);
         expect("a bot walks where the land way is as short as the crossing (16.3)", (double) tp.invoke(null, "France", "Marseille", "Gulf of Lyon", "Nice", ""), 3.0);
+        final java.lang.reflect.Method rc = po.getDeclaredMethod("routeCost", String.class, List.class, int.class),
+            ir = po.getDeclaredMethod("interceptRisk", String.class, String.class, String.class, int.class),
+            pi2 = po.getDeclaredMethod("pIntercept", int.class), sr = po.getDeclaredMethod("seaRoutes", String.class, String.class);
+        for (java.lang.reflect.Method m : new java.lang.reflect.Method[] {rc, ir, pi2, sr}) m.setAccessible(true);
+        final int[] rp = new int[3];
+        final double[] rk = new double[3];
+        expect("an interception succeeds 10 times in 36 with no leader, 21 with a rating of 2 (13.2, 16.1)",
+               Math.round(36 * (double) pi2.invoke(null, 0)) + " " + Math.round(36 * (double) pi2.invoke(null, 2)), "10 21");
+        expect("two ways by sea from Algiers to the Ionian Sea within 3 zones, the short one and one round by the North African Coast",
+               String.valueOf(sr.invoke(null, "Algiers", "Ionian Sea")), "[[Barbary Coast, Ionian Sea], [Barbary Coast, North African Coast, Ionian Sea]]");
         final double[] v = new double[6];
         final boolean[] useful = new boolean[2];
         final java.util.List<VASSAL.counters.GamePiece> tmp = new java.util.ArrayList<>();
@@ -2443,6 +2453,14 @@ public class Check extends VassalTest {
             useful[0] = (Boolean) fu.invoke(null, "Hapsburg");
             for (String k : new String[] {"Ottoman corsair", "Ottoman corsair"}) { final Object g = cloneM.invoke(null, k); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Barbary Coast"); }
             { final Object g = cloneM.invoke(null, "Hapsburg squadron"); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Cartagena"); }
+            // route planning by cost and risk (Mark, 2026-12-16): the corsairs' zone is closed to a crossing, a fleet next
+            // to a zone may intercept, and the zone takes more than one unit to hold
+            rp[0] = (int) rc.invoke(null, "Hapsburg", List.of("Barbary Coast"), 3);
+            rp[1] = (int) rc.invoke(null, "Hapsburg", List.of("Gulf of Lyon"), 3);
+            rp[2] = (int) rc.invoke(null, "Hapsburg", List.of("Gulf of Lyon", "Tyrrhenian Sea"), 1);
+            rk[0] = (double) ir.invoke(null, "Hapsburg", "Cartagena", "Gulf of Lyon", 2);
+            rk[1] = (double) ir.invoke(null, "Hapsburg", "Cartagena", "Gulf of Lyon", 6);
+            rk[2] = (double) ir.invoke(null, "Hapsburg", "Corunna", "Bay of Biscay", 2);
             v[1] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Barbary Coast", "Hapsburg", 1);     // 2 dice against 2: stays in port
             for (int i = 0; i < 2; i++) { final Object g = cloneM.invoke(null, "Hapsburg squadron"); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Cartagena"); }
             v[2] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Barbary Coast", "Hapsburg", 3);     // 6 dice against 2: sails
@@ -2456,6 +2474,10 @@ public class Check extends VassalTest {
         expect("the sea way from Istanbul to the Barbary Coast is 3 zones, a crossing a bot may plan (16.3)", ((List<?>) sp2.invoke(null, "Ottoman", "Istanbul", "Barbary Coast")).size(), 3);
         System.out.println("  fleets: " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(useful));
         expect("a bot builds a squadron by the sea the corsairs can reach (16.4 step 2, 17.2)", v[0] >= 20, true);
+        System.out.println("  routes: " + java.util.Arrays.toString(rp) + " " + java.util.Arrays.toString(rk));
+        expect("a crossing is never planned through a sea zone holding enemy ships (16.3)", rp[0] < 0 && rp[1] > 0, true);
+        expect("a 2-zone crossing is not planned with 1 naval unit (16.3 step 2)", rp[2], -1);
+        expect("corsairs next to the zone may intercept a weak fleet, not a strong one, and none far away (16.1 step 4)", rk[0] > 0 && rk[1] == 0 && rk[2] == 0, true);
         expect("the Hapsburgs are at war with the Ottoman for the fleet checks", v[5], 1.0);
         if (otWar) {
           expect("a bot fleet stays in port rather than meet corsairs it would not beat (16.2)", v[1] < 15, true);
