@@ -15,6 +15,13 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Six Wives from the hand; space hover (v0.3.208)
+- Mark's game 26121601 (issue 128, no log attached; comments only). HisMenu.of(card) matched options by card name; the
+  "sixwives" option names its target, so a hand click on card 3 gave only Event | CP. Now matched for card 3.
+- HisMenu.noteAt falls back to the space under the pointer (HisMover.spaceAt 45) when no control marker is there;
+  HisMenu.note(space, img) shows religion from Religion.protestant (none for Ottoman home spaces, 2.3).
+- DOW payment in the Diplomacy Phase already accepts Home cards (9.6 bars only Mandatory Events).
+
 ## Event UI and bot parity review (v0.3.202 on; Mark, 2026-12-16)
 - Mark: "similar cards - such as Gabelle Revolt and Revolt of the Communeros - should have the same level of support. There
   may be other cards that the module is not adequately providing a UI for. Or other bot actions - such as the Piracy one."
