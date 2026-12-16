@@ -15,6 +15,12 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## File name HereIStand(Training).vmod (v0.3.211)
+- Mark, 2026-12-16: "yes" to renaming the file. module.json name = "Here I Stand (Training)", so build.py and
+  tools/deliver.sh (name without spaces) make dist/HereIStand(Training)_vX.vmod and deliver HereIStand(Training).vmod with
+  stub HereIStand(Training)-vX.txt. The old HereIStand.vmod and its stub were removed by hand at the first delivery.
+  Log/report folders and Discord keep "Here I Stand" (Java constants).
+
 ## Shown name everywhere (v0.3.210)
 - Mark, 2026-12-16: "should be called Here I Stand (Training)". moduledata <name> (Vassal's module list) and help @NAME@ now use
   build.py SHOWN_NAME; Preferences tab and two dialogs use HisAbout.NAME. Kept "Here I Stand": module.json name (vmod file
