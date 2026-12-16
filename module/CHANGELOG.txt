@@ -1,3 +1,8 @@
+v0.3.205
+- Bots now carry an army across up to 3 sea zones (16.3). A crossing needs a naval unit in every zone, so the fleet sails out and leaves one behind in each zone as it goes; it is planned only when the power has that many naval units.
+- Halley's Comet no longer offers your own power for "skips its next impulse" (the card says any power, but nobody skips their own).
+- Two-Player game: the bot now weighs its Diplomatic Deck choices instead of picking at random. Corsair Raid hits go on squadrons before cards, Plague takes an enemy's units, Shipbuilding builds both squadrons, Diplomatic Marriage takes a minor for its own side, and the Papacy grants Henry's divorce and debates where it is strongest.
+
 v0.3.204
 - Every bot now uses its navy, not only the Ottoman corsairs. A bot sails its fleet where it has a use for it: to blockade an enemy port it is besieging so the assault can go in (15.1), to hold the sea zone an army will cross, or to fight enemy ships beside its ports when it brings 2 dice more than they roll (16.2). It never sails into a fleet it would not beat, and a fleet holding a zone stays there.
 - Bots use naval transport (16.3) where walking is no answer: the Ottoman lands on Rhodes and Tunis. A bot lands on enemy units only with 3 more units, since a lost battle on landing loses them all.
