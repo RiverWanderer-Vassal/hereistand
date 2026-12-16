@@ -1,3 +1,9 @@
+v0.3.204
+- Every bot now uses its navy, not only the Ottoman corsairs. A bot sails its fleet where it has a use for it: to blockade an enemy port it is besieging so the assault can go in (15.1), to hold the sea zone an army will cross, or to fight enemy ships beside its ports when it brings 2 dice more than they roll (16.2). It never sails into a fleet it would not beat, and a fleet holding a zone stays there.
+- Bots use naval transport (16.3) where walking is no answer: the Ottoman lands on Rhodes and Tunis. A bot lands on enemy units only with 3 more units, since a lost battle on landing loses them all.
+- Bots build squadrons (17.2) for a blockade or a crossing they have no ships for, and up to 2 beside a sea the corsairs can reach (each rolls a die against them, 16.4).
+- Bots intercept at sea only with as many dice as the moving fleet.
+
 v0.3.203
 - Bots choose an event's target as a player would, not at random. A marker "for a power" (Galleons, Mercator's Map, Plantations, Potosi Silver Mines) goes to the bot's own power, and the card is not played as an event when it can't. Unrest goes on an enemy's spaces, its keys first, never on the bot's own or an ally's. Janissaries, Landsknechts, Swiss Mercenaries and Auld Alliance units go in together where the army needs them. Treachery!, City State Rebels, Trace Italienne, Mercenaries Demand Pay, Venetian Informant, Diplomatic Overture and foreign-war units are weighed too.
 - A bot hit by piracy gives up a VP while the Ottoman is far from winning, then a squadron, and a card last (it chose at random).

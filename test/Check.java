@@ -2387,6 +2387,56 @@ public class Check extends VassalTest {
         expect("the bot declares the whole fleet from Algiers, not part of it (16.1)",
                (double) na.invoke(null, "Ottoman", "Algiers", "Barbary Coast", "Ottoman", 3) > (double) na.invoke(null, "Ottoman", "Algiers", "Barbary Coast", "Ottoman", 1) + 3, true);
       }
+      { // Mark, 2026-12-16: every bot moves its fleets, builds squadrons and uses naval transport (16.1 to 16.3, 17.2)
+        final Class<?> po = Class.forName("hereistand.Policy", true, cl), la = Class.forName("hereistand.Land", true, cl);
+        final java.lang.reflect.Method fa = po.getDeclaredMethod("fleetAdd", String.class, String.class, String.class, String.class, int.class),
+            fu = po.getDeclaredMethod("fleetUseful", String.class), sq2 = po.getDeclaredMethod("squadron", String.class, String.class),
+            tp = po.getDeclaredMethod("transport", String.class, String.class, String.class, String.class, String.class),
+            sp2 = po.getDeclaredMethod("seaPath", String.class, String.class, String.class), aw = la.getDeclaredMethod("atWar", String.class, String.class);
+        for (java.lang.reflect.Method m : new java.lang.reflect.Method[] {fa, fu, sq2, tp, sp2, aw}) m.setAccessible(true);
+        final java.lang.reflect.Method dw = Class.forName("hereistand.Diplo", true, cl).getDeclaredMethod("war", String.class, String.class, boolean.class),
+            pcs = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("pieces", VASSAL.build.module.Map.class),
+            mapOf = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("map", String.class);
+        dw.setAccessible(true); pcs.setAccessible(true); mapOf.setAccessible(true);
+        final boolean otWar = true;
+        expect("the sea way from Istanbul to Rhodes is the Aegean Sea (16.1)", String.valueOf(sp2.invoke(null, "Ottoman", "Istanbul", "Aegean Sea")), "[Aegean Sea]");
+        expect("the sea way from Algiers to the Aegean Sea is 3 zones", ((List<?>) sp2.invoke(null, "Ottoman", "Algiers", "Aegean Sea")).size(), 3);
+        expect("a bot walks where the land way is as short as the crossing (16.3)", (double) tp.invoke(null, "France", "Marseille", "Gulf of Lyon", "Nice", ""), 3.0);
+        final double[] v = new double[6];
+        final boolean[] useful = new boolean[2];
+        final java.util.List<VASSAL.counters.GamePiece> tmp = new java.util.ArrayList<>();
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+          try {
+            // the Hapsburgs at war with the Ottoman for these checks: the marker goes back afterwards
+            final Object eur = mapOf.invoke(null, "Europe");
+            final java.util.List<Object> before = new java.util.ArrayList<>((java.util.Collection<?>) pcs.invoke(null, eur));
+            dw.invoke(null, "Hapsburg", "Ottoman", false);
+            for (Object g : (java.util.Collection<?>) pcs.invoke(null, eur)) if (!before.contains(g)) tmp.add((VASSAL.counters.GamePiece) g);
+            v[5] = (Boolean) aw.invoke(null, "Hapsburg", "Ottoman") ? 1 : 0;
+            v[0] = (double) sq2.invoke(null, "Hapsburg", "Cartagena");
+            useful[0] = (Boolean) fu.invoke(null, "Hapsburg");
+            for (String k : new String[] {"Ottoman corsair", "Ottoman corsair"}) { final Object g = cloneM.invoke(null, k); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Barbary Coast"); }
+            { final Object g = cloneM.invoke(null, "Hapsburg squadron"); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Cartagena"); }
+            v[1] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Barbary Coast", "Hapsburg", 1);     // 2 dice against 2: stays in port
+            for (int i = 0; i < 2; i++) { final Object g = cloneM.invoke(null, "Hapsburg squadron"); tmp.add((VASSAL.counters.GamePiece) g); putM.invoke(null, g, "Cartagena"); }
+            v[2] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Barbary Coast", "Hapsburg", 3);     // 6 dice against 2: sails
+            v[3] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Gulf of Lyon", "Hapsburg", 3);
+            v[4] = (double) fa.invoke(null, "Hapsburg", "Cartagena", "Barbary Coast", "Hapsburg", 1);     // never part of the stack
+            useful[1] = (Boolean) fu.invoke(null, "Hapsburg");
+            for (VASSAL.counters.GamePiece g : tmp) new VASSAL.command.RemovePiece(g).execute();
+          }
+          catch (Exception e) { throw new RuntimeException(e); }
+        });
+        System.out.println("  fleets: " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(useful));
+        expect("a bot builds a squadron by the sea the corsairs can reach (16.4 step 2, 17.2)", v[0] >= 20, true);
+        expect("the Hapsburgs are at war with the Ottoman for the fleet checks", v[5], 1.0);
+        if (otWar) {
+          expect("a bot fleet stays in port rather than meet corsairs it would not beat (16.2)", v[1] < 15, true);
+          expect("a bot fleet with 2 dice more sails against the corsairs (16.1, 16.2)", v[2] >= 16 && v[3] < 15 && v[4] < 15, true);
+          expect("a Naval Move is worth its CP only with such a move", !useful[0] && useful[1], true);
+        }
+        else expect("a bot not at otWar with the Ottoman leaves the corsairs alone (16.1)", v[2] < 15 && !useful[1], true);
+      }
       final int[] bar = ((java.util.Map<String, int[]>) seasF.get(null)).get("Barbary Coast");
       final String[] r = (String[]) routeN.invoke(null, alg, new java.awt.Point(bar[0], bar[1]));
       System.out.println("  Algiers drag: " + String.join(" ", r));
