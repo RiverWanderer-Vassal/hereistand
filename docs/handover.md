@@ -15,6 +15,23 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Event UI and bot parity review (v0.3.202 on; Mark, 2026-12-16)
+- Mark: "similar cards - such as Gabelle Revolt and Revolt of the Communeros - should have the same level of support. There
+  may be other cards that the module is not adequately providing a UI for. Or other bot actions - such as the Piracy one."
+  Gabelle Revolt (80), Janissaries Rebel (82), Revolt of the Communeros (94), Pilgrimage of Grace (64), Cloth Prices (72),
+  the Papal Bull's unrest and Book of Common Prayer all share Peasants' War's step (Events.unrestStep), so v0.3.201 covered them.
+- v0.3.202, the two gaps behind "I didn't notice it":
+  - ChoiceLights.pickSpaces(option): every pick step's spaces are lit (actions in ChoiceLights.PICKS: estep, dstep, attempt,
+    flip, peace, invade, avoid, retreat, intercept; any argument that is a space; activate/deactivate/power words left out,
+    Genoa and Venice being both minors and spaces). HisMenu.pickMenu: a click within 45 px of a lit space lists its picks in
+    the step's own words, before any piece under the pointer is looked at (an enemy unit or a non-control marker on top
+    returned without a menu). Still two clicks (space, then the pick): an attempt rolls dice, which undo can't take back.
+  - Prompt.owes(options): the window opens whenever the person has a step that is not open at any time (Guide.ANY_TIME:
+    halley, bonus). Prompt.waiting knew only EventStep, Land, Window, Respond, Attempts, Sue, Intervene, the own impulse,
+    DSeg turn, Winter and Spring: a step kept in Piracy, NWChoice, Invade, DiploStep, Peace, Garrison, Janissaries, Rowers,
+    RowersRoll, DebateWait or MinorWar on another power's impulse never opened it. Guide.STEP_PROPS is the one list of
+    properties both the window and "waiting for ..." are keyed on (those were missing from both keys).
+
 ## Pick spaces on the map (v0.3.201)
 - Mark, 2026-12-16 (issue 126, Peasants' War): the unrest picks were only a long list in the choice window. ChoiceLights.context(opts)
   now rings (magenta) every space an "estep space X" option names; a click opens HisMenu.spaceMenu with that pick. The

@@ -163,16 +163,22 @@ final class Guide {
   /** Nothing is pending in this phase and the rules let it end: the Turn button shows it (Mark, 2026-12-11). */
   private static boolean hot;
 
+  /** Every property a waiting step lives in: when one changes, who is waited on and the "Your choice" window are worked
+   *  out again. (The piracy award, the New World choice, the Diplomatic deck's steps and the rest were missing: a step
+   *  kept only in one of those never opened the window.) */
+  static final String[] STEP_PROPS = {"Turn", "Phase", "Impulse", "EventStep", "Land", "Window", "Respond", "Attempts", "DSeg", "DTurn",
+    "Sue", "Intervene", "Deployed", "DealDraft", "Deals", "CP", "Played", "Bots", "Diplo", "WormsDone", "Passes", "Artillery", "ThesesPlayed",
+    "WinterDone", "Mode", "Naval", "Piracy", "NWChoice", "Invade", "DiploStep", "Peace", "Garrison", "Janissaries", "Rowers", "RowersRoll",
+    "DebateWait", "MinorWar", "TalkOpen"};
+  /** Steps open at any time: they never mean the game waits on that power. */
+  static final java.util.Set<String> ANY_TIME = java.util.Set.of("halley", "bonus");
+
   /** Who the game waits on now: "waiting for you", "waiting for the Hapsburg bot"... (Mark's game, 2026-12-10: a stalled
    *  bot was not visible). Each power's choices are worked out only when the game state changes. */
   static String waitingOn() {
     if ("Over".equals(Engine.phase()) || Engine.prop("ScenarioKey").isEmpty()) { hot = false; return ""; }
     final StringBuilder k = new StringBuilder();
-    for (String p : new String[] {"Turn", "Phase", "Impulse", "EventStep", "Land", "Window", "Respond", "Attempts", "DSeg", "DTurn",
-                                  "Sue", "Intervene", "Deployed", "DealDraft", "Deals", "CP", "Played", "Bots", "Diplo", "WormsDone",
-                                  "Passes", "Artillery", "ThesesPlayed", "WinterDone", "Mode"}) {
-      k.append(Engine.prop(p)).append('|');
-    }
+    for (String p : STEP_PROPS) k.append(Engine.prop(p)).append('|');
     k.append(Engine.mySide());
     if (k.toString().equals(waitKey)) return waitText;
     waitKey = k.toString();
@@ -180,7 +186,7 @@ final class Guide {
     final java.util.List<String> who = new java.util.ArrayList<>();
     for (String p : Engine.players()) {
       // steps open at any time (Halley's Comet, committing a debater) don't mean the game waits on that power
-      if (Bot.options(p).stream().allMatch(o -> "halley".equals(o[2]) || "bonus".equals(o[2]))) continue;
+      if (Bot.options(p).stream().allMatch(o -> ANY_TIME.contains(o[2]))) continue;
       who.add(Engine.powersOf(me).contains(p) ? (Engine.powersOf(me).size() > 1 ? "you (" + p + ")" : "you") : Bot.plays(p) ? Data.the(p) + " bot" : Data.the(p));
     }
     waitText = who.isEmpty() ? "" : "waiting for " + String.join(", ", who);

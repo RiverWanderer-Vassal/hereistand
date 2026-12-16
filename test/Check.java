@@ -1198,6 +1198,31 @@ public class Check extends VassalTest {
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { ctx.invoke(null, gopts); } catch (Exception e) { throw new RuntimeException(e); } });
       final java.util.Set<?> lit = (java.util.Set<?>) pk.invoke(null);
       expect("Peasants' War lights its unrest spaces on the map (card 88)", lit.size() >= 5 && lit.size() == gopts.size() - 1, true);
+      // every pick step lights its spaces, not only "estep space": units to lose, ports, attempts, retreats (v0.3.202)
+      final java.lang.reflect.Method ps = chl.getDeclaredMethod("pickSpaces", String[].class);
+      ps.setAccessible(true);
+      final java.util.function.Function<String[], String> lights = o -> { try { return String.valueOf(ps.invoke(null, (Object) o)); } catch (Exception e) { throw new RuntimeException(e); } };
+      expect("a stack to pick lights its space (Unpaid Mercenaries, card 106)", lights.apply(new String[] {"", "Hapsburg mercenaries in Milan", "estep", "unit", "Milan", "Hapsburg"}), "[Milan]");
+      expect("a Diplomatic deck step lights its space (Plague, card 209)", lights.apply(new String[] {"", "regular in Rome", "dstep", "unit", "Rome", "Papal regular"}), "[Rome]");
+      expect("a Reformation attempt lights its target (18.3)", lights.apply(new String[] {"", "Mainz", "attempt", "Mainz"}), "[Mainz]");
+      expect("a retreat lights where it may go (14.1)", lights.apply(new String[] {"", "Lyon", "retreat", "Lyon"}), "[Lyon]");
+      expect("activating Genoa is not a pick of the space Genoa (22.1)", lights.apply(new String[] {"", "Activate Genoa", "estep", "activate", "Genoa"}), "[]");
+      expect("a build is not a pick step (its own menus)", lights.apply(new String[] {"", "Paris", "spend", "Raise regular troop", "Paris"}), "[]");
+      final Class<?> hm = Class.forName("hereistand.HisMenu", true, cl), dataC = Class.forName("hereistand.Data", true, cl);
+      final java.lang.reflect.Field litSpacesF = dataC.getDeclaredField("SPACES");
+      litSpacesF.setAccessible(true);
+      final Object litSpace = ((java.util.Map<?, ?>) litSpacesF.get(null)).get(gopts.get(0)[4]);
+      final java.lang.reflect.Method picksAt = hm.getDeclaredMethod("picksAt", litSpace.getClass());
+      picksAt.setAccessible(true);
+      final Object[] at = new Object[1];
+      javax.swing.SwingUtilities.invokeAndWait(() -> { try { at[0] = picksAt.invoke(null, litSpace); } catch (Exception e) { throw new RuntimeException(e); } });
+      final List<?> atList = (List<?>) at[0];
+      expect("a click on a lit space offers its pick in the step's own words", atList.size() == 1 ? ((String[]) atList.get(0))[0] : "" + atList.size(), "Unrest in " + gopts.get(0)[4]);
+      // the choice window opens for any step that waits on the person, not only the kinds it knew of
+      final java.lang.reflect.Method owes = Class.forName("hereistand.Prompt", true, cl).getDeclaredMethod("owes", List.class);
+      owes.setAccessible(true);
+      expect("a piracy hit to award opens the choice window (16.4 step 5)", owes.invoke(null, List.of((Object) new String[] {"England: award a piracy hit", "Lose a squadron", "piracy", "squadron"})), true);
+      expect("Halley's Comet in hand alone does not (it may be played at any time)", owes.invoke(null, List.of((Object) new String[] {"", "x", "halley", "skip", "France"})), false);
       javax.swing.SwingUtilities.invokeAndWait(() -> { try { final java.lang.reflect.Method cl0 = chl.getDeclaredMethod("clear"); cl0.setAccessible(true); cl0.invoke(null); } catch (Exception e) { throw new RuntimeException(e); } });
     }
     logged("unrest placed", firstChoice.get(), "goes into unrest.");
