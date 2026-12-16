@@ -239,7 +239,7 @@ final class MoreEvents {
       case "halley":
         for (String o : Engine.players()) {
           if (!o.equals(st[1]) && !Events.drawable(o).isEmpty()) out.add(new String[] {Data.The(o) + " loses a card at random", "estep", "discard", o});
-          out.add(new String[] {Data.The(o) + " skips its next impulse", "estep", "skip", o});
+          if (!o.equals(st[1]) && !Engine.samePlayer(o, st[1])) out.add(new String[] {Data.The(o) + " skips its next impulse", "estep", "skip", o});   // never the player's own (Mark, 2026-12-16)
         }
         break;
       case "newleader": {

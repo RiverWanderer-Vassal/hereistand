@@ -418,6 +418,10 @@ final class Bot {
       case "halley": return 5 + Policy.halley(side, a1, a2);
       case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;
       case "estep": case "dstep":
+        if ("dstep".equals(action) && DiploEvents.step() != null && "corsair".equals(DiploEvents.step()[0])) {   // Corsair Raid: card or squadron
+          final Double v = Policy.pick(side, DiploEvents.step(), o);
+          if (v != null) return v;
+        }
         if ("card".equals(a1) && !a2.isEmpty()) return cardChoice(side, label, a2);
         // Unpaid Mercenaries / Unsanitary Camp: the enemy's biggest loss, never our own (Mark, 2026-12-14)
         if ("unit".equals(a1) && o.length > 5 && label.contains("mercenaries in")) return 5 + 10 * Military.unitsAt(a2, o[5], true) * foe(side, o[5]);

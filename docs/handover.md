@@ -55,9 +55,15 @@ Status on 10 December 2026:
   Adriatic Sea and back all turn. Hence one-zone crossings and "a fleet in a wanted zone stays".
   Seeded games (seeds 3 and 7): before 0 transports and no naval combat; after, the Ottoman landed on Rhodes and Tunis,
   12 naval combats in one game, no bot error.
-- Still open from the review (Mark to say): B8 the
-  Two-Player Diplomatic deck steps are random; U5 a map pick is two clicks (space, then the pick), U6 Halley's Comet
-  offers the player's own power.
+- v0.3.205 (Mark, 2026-12-16: "fixes please yes. and can we have bots travelling across up to 3 sea zones ?"):
+  - Crossings of up to 3 zones (Policy.crossing), planned only with as many naval units on the map as zones (16.3 step 2).
+    fleetAdd: from a wanted zone all but one naval unit may go on to the next unheld zone of a crossing (n = free - 1);
+    from anywhere else the whole stack moves. So a fleet strings itself out, one Naval Move a zone.
+  - U6: Halley's Comet's "skips its next impulse" is not offered for the player's own power (Guide menu and the
+    MoreEvents "halley" step). The card says "any power", so Engine.act still takes it.
+  - B8: Policy.pick covers the Two-Player Diplomatic Deck steps: corsair, plague (Policy.unitPower), vienna, ships,
+    marriage, henry, henryzone, henrymercs, henryregs. Not weighed: doria, venice, pressure (Protestant's two options).
+- Still open from the review: U5 a map pick is two clicks (space, then the pick), kept on purpose.
 
 ## Pick spaces on the map (v0.3.201)
 - Mark, 2026-12-16 (issue 126, Peasants' War): the unrest picks were only a long list in the choice window. ChoiceLights.context(opts)

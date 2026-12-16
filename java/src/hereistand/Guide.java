@@ -310,7 +310,9 @@ final class Guide {
         final javax.swing.JMenu hm = new javax.swing.JMenu(hp + ": play Halley's Comet");
         for (String o : Engine.players()) {
           if (!o.equals(hp) && !DiploEvents.mainHand(o).isEmpty()) hm.add(item(o + " discards a card at random", "halley", "discard", o));
-          hm.add(item(o + " skips its next impulse", "halley", "skip", o));
+          // "any power" (card 38) includes the player's own, but nobody skips their own impulse: not offered (Mark,
+          // 2026-12-16; Engine.act still takes it)
+          if (!o.equals(hp) && !Engine.samePlayer(o, hp)) hm.add(item(o + " skips its next impulse", "halley", "skip", o));
         }
         m.add(hm);
       }

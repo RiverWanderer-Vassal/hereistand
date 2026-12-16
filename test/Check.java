@@ -1366,6 +1366,7 @@ public class Check extends VassalTest {
       expect("no Luther through Here I Stand after The Wartburg (card 37)", ((List<?>) subsM.invoke(null, null, "German", 1)).contains("luther"), false);
       setP.accept("NoProtestantDebates", "");
       expect("Halley's Comet as an event offers a skip (card 38)", opts.apply("halley|Papacy|1|").contains("Protestant skips its next impulse"), true);
+      expect("Halley's Comet never offers the player's own power (Mark, 2026-12-16)", opts.apply("halley|Papacy|1|").contains("Papacy skips its next impulse"), false);
       final String lo = opts.apply("leipzig|Papacy|1|German");
       expect("Leipzig Debate may ban for the second round (FAQ)", lo.contains("may not debate in the second round") || !lo.contains("first round"), true);
       logged("Venetian Informant reviews a hand (card 109)", opts.apply("informant|Papacy|1|").contains("Review the Protestant's hand") ? act(act, "estep", "power", "Protestant") : "no option",
@@ -2016,6 +2017,31 @@ public class Check extends VassalTest {
         final double[] pi = scores.apply("", new String[][] {
           {"Hapsburg", "", "The Ottoman draws a card at random from the Hapsburg's hand", "piracy", "card"}, {"Hapsburg", "", "Eliminate the Hapsburg squadron in Messina", "piracy", "squadron", "x"}});
         expect("a piracy hit: a bot gives up a squadron before a card (16.4 step 5)", pi[1] > pi[0], true);
+        // review B8: the Two-Player Diplomatic Deck steps are weighed too
+        {
+          final Class<?> po2 = Class.forName("hereistand.Policy", true, cl);
+          final java.lang.reflect.Method pk = po2.getDeclaredMethod("pick", String.class, String[].class, String[].class);
+          pk.setAccessible(true);
+          final Double[] dv = new Double[8];
+          javax.swing.SwingUtilities.invokeAndWait(() -> {
+            try {
+              final String[] cs = {"corsair", "Protestant", "1", ""}, plg = {"plague", "Papacy", "3", ""}, sh = {"ships", "Papacy", "2", ""}, he = {"henry", "Papacy", "1", ""};
+              dv[0] = (Double) pk.invoke(null, "Protestant", cs, new String[] {"", "Lose the French squadron in Marseille", "dstep", "squadron", "France", "Marseille"});
+              dv[1] = (Double) pk.invoke(null, "Protestant", cs, new String[] {"", "Discard a card drawn at random (not a Home card)", "dstep", "card", "random"});
+              dv[2] = (Double) pk.invoke(null, "Papacy", plg, new String[] {"", "Papacy regular in Rome", "dstep", "unit", "Rome", "Papacy regular"});
+              dv[3] = (Double) pk.invoke(null, "Papacy", plg, new String[] {"", "Protestant regular in Wittenberg", "dstep", "unit", "Wittenberg", "Protestant regular"});
+              dv[4] = (Double) pk.invoke(null, "Papacy", sh, new String[] {"", "Both squadrons in Rome (Papal)", "dstep", "buildall", "Papacy", "Rome"});
+              dv[5] = (Double) pk.invoke(null, "Papacy", sh, new String[] {"", "Build no more", "dstep", "done"});
+              dv[6] = (Double) pk.invoke(null, "Papacy", he, new String[] {"", "Divorce Granted", "dstep", "granted"});
+              dv[7] = (Double) pk.invoke(null, "Papacy", he, new String[] {"", "Divorce Refused", "dstep", "refused"});
+            }
+            catch (Exception e) { throw new RuntimeException(e); }
+          });
+          expect("Corsair Raid: the Protestant bot gives up another power's squadron, not its card (card 203)", dv[0] > dv[1], true);
+          expect("Plague: a bot never removes its own unit while another power's is there (card 209)", dv[3] > dv[2], true);
+          expect("Shipbuilding: a bot builds both squadrons rather than none (card 210)", dv[4] > dv[5], true);
+          expect("Henry Petitions for Divorce: the Papal bot grants it (card 207)", dv[6] > dv[7], true);
+        }
       }
       final Class<?> le = Class.forName("hereistand.Lessons", true, cl);
       final java.lang.reflect.Method kindsM = le.getDeclaredMethod("kinds", String.class, boolean.class, boolean.class, List.class);
@@ -2427,6 +2453,7 @@ public class Check extends VassalTest {
           }
           catch (Exception e) { throw new RuntimeException(e); }
         });
+        expect("the sea way from Istanbul to the Barbary Coast is 3 zones, a crossing a bot may plan (16.3)", ((List<?>) sp2.invoke(null, "Ottoman", "Istanbul", "Barbary Coast")).size(), 3);
         System.out.println("  fleets: " + java.util.Arrays.toString(v) + " " + java.util.Arrays.toString(useful));
         expect("a bot builds a squadron by the sea the corsairs can reach (16.4 step 2, 17.2)", v[0] >= 20, true);
         expect("the Hapsburgs are at war with the Ottoman for the fleet checks", v[5], 1.0);

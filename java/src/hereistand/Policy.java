@@ -512,9 +512,10 @@ final class Policy {
   }
 
   /** The port an army of the power would sail from for the target and the sea zones it would cross (16.3): the
-   *  crossing of one sea zone from a port it controls holding 3 units or more (one fleet holds one zone; a longer
-   *  crossing wants a fleet in every zone and a CP for each), for a target no army of its own stands within 4 land
-   *  steps of; null when the target is reached by land or no army is in such a port. */
+   *  shortest crossing of 3 sea zones or fewer (Mark, 2026-12-16) from a port it controls holding 3 units or more, for
+   *  a target no army of its own stands within 4 land steps of; null when the target is reached by land or no army is
+   *  in such a port. A crossing needs a naval unit in every zone (16.3 step 2), so one of 2 or 3 zones is planned
+   *  only with that many naval units on the map. */
   static String[] crossing(String pw, Data.Space target) {
     final List<String> t = List.of(target.name);
     String[] best = null;
@@ -522,20 +523,22 @@ final class Policy {
       if (s == target || unitsAt(pw, s) < 2) continue;
       if (steps(s.name, t) <= 4) return null;
     }
+    int ships = 0;
+    for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (Naval.isNaval(g) && pw.equals(Naval.owner(g)) && !Naval.where(g).isEmpty()) ships++;
     for (Data.Space s : Data.SPACES.values()) {
       if (s == target || s.seas.isEmpty() || !pw.equals(Engine.control(s)) || unitsAt(pw, s) < 3 || Land.besieged(s.name, pw)) continue;
       for (String z : target.seas) {
         final List<String> path = seaPath(pw, s.name, z);
-        if (path == null || path.size() != 1) continue;
+        if (path == null || path.size() > 3 || path.size() > 1 && ships < path.size()) continue;
         if (best == null || path.size() < best[1].split(",").length) best = new String[] {s.name, String.join(",", path)};
       }
     }
     return best;
   }
 
-  /** The sea zones the power wants its ships in now, each with its weight. A fleet in such a zone stays there, so two
-   *  wants never pull one fleet to and fro (seeded games: the Ottoman squadrons went Ionian Sea, Adriatic Sea and back
-   *  all turn):
+  /** The sea zones the power wants its ships in now, each with its weight. A fleet in such a zone leaves one naval
+   *  unit there when it moves on, so two wants never pull one fleet to and fro (seeded games: the Ottoman squadrons
+   *  went Ionian Sea, Adriatic Sea and back all turn):
    *  - a blockade (15.1): it stands outside an enemy port whose squadrons in port stop the assault, so it needs more
    *    squadrons than those in the sea zones next to the port (weight 10; 11 once it has them);
    *  - a crossing (16.3): each sea zone between its army's port and a target that it can't reach by land (8);
@@ -574,11 +577,16 @@ final class Policy {
    *  one; never into enemy ships it would not beat, and never out of a zone it wants to hold. 16 or more is worth
    *  declaring ("make the declared moves" is 15). */
   static double fleetAdd(String pw, String from, String to, String power, int n) {
-    if (!pw.equals(power) || n < Naval.free(from, power)) return 2;
+    if (!pw.equals(power)) return 2;
     final Map<String, Integer> needs = seaNeeds(pw);
     if (needs.isEmpty()) return 2;
-    if (needs.containsKey(from)) return 1;                                   // holding a zone it wants
+    // a zone it wants keeps one naval unit; the rest may go on to the next zone of a crossing (16.3 step 2). From
+    // anywhere else the whole stack moves
+    final boolean hold = needs.containsKey(from);
+    if (hold ? n < 1 || n != Naval.free(from, power) - 1 || ownDice(pw, from) == 0 || enemyDice(pw, from) > 0 || needs.get(from) >= 10
+             : n < Naval.free(from, power)) return hold ? 1 : 2;
     if (enemyDice(pw, to) > 0 && !needs.containsKey(to)) return 1;
+    if (hold && !(needs.containsKey(to) && needs.get(to) == 8 && ownDice(pw, to) == 0 && enemyDice(pw, to) == 0)) return 1;
     if (needs.containsKey(to) && (ownDice(pw, to) == 0 || enemyDice(pw, to) > 0 || needs.get(to) == 10)) return 24 + needs.get(to) + Math.min(n, 4);
     if (!Data.SEAS.containsKey(to)) return 2;                                // a port leads nowhere new
     double best = 2;
@@ -597,10 +605,12 @@ final class Policy {
     for (VASSAL.counters.GamePiece g : Engine.pieces(Engine.map(Religion.EUROPE))) if (Naval.isNaval(g) && pw.equals(Naval.owner(g))) locs.add(Naval.where(g));
     for (String from : locs) {
       if (from.isEmpty()) continue;
-      final int n = Naval.ships(Naval.of(from, pw));
+      final int all = Naval.ships(Naval.of(from, pw));
       for (String to : Naval.adjacent(from)) {
-        if (!Naval.moveBlock(pw, from, to, n, pw).isEmpty()) continue;
-        if (fleetAdd(pw, from, to, pw, n) >= 16) return true;
+        for (int n = all; n >= Math.max(1, all - 1); n--) {
+          if (!Naval.moveBlock(pw, from, to, n, pw).isEmpty()) continue;
+          if (fleetAdd(pw, from, to, pw, n) >= 16) return true;
+        }
       }
     }
     return false;
@@ -900,6 +910,32 @@ final class Policy {
       case "governor":   // Colonial Governor helps its power, Native Uprising hurts it (card 111)
         return "power".equals(verb) ? 5 + (o[1].startsWith("Native Uprising") ? -benefit(pw, a) : benefit(pw, a)) : null;
       case "halley": return 5 + halley(pw, verb, a);
+      // ---- the Two-Player Diplomatic Deck (Fable review B8; Mark, 2026-12-16)
+      // Corsair Raid (203): the Protestant's hits fall on French, Ottoman or Hapsburg squadrons, which cost it nothing;
+      // the Papacy gives up a squadron before a card, as for piracy (16.4's example)
+      case "corsair": return "squadron".equals(verb) ? ("Protestant".equals(pw) ? 9.0 : 6.0) : "card".equals(verb) ? 4.0 : null;
+      // Plague (209): an enemy's units, never the bot's own or an ally's
+      case "plague": return "unit".equals(verb) && o.length > 5 ? 5 + 8 * Bot.foe(pw, unitPower(o[5])) : null;
+      // Siege of Vienna (218): Hapsburg or Hungarian units; regulars from an enemy, mercenaries from a friend
+      case "vienna": return "unit".equals(verb) && o.length > 5 ? 5 + (o[5].endsWith("mercenary") ? -1 : 1) * Bot.foe(pw, "Hapsburg") : null;
+      // Shipbuilding (210): both squadrons together; the Protestant builds for a power at war with the Papacy
+      case "ships": {
+        if ("done".equals(verb)) return 3.0;
+        if (!"build".equals(verb) && !"buildall".equals(verb)) return null;
+        return 7.0 + ("buildall".equals(verb) ? 1 : 0) + ("Protestant".equals(pw) && Land.atWar(a, "Papacy") ? 4 : 0);
+      }
+      // Diplomatic Marriage (204): a minor for its own side first, then one taken from the other side
+      case "marriage": {
+        if ("activate".equals(verb)) return o.length > 5 && pw.equals(o[5]) ? 12.0 : Land.atWar(o.length > 5 ? o[5] : "", "Papacy") == "Protestant".equals(pw) ? 9.0 : 3.0;
+        return "deactivate".equals(verb) ? 5 + 5 * Bot.foe(pw, Minor.ally(a).isEmpty() ? a : Minor.ally(a)) : null;
+      }
+      // Henry Petitions for Divorce (207): granted gives the Papacy a card and a debate where it is strongest; the
+      // Protestant's Hapsburg mercenaries go near Rome when the Hapsburgs are at war with the Papacy; the Papacy's
+      // Hapsburg regulars go where that army builds, or far from Rome when it is the enemy
+      case "henry": return "granted".equals(verb) ? 8.0 : 4.0;
+      case "henryzone": return 5 + 16 * debateEdge(pw, a);
+      case "henrymercs": return sp == null ? null : 5.0 + (Land.atWar("Hapsburg", "Papacy") ? 1 : -1) * Math.max(0, 6 - steps(a, List.of("Rome")));
+      case "henryregs": return sp == null ? null : Land.atWar("Hapsburg", "Papacy") ? 5.0 - Math.max(0, 6 - steps(a, List.of("Rome"))) : 5 + buildPlace("Hapsburg", a) / 2;
       case "mercpay": case "informant": case "akinji":           // the power that suffers: an enemy first
         return "power".equals(verb) ? 5 + 6 * Bot.foe(pw, a) : null;
       case "overture2":                                           // the card given away: to an ally, never to an enemy at war
@@ -918,6 +954,13 @@ final class Policy {
       }
       default: return null;
     }
+  }
+
+  /** The major power a unit counter fights for, from its name ("Venice regular" for Venice's ally, 22.3). */
+  static String unitPower(String counter) {
+    final String p = counter.contains(" ") ? counter.substring(0, counter.lastIndexOf(' ')) : counter;
+    final String a = Minor.MINORS.contains(p) ? Minor.ally(p) : "";
+    return a.isEmpty() ? p : a;
   }
 
   /** What a favour to this power is worth to the bot: its own most, an ally's some, an enemy's a loss; a neutral's
