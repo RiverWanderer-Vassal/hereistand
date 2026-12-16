@@ -616,6 +616,97 @@ final class Policy {
 
   // ------------------------------------------------------------------ events (six-power cards, as card text says)
 
+  // ------------------------------------------------------------------ event targets (Fable review 2026-12-16, B1 to B4)
+
+  /** The major power a space's controller answers to: the power itself, or an active minor's ally (22.3); "" if none. */
+  static String master(Data.Space s) {
+    final String c = Engine.control(s);
+    if (c == null || c.isEmpty()) return "";
+    return Data.MAJORS.contains(c) ? c : Minor.ally(c);
+  }
+
+  /** Harm done to a space's controller: 1 an enemy at war, 0.25 a neutral or independent, -1 ourselves or an ally. */
+  static double harm(String pw, Data.Space s) {
+    final String m = master(s);
+    return m.isEmpty() ? 0.25 : Bot.foe(pw, m);
+  }
+
+  /** Unrest in this space (12.4: its key earns no VP, it gives no line of communication and costs 1 CP to clear): an
+   *  enemy's key first, then its other spaces; a neutral's a little; never the bot's own or an ally's. */
+  static double unrestValue(String pw, Data.Space s) {
+    final double h = harm(pw, s);
+    return 6 * h + (h > 0.5 && s.key() ? 3 : 0);
+  }
+
+  /** How many of a card's unrest markers would land on powers at war with this one (cards 64, 82, 88). */
+  static int unrestOnEnemies(String pw, String kind, int most) {
+    int n = 0;
+    for (Data.Space s : Events.unrestChoices(kind)) if (harm(pw, s) >= 1) n++;
+    return Math.min(n, most);
+  }
+
+  /** Halley's Comet (38) on this power: the runaway leader or an enemy at war, never the bot itself or an ally. */
+  static double halley(String pw, String what, String target) {
+    if (pw.equals(target) || Bot.foe(pw, target) < 0) return -10;
+    final boolean worth = target.equals(leader()) || Land.atWar(pw, target);
+    return worth ? ("discard".equals(what) ? 9 : 8) : 2;
+  }
+
+  /**
+   * The bot's choice in an event step that names a space or a power, on the scale of Bot.score's event steps (5 is
+   * "no view"; "done" is 5): what a person would weigh. Null: no view, the caller's default stands.
+   * Before this every such pick was 5 plus the random tie-break, so France gave Plantations to England, the
+   * Janissaries' four regulars went to four spaces away from the army, and unrest fell on friend and foe alike.
+   */
+  static Double pick(String pw, String[] st, String[] o) {
+    final String verb = o.length > 3 ? o[3] : "";
+    final boolean all = "all".equals(verb);                       // "All N units in X" (Events.allHere)
+    final String a = o.length > (all ? 5 : 4) ? o[all ? 5 : 4] : "";
+    final Data.Space sp = Data.SPACES.get(a);
+    switch (st[0]) {
+      case "unrest":
+        return sp == null ? null : 5 + unrestValue(pw, sp);
+      // new units go where the army will use them (buildPlace: the front, a leader, a target, a capital short of its
+      // guard), and together: a person puts the Janissaries with Suleiman, not one each in four quiet towns
+      case "janissaries": case "mercs": case "auld": case "clothunits": case "bourbon":
+        return sp == null ? null : 5 + buildPlace(st[1], a) / 2 + (all ? 1 : 0);
+      case "jesuit": return sp == null ? null : 5 + jesuitPlace(a) / 2;
+      // a marker for "a power": the bot's own (cards 48, 49, 50, 53, 54), else an ally's, else whoever trails
+      case "galleons": case "raiders": case "mercator": case "plantations": case "potosi":
+        return "power".equals(verb) ? 5 + benefit(pw, a) : null;
+      case "governor":   // Colonial Governor helps its power, Native Uprising hurts it (card 111)
+        return "power".equals(verb) ? 5 + (o[1].startsWith("Native Uprising") ? -benefit(pw, a) : benefit(pw, a)) : null;
+      case "halley": return 5 + halley(pw, verb, a);
+      case "mercpay": case "informant": case "akinji":           // the power that suffers: an enemy first
+        return "power".equals(verb) ? 5 + 6 * Bot.foe(pw, a) : null;
+      case "overture2":                                           // the card given away: to an ally, never to an enemy at war
+        return "power".equals(verb) ? 5 - 6 * Bot.foe(pw, a) : null;
+      case "prince": return "power".equals(verb) ? (wantsWar(pw, a) ? 14.0 : 2.0) : null;   // 9.6
+      case "rebels": return sp == null ? null : 5 + 8 * harm(pw, sp);                       // an enemy's captured key (card 71)
+      // Trace Italienne (104): a fortress and a regular for the space's controller, so one of the bot's own, near the front
+      case "trace": return sp == null ? null : 5 - 6 * harm(pw, sp) + (harm(pw, sp) < 0 ? buildPlace(pw, a) / 2 : 0);
+      // Treachery! (105): the besieger takes the space: the bot's own siege or an ally's, never an enemy's
+      case "treachery": return o.length > 5 ? 5 - 8 * Bot.foe(pw, o[5]) : null;
+      // a foreign war (cards 92, 93, 110): send the units the front can spare, never a capital's guard
+      case "fwunits": {
+        final Data.Space from = Data.SPACES.get(o.length > 4 ? o[4] : "");
+        if (from == null) return null;
+        return 5 - buildPlace(pw, from.name) / 2 - (guardShort(pw, from, unitsAt(pw, from) - 1) ? 8 : 0);
+      }
+      default: return null;
+    }
+  }
+
+  /** What a favour to this power is worth to the bot: its own most, an ally's some, an enemy's a loss; a neutral's
+   *  less the nearer it is to winning (23). */
+  static double benefit(String pw, String to) {
+    if (pw.equals(to) || Engine.samePlayer(pw, to)) return 12;
+    final double f = Bot.foe(pw, to);
+    if (f < 0) return 5;
+    if (f >= 1) return -6;
+    return -VP.total(to) / 10.0;
+  }
+
   static double sixEvent(String pw, int n) {
     final int turn = Engine.turn();
     final boolean nw = Set.of("Hapsburg", "England", "France").contains(pw);
@@ -630,7 +721,19 @@ final class Policy {
       case 42: return "Ottoman".equals(pw) ? 55 : 0;                                       // Roxelana
       case 66: return "Ottoman".equals(pw) ? 55 : 0;                                       // Akinji Raiders
       case 83: return "Ottoman".equals(pw) ? 40 : 0;                                       // John Zapolya
-      case 48: case 50: case 53: case 54: return nw ? 42 : 0;                              // New World cards
+      // New World cards: only when the marker can go to the bot's own power (it went to a rival: review B1)
+      case 48: return WorldEvents.galleonPowers().contains(pw) ? 42 : 0;
+      case 50: return WorldEvents.mercatorPowers().contains(pw) ? 42 : 0;
+      case 53: return WorldEvents.plantationPowers().contains(pw) ? 42 : 0;
+      case 54: return WorldEvents.potosiPowers().contains(pw) ? 42 : 0;
+      // unrest on an enemy at war (12.4): each marker is worth about a CP and a half to it, as each lost mercenary is
+      case 64: { final int u = unrestOnEnemies(pw, "pilgrimage", 5); return u >= 2 ? 20 + 9 * u : 0; }   // Pilgrimage of Grace
+      case 88: { final int u = unrestOnEnemies(pw, "peasants", 5); return u >= 3 ? 20 + 9 * u : 0; }     // Peasants' War
+      case 82: { final int u = unrestOnEnemies(pw, "janrebel", majorWars("Ottoman") == 0 ? 4 : 2); return u >= 2 ? 20 + 9 * u : 0; }   // Janissaries Rebel
+      case 89: return "Ottoman".equals(pw) ? 60 : 0;                                       // Pirate Haven: corsairs and a new base (16.4)
+      case 99: return nw ? 40 : 0;                                                         // Cabot: a voyage at no CP (20.2)
+      // Ransom: the bot's own captured leader comes home (card 91)
+      case 91: for (VASSAL.counters.GamePiece g : Military.captured()) { final Data.Leader l = Data.LEADERS.get(Engine.name(g)); if (l != null && pw.equals(l.power)) return 50; } return 0;
       case 101: return "Hapsburg".equals(pw) ? 50 : 0;                                     // Smallpox
       case 69: case 97: return "France".equals(pw) ? 42 : 0;                               // Auld Alliance, Scots Raid
       case 93: return "France".equals(pw) ? 40 : 0;                                        // Revolt in Ireland

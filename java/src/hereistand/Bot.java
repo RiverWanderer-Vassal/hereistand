@@ -235,6 +235,9 @@ final class Bot {
     try {
       for (double[] d : order) {
         final String[] o = opts.get((int) d[1]);
+        // a step open at any time is not owed: Halley's Comet stays in hand until a target is worth it (review B2: it
+        // was played at the first chance on a power picked at random)
+        if ("halley".equals(o[2]) && score(side, o) < 10) continue;
         final String drafting = Deals.draftPartner();   // a draft set aside: no other offer to that partner this turn
         final boolean talks = "dseg".equals(o[2]) && "Negotiation".equals(Segments.seg()) && side.equals(Segments.turnOf());
         // the word comes before "X is done" in the log: Segments.done may not refuse the power whose turn it is here
@@ -399,14 +402,30 @@ final class Bot {
       case "talksdone": return 2;
       // never pass while an own capital is besieged or short of its guard with an enemy near (Fable review B2: the
       // Hapsburgs passed six impulses while Vienna fell); a card spent for CP can raise, move or relieve
+      // a piracy hit to pay for (16.4 step 5; the rules' own example gives up a squadron and a VP "to avoid giving the
+      // Ottoman a card draw"): a VP while the Ottoman is far from winning, then a squadron (2 CP), a card last
+      case "piracy": {
+        final boolean near = VP.total("Ottoman") >= 20 || "Ottoman".equals(Policy.leader());
+        return "vp".equals(a1) ? (near ? 3 : 8) : "squadron".equals(a1) ? 6 : 4;
+      }
+      // Halley's Comet as a response (card 38): on the leader or an enemy at war, else kept (best() skips it below 5)
+      case "halley": return 5 + Policy.halley(side, a1, a2);
       case "pass": return Policy.anyCapitalInDanger(side) ? 0.1 : keepBack(side) ? 30 : 0.5;
       case "estep": case "dstep":
         if ("card".equals(a1) && !a2.isEmpty()) return cardChoice(side, label, a2);
         // Unpaid Mercenaries / Unsanitary Camp: the enemy's biggest loss, never our own (Mark, 2026-12-14)
         if ("unit".equals(a1) && o.length > 5 && label.contains("mercenaries in")) return 5 + 10 * Military.unitsAt(a2, o[5], true) * foe(side, o[5]);
         if ("unit".equals(a1) && o.length > 5 && label.contains(" stack in ")) return 5 + 10 * ((Military.unitsAt(a2, o[5], false) + 2) / 3) * foe(side, o[5]);
-        if ("dstep".equals(action)) return 5;
+        if ("dstep".equals(action)) {
+          final String[] ds = DiploEvents.step();
+          final Double v = ds == null ? null : Policy.pick(side, ds, o);
+          return v == null ? 5 : v;
+        }
       {
+        // an event's "which space" or "which power": as a person would weigh it (Policy.pick), not at random
+        final String[] st = Events.step();
+        final Double pv = st == null ? null : Policy.pick(side, st, o);
+        if (pv != null) return pv;
         // Leipzig Debate (card 6, 18.5): name the best uncommitted Papal debater, or bar the strongest Protestant when
         // that is worth more; never leave it to chance (Fable review B4: Tetzel drawn at random against Luther)
         final Data.Debater d = Data.DEBATERS.get(a2);
@@ -514,6 +533,7 @@ final class Bot {
       // the six-power cards (Policy.sixEvent)
       case 1: case 2: case 3: case 4: case 9: case 42: case 48: case 50: case 53: case 54: case 101: case 66: case 69: case 92: case 110:
       case 93: case 94: case 80: case 97: case 113: case 114: case 115: case 116: case 105: case 83:
+      case 64: case 82: case 88: case 89: case 91: case 99:
         return Policy.sixEvent(side, n);
       // situational events (Mark, 2026-12-14: "bots make no effort to play events even when seemingly obvious - e.g.
       // unpaid mercs against an enemy with lots of mercs"): each mercenary removed is worth about a CP and a half

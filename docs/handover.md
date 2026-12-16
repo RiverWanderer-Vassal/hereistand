@@ -32,6 +32,22 @@ Status on 10 December 2026:
     RowersRoll, DebateWait or MinorWar on another power's impulse never opened it. Guide.STEP_PROPS is the one list of
     properties both the window and "waiting for ..." are keyed on (those were missing from both keys).
 
+- v0.3.203, bots (findings B1 to B5; doc https://claude.ai/artifact/Qsy1HTJoFWNJEmoT2LUr7E): every "which space / which power" of an
+  event step scored 5 plus the random tie-break. Policy.pick(power, step, option) now gives a view for unrest (Policy.unrestValue:
+  6 x harm, +3 for an enemy key; own and allies below "Place no more"), unit placements (buildPlace/2, +1 for "All N in X"),
+  the "for a power" markers (Policy.benefit: own 12, ally 5, enemy -6), Halley's Comet (Policy.halley; Bot.best skips a
+  "halley" option scoring under 10, so the card is kept), Mercenaries Demand Pay, Informant, Akinji, Overture, The Prince,
+  City State Rebels, Trace Italienne, Treachery! and foreign-war units. Null = no view: the old 5 stands.
+  Policy.sixEvent: 48/50/53/54 only when the bot's own power is eligible; 64, 82, 88 by Policy.unrestOnEnemies (markers on
+  powers at war: 20 + 9 each, from 2 or 3); 89 Ottoman 60; 99 New World powers 40; 91 for an own captured leader 50.
+  B7: Bot.score "piracy": VP 8 (3 once the Ottoman has 20 VP or leads by 3), squadron 6, card 4 (16.4's example).
+  Seeded games before: France gave Plantations to England; the Hapsburgs' Halley's Comet hit the Protestant twice;
+  Janissaries went to Scutari, Nezh, Larissa and Coron.
+- Still open from the review (Mark to say): B6 fleets (no bot but the Ottoman's corsairs sails, builds squadrons or uses
+  naval transport: 0 squadrons, 0 transports in two games), B8 the
+  Two-Player Diplomatic deck steps are random; U5 a map pick is two clicks (space, then the pick), U6 Halley's Comet
+  offers the player's own power.
+
 ## Pick spaces on the map (v0.3.201)
 - Mark, 2026-12-16 (issue 126, Peasants' War): the unrest picks were only a long list in the choice window. ChoiceLights.context(opts)
   now rings (magenta) every space an "estep space X" option names; a click opens HisMenu.spaceMenu with that pick. The
