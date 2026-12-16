@@ -1976,6 +1976,47 @@ public class Check extends VassalTest {
         } catch (Exception e) { throw new RuntimeException(e); }
       });
       expect("a bot move that only undoes its last move scores 30 less", Math.round(sc[0] - sc[1]), 30L);
+      // Fable review 2026-12-16, B1 to B4: an event's "which power" and "which space" are weighed, not picked at random
+      {
+        final java.lang.reflect.Method stE = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("set", String.class, String.class),
+            prE = Class.forName("hereistand.Engine", true, cl).getDeclaredMethod("prop", String.class);
+        stE.setAccessible(true); prE.setAccessible(true);
+        final java.util.function.BiFunction<String, String[][], double[]> scores = (stepState, asks) -> {
+          final double[] out = new double[asks.length];
+          try {
+            javax.swing.SwingUtilities.invokeAndWait(() -> {
+              try {
+                final String was = String.valueOf(prE.invoke(null, "EventStep"));
+                stE.invoke(null, "EventStep", stepState);
+                for (int i = 0; i < asks.length; i++) out[i] = (double) scM.invoke(null, asks[i][0], (Object) java.util.Arrays.copyOfRange(asks[i], 1, asks[i].length));
+                stE.invoke(null, "EventStep", was);
+              }
+              catch (Exception e) { throw new RuntimeException(e); }
+            });
+          }
+          catch (Exception e) { throw new RuntimeException(e); }
+          return out;
+        };
+        final double[] pl = scores.apply("plantations|France|1|", new String[][] {
+          {"France", "", "Plantations for France", "estep", "power", "France"}, {"France", "", "Plantations for England", "estep", "power", "England"},
+          {"France", "", "Plantations for the Hapsburg", "estep", "power", "Hapsburg"}});
+        expect("Plantations: the French bot keeps the marker for France (card 53)", pl[0] > pl[1] + 3 && pl[0] > pl[2] + 3, true);
+        final double[] un = scores.apply("unrest|Hapsburg|2|peasants", new String[][] {
+          {"Hapsburg", "", "Unrest in Vienna", "estep", "space", "Vienna"}, {"Hapsburg", "", "Place no more", "estep", "done"}});
+        expect("unrest: a bot stops rather than put unrest on its own space (12.4)", un[0] < un[1] - 3, true);
+        final double[] hl = scores.apply("", new String[][] {
+          {"Hapsburg", "", "Papacy skips its next impulse", "halley", "skip", "Papacy"}, {"Hapsburg", "", "Hapsburg skips its next impulse", "halley", "skip", "Hapsburg"}});
+        expect("Halley's Comet: never on an ally or the bot itself (card 38)", hl[0] < 5 && hl[1] < 5, true);
+        final double[] tr = scores.apply("treachery|Ottoman|1|", new String[][] {
+          {"Ottoman", "", "Buda (besieged by Ottoman)", "estep", "unit", "Buda", "Ottoman"}, {"Ottoman", "", "Milan (besieged by Hapsburg)", "estep", "unit", "Milan", "Hapsburg"}});
+        expect("Treachery!: the bot picks its own siege, not an enemy's (card 105)", tr[0] > tr[1], true);
+        final double[] ja = scores.apply("janissaries|Ottoman|4|", new String[][] {
+          {"Ottoman", "", "All 4 regulars in Istanbul", "estep", "all", "space", "Istanbul"}, {"Ottoman", "", "1 regular in Istanbul", "estep", "space", "Istanbul"}});
+        expect("Janissaries: the regulars go in together (card 1)", ja[0] > ja[1], true);
+        final double[] pi = scores.apply("", new String[][] {
+          {"Hapsburg", "", "The Ottoman draws a card at random from the Hapsburg's hand", "piracy", "card"}, {"Hapsburg", "", "Eliminate the Hapsburg squadron in Messina", "piracy", "squadron", "x"}});
+        expect("a piracy hit: a bot gives up a squadron before a card (16.4 step 5)", pi[1] > pi[0], true);
+      }
       final Class<?> le = Class.forName("hereistand.Lessons", true, cl);
       final java.lang.reflect.Method kindsM = le.getDeclaredMethod("kinds", String.class, boolean.class, boolean.class, List.class);
       kindsM.setAccessible(true);

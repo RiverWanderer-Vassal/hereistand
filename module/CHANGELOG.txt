@@ -1,3 +1,9 @@
+v0.3.203
+- Bots choose an event's target as a player would, not at random. A marker "for a power" (Galleons, Mercator's Map, Plantations, Potosi Silver Mines) goes to the bot's own power, and the card is not played as an event when it can't. Unrest goes on an enemy's spaces, its keys first, never on the bot's own or an ally's. Janissaries, Landsknechts, Swiss Mercenaries and Auld Alliance units go in together where the army needs them. Treachery!, City State Rebels, Trace Italienne, Mercenaries Demand Pay, Venetian Informant, Diplomatic Overture and foreign-war units are weighed too.
+- A bot hit by piracy gives up a VP while the Ottoman is far from winning, then a squadron, and a card last (it chose at random).
+- Halley's Comet: a bot keeps it until the leader or an enemy at war is the target, never an ally or itself.
+- Bots now play as events: Peasants' War, Pilgrimage of Grace and Janissaries Rebel against an enemy at war, Pirate Haven, Cabot, and Ransom for their own captured leader.
+
 v0.3.202
 - Every step that asks you to pick a place now rings those places in magenta on the map, and a click on one picks it: Reformation and Counter Reformation attempts, stacks and units to lose (Unpaid Mercenaries, Unsanitary Camp, Plague, Siege of Vienna, foreign wars), sieges (Treachery!), ports (Shipbuilding, Venetian Alliance, Knights of St. John), invasion forces, retreats, avoid battle and interceptions. Before, only unrest, Jesuit universities and a few others were lit.
 - A click on a ringed space works whatever lies on it (enemy units, an unrest marker or a reformer used to swallow the click).
