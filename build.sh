@@ -42,6 +42,7 @@ if [ $PLAIN = 0 ] && [ -n "$(find java/src -name '*.java' 2>/dev/null)" ]; then
   echo "COMPILED against Vassal $MIN"
   tools/deprecation-check.sh "$LIB" out/modcode
 fi
+python3 test/gpids_test.py src | tee out/gpids_test.log; grep -qx "ALL OK" out/gpids_test.log || { echo "TESTS FAILED: gpids"; exit 1; }
 python3 src/build.py out
 VMOD=$(cat out/vmod.txt)
 

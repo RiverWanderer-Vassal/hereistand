@@ -99,6 +99,99 @@ public final class ModuleIcon {
     }
   }
 
+  /**
+   * The sizes Windows and Linux ask a window's icon for (title bar, taskbar, Alt-Tab, task switchers), at 100% to 200%
+   * scaling. The system picks the nearest; giving each avoids its blurry rescale of one big picture.
+   */
+  static final int[] WINDOW_SIZES = {16, 20, 24, 32, 40, 48, 64, 96, 128, 256};
+  /** Below this the Vassal badge is a smudge of a few pixels, so the smaller icons are drawn without it. */
+  static final int WINDOW_BADGE_MIN = 32;
+
+  /** The icons set on the module's windows (Windows, Linux), or null before {@link #setWindowIcons}. */
+  private static volatile java.util.List<java.awt.Image> windowIcons;
+  private static volatile boolean windowWatch;
+
+  /**
+   * Windows and Linux: the module's icon on its windows. Those systems take the taskbar's, the dock's, Alt-Tab's and
+   * the title bar's icon from the window itself, not from a Dock call, so the same tile the Mac Dock shows is set on
+   * the Player window and on every window the module opens after it (its own and Vassal's). Each module has its own
+   * Player, so every window there is the module's. Never throws (a failure leaves Vassal's icon).
+   */
+  static void setWindowIcons(String moduleName, BufferedImage about) {
+    try {
+      if (java.awt.GraphicsEnvironment.isHeadless()) return;
+      final boolean own = about != null && !isStockSplash(about);
+      windowIcons = windowIcons(moduleName, own ? about : null);
+      javax.swing.SwingUtilities.invokeLater(() -> {
+        try {
+          for (final java.awt.Window w : java.awt.Window.getWindows()) apply(w);
+          if (!windowWatch) {
+            windowWatch = true;
+            java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(e -> {
+              if (e.getID() == java.awt.event.WindowEvent.WINDOW_OPENED && e.getSource() instanceof java.awt.Window) {
+                apply((java.awt.Window) e.getSource());
+              }
+            }, java.awt.AWTEvent.WINDOW_EVENT_MASK);
+          }
+        }
+        catch (Throwable x) { VassalFix.log("window icons: failed: " + x); }
+      });
+      VassalFix.log("window icons: set (" + (own ? "About picture " + about.getWidth() + "x" + about.getHeight() : "generic tile") + ")");
+    }
+    catch (Throwable e) {   // a decoration only; never stop a module loading over it
+      VassalFix.log("window icons: failed: " + e);
+    }
+  }
+
+  /** Sets the module's icons on a frame or dialog (an owned dialog shows its owner's anyway). */
+  private static void apply(java.awt.Window w) {
+    final java.util.List<java.awt.Image> icons = windowIcons;
+    if (icons == null || !(w instanceof java.awt.Frame || w instanceof java.awt.Dialog)) return;
+    if (icons.equals(w.getIconImages())) return;
+    w.setIconImages(icons);
+  }
+
+  /**
+   * The module's icon at each of {@link #WINDOW_SIZES}: the tile cropped to its edges (no Apple grid margin, so it fills
+   * the taskbar's square as other programs' icons do), Vassal's badge from {@link #WINDOW_BADGE_MIN} up.
+   */
+  public static java.util.List<java.awt.Image> windowIcons(String moduleName, BufferedImage about) {
+    final BufferedImage badged = tileOnly(render(moduleName, about, BASE, Badge.VASSAL));
+    final BufferedImage plain = tileOnly(render(moduleName, about, BASE, Badge.NONE));
+    final java.util.List<java.awt.Image> out = new java.util.ArrayList<>();
+    for (final int s : WINDOW_SIZES) out.add(scale(s >= WINDOW_BADGE_MIN ? badged : plain, s));
+    return java.util.Collections.unmodifiableList(out);
+  }
+
+  /** The tile from a {@link #render}ed icon at {@link #BASE}, without the Apple grid's margin. */
+  static BufferedImage tileOnly(BufferedImage icon) {
+    final int pad = (int) Math.round(SIZE / 128.0);   // the badge's edge and the tile's outline reach just past the tile
+    final int x = (int) Math.floor(TILE_INSET) - pad;
+    final int w = (int) Math.ceil(TILE) + 2 * pad;
+    return icon.getSubimage(x, x, w, w);
+  }
+
+  /** Halves until near the size, then the last step: sharper than one big bicubic step. */
+  static BufferedImage scale(BufferedImage src, int size) {
+    BufferedImage cur = src;
+    while (cur.getWidth() / 2 >= size) cur = resize(cur, cur.getWidth() / 2);
+    return cur.getWidth() == size ? cur : resize(cur, size);
+  }
+
+  private static BufferedImage resize(BufferedImage src, int size) {
+    final BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+    final Graphics2D g = out.createGraphics();
+    try {
+      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+      g.drawImage(src, 0, 0, size, size, null);
+    }
+    finally {
+      g.dispose();
+    }
+    return out;
+  }
+
   /** One of Vassal's own pictures (its jar's /images/...), or null. Looked up through Vassal's own class first: the
    *  module's class loader did not find them on a Mac (cc-ue-core ModuleAbout, Vassal 3.8.2). */
   static BufferedImage vassalImage(String name) {

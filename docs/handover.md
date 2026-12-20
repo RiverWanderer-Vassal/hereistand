@@ -15,6 +15,10 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Core sync 296c247 (v0.3.215)
+- Core PR 61: every PieceSlot gets its own gpid; pack() refuses gpid 0 or clashes. build.py's own CardSlots and
+  PieceSlots (decks, palettes, unit counters) use x.slot_gpid(S.GPIDS.get(txt)).
+
 ## Issue 129: Renegade owner, unrest removal (v0.3.214)
 - Mark's game 26121602 (log read from the Mac): England besieged Brussels from Antwerp; Charles Bourbon then put the
   Renegade leader in Calais. leaders.json gives him "Independent", so Land.hasEnemy(England, Calais) was true and

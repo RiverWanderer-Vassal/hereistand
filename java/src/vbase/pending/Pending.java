@@ -61,8 +61,17 @@ public final class Pending {
       final String a = System.getenv("APPDATA");
       return a != null ? Path.of(a) : home.resolve("AppData").resolve("Roaming");
     }
-    final String x = System.getenv("XDG_DATA_HOME");
+    // inside Vassal's Flatpak XDG_DATA_HOME is the sandbox's own (~/.var/app/...): use the player's real one, which
+    // the Flatpak can reach (it shares the home folder), so every module and the helper see one pending folder
+    final String x = inFlatpak() ? null : System.getenv("XDG_DATA_HOME");
     return x != null && !x.isEmpty() ? Path.of(x) : home.resolve(".local").resolve("share");
+  }
+
+  /** Whether this Java runs inside a Flatpak sandbox (Linux: Vassal's Flatpak, org.vassalengine.vassal). */
+  static boolean inFlatpak() {
+    if (System.getProperty("vbase.pending.flatpak") != null) return Boolean.getBoolean("vbase.pending.flatpak");
+    final String id = System.getenv("FLATPAK_ID");
+    return id != null && !id.isEmpty() || java.nio.file.Files.exists(Path.of("/.flatpak-info"));
   }
 
   /** A source's file. The id keeps letters, digits, '-' and '_' only. */

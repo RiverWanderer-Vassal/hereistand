@@ -69,7 +69,7 @@ final class DockName {
       if (java.awt.GraphicsEnvironment.isHeadless()) return skip("headless");
       if (Boolean.getBoolean(TEST)) return skip("under test");
       final VASSAL.build.GameModule gm = VASSAL.build.GameModule.getGameModule();
-      if (gm != null && "false".equalsIgnoreCase(String.valueOf(gm.getPrefs().getStoredValue(PREF)))) return skip("turned off in Preferences");
+      if (gm != null && "false".equalsIgnoreCase(String.valueOf(gm.getPrefs().getStoredValue(PREF)))) return skip("turned off in " + vbase.ui.Settings.name());
       final String safe = linkName(name);
       if (safe == null) return skip("no name");
       final ProcessHandle.Info info = ProcessHandle.current().info();

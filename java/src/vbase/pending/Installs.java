@@ -14,8 +14,9 @@ import java.util.regex.Pattern;
 /**
  * The copies of Vassal installed on this computer, for the helper's "Open Vassal" items (Mark, 9 Dec 2026: "offer
  * the option to start the vassal MM or select from differently installed versions"). Looks in Applications (and the
- * user's own) on a Mac for apps named VASSAL..., in Program Files on Windows for VASSAL-x.y.z folders, and in the
- * home folder and /opt on Linux. Newest version first.
+ * user's own) on a Mac for apps named VASSAL..., in Program Files on Windows for VASSAL-x.y.z folders, and on Linux
+ * in the home folder, /opt, /usr/share (the distribution packages' /usr/share/vassal) and Flatpak's app folders
+ * (Mark, 18 Dec 2026: "make ... Vassal+ tools cross-platform"). Newest version first.
  */
 public final class Installs {
   private Installs() { }
@@ -49,8 +50,13 @@ public final class Installs {
     public boolean hidden;
     /** On a Mac, whether its Module Manager is not a Dock app at all (an app hidden with Command-H still is one). */
     public boolean noDock;
+    /** On Linux, the Flatpak app id when this copy is a Flatpak ({@link #FLATPAK_ID}), else null. */
+    public final String flatpak;
 
-    Copy(Path start, String version, String name) {
+    Copy(Path start, String version, String name) { this(start, version, name, null); }
+
+    Copy(Path start, String version, String name, String flatpak) {
+      this.flatpak = flatpak;
       this.start = start;
       this.version = version == null ? "" : version;
       this.name = name;
@@ -65,8 +71,9 @@ public final class Installs {
       return plain.isEmpty() || plain.equals(version) ? v : v + " (" + name.replaceAll("(?i)\\bvassal\\b", "Vassal") + ")";
     }
 
-    /** The folder it lives in: the .app on a Mac, the install folder elsewhere. */
+    /** The folder it lives in: the .app on a Mac, the install folder elsewhere; a Flatpak's processes see it as /app. */
     Path root() {
+      if (flatpak != null) return Path.of("/app");
       return start.getFileName() != null && start.getFileName().toString().toLowerCase().endsWith(".app")
         ? start : start.getParent();
     }
@@ -144,8 +151,16 @@ public final class Installs {
     } else {
       roots.add(home);
       roots.add(Path.of("/opt"));
+      roots.add(Path.of("/usr/share"));   // the .deb and .rpm packages: /usr/share/vassal
     }
     final List<Copy> out = find(roots, os);
+    if (os.equals("other")) {
+      for (Path base : new Path[] {Path.of("/var/lib/flatpak/app"), home.resolve(".local/share/flatpak/app")}) {
+        final Copy f = flatpak(base);
+        if (f != null) out.add(f);
+      }
+      sort(out);
+    }
     markRunning(out, processes());
     if (os.equals("mac") && out.stream().anyMatch(c -> c.running && !c.managers.isEmpty())) {
       markHidden(out, lsappinfo("list"), lsappinfo("visibleProcessList"));
@@ -224,11 +239,16 @@ public final class Installs {
         // not readable: skip
       }
     }
+    sort(out);
+    return out;
+  }
+
+  /** Newest version first, then by name. */
+  static void sort(List<Copy> out) {
     out.sort((a, b) -> {
       final int v = Install.compare(b.version, a.version);
       return v != 0 ? v : a.name.compareToIgnoreCase(b.name);
     });
-    return out;
   }
 
   private static Copy mac(Path p, String n) {
@@ -253,7 +273,42 @@ public final class Installs {
 
   private static Copy linux(Path p, String n) {
     final Path sh = p.resolve("VASSAL.sh");
-    return Files.isRegularFile(sh) ? new Copy(sh, versionFromName(n), n) : null;
+    if (!Files.isRegularFile(sh)) return null;
+    final String v = versionFromName(n);
+    return new Copy(sh, v.isEmpty() ? versionFromJar(engine(sh)) : v, n);   // /usr/share/vassal has no version in its name
+  }
+
+  /** Vassal's Flatpak app id (vassalengine/vassal dist/linux). */
+  static final String FLATPAK_ID = "org.vassalengine.vassal";
+
+  /** The Flatpak copy under one of Flatpak's app folders (system or the user's), or null. */
+  static Copy flatpak(Path base) {
+    try {
+      final Path files = base.resolve(FLATPAK_ID).resolve("current").resolve("active").resolve("files");
+      final Path sh = files.resolve("VASSAL.sh");
+      return Files.isRegularFile(sh) ? new Copy(sh, versionFromJar(files.resolve("lib").resolve("Vengine.jar")), "Flatpak", FLATPAK_ID) : null;
+    } catch (RuntimeException x) {
+      return null;
+    }
+  }
+
+  /** The version a Vengine.jar was built as (its git.properties), "" when it cannot be read. */
+  static String versionFromJar(Path jar) {
+    if (!Files.isRegularFile(jar)) return "";
+    try (java.util.jar.JarFile jf = new java.util.jar.JarFile(jar.toFile(), false)) {
+      final java.util.zip.ZipEntry e = jf.getEntry("git.properties");
+      if (e != null) {
+        final java.util.Properties p = new java.util.Properties();
+        try (java.io.InputStream in = jf.getInputStream(e)) { p.load(in); }
+        final String v = p.getProperty("git.version");
+        if (v != null && !v.trim().isEmpty()) return v.trim();
+      }
+      final java.util.jar.Manifest m = jf.getManifest();
+      final String v = m == null ? null : m.getMainAttributes().getValue("Implementation-Version");
+      return v == null ? "" : v.trim();
+    } catch (IOException | RuntimeException x) {
+      return "";
+    }
   }
 
   static String versionFromName(String n) {
@@ -385,6 +440,10 @@ public final class Installs {
       cmd.add(c.start.toString());
     } else if (os.equals("win")) {
       cmd.add(c.start.toString());
+    } else if (c.flatpak != null) {
+      cmd.add(Install.tool("flatpak"));
+      cmd.add("run");
+      cmd.add(c.flatpak);
     } else {
       cmd.add("/bin/sh");
       cmd.add(c.start.toString());
