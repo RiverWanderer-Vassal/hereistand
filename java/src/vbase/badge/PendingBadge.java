@@ -61,7 +61,26 @@ public final class PendingBadge {
     ENGLISH.put("badge.ask", "Show the games waiting for your move in the menu bar (Mac) or system tray?\n\n"
       + "A small helper starts at login and counts your waiting games, from this module and any other that uses it,\n"
       + "and says when a new version of {0} is out. It sends nothing about you.\n"
-      + "You can change this in Preferences, and stop the helper from its own menu.");
+      + "You can change this in " + vbase.ui.Settings.where() + ", and stop the helper from its own menu.");
+    ENGLISH.put("badge.noTray", "This desktop has no system tray, so the waiting-games helper cannot show here.\n\n"
+      + "Many Linux desktops have one; on GNOME it takes the AppIndicator extension. Once your desktop has a tray,\n"
+      + "turn this on again in " + vbase.ui.Settings.where() + ".");
+  }
+
+  /** Tests set this: whether the system has a tray (else the real answer; under test, yes). */
+  static Boolean trayOverride;
+
+  /**
+   * Whether the helper can show its mark here: always on a Mac (the menu bar); on Windows and Linux only with a
+   * system tray. Plain GNOME (Fedora, Debian) has none, and the helper would only quit (Mark, 18 Dec 2026:
+   * cross-platform), so the module neither asks nor installs it there, and says why if the player turns it on.
+   */
+  static boolean trayAvailable() {
+    if (trayOverride != null) return trayOverride;
+    if (Boolean.getBoolean("vbase.test")) return true;
+    if (System.getProperty("os.name", "").toLowerCase().contains("mac")) return true;
+    try { return !java.awt.GraphicsEnvironment.isHeadless() && java.awt.SystemTray.isSupported(); }
+    catch (RuntimeException | LinkageError e) { return true; }
   }
 
   private static PendingBadge running;
@@ -89,6 +108,19 @@ public final class PendingBadge {
     gm.getPrefs().addOption(host.prefsTab(), b.pref);
     b.asked = new BooleanConfigurer(ASKED, null, Boolean.FALSE);
     gm.getPrefs().addOption(null, b.asked);   // hidden: whether the player has been asked
+    if (!trayAvailable()) {
+      if (Boolean.TRUE.equals(b.pref.getValue())) b.pref.setValue(Boolean.FALSE);
+      b.pref.addPropertyChangeListener(e -> {
+        if (!Boolean.TRUE.equals(b.pref.getValue())) return;
+        b.pref.setValue(Boolean.FALSE);
+        SwingUtilities.invokeLater(() -> {
+          final GameModule g = GameModule.getGameModule();
+          JOptionPane.showMessageDialog(g == null ? null : g.getPlayerWindow(), b.t("badge.noTray"), b.t("badge.ask.title"),
+            JOptionPane.INFORMATION_MESSAGE);
+        });
+      });
+      return;
+    }
     if (!Boolean.TRUE.equals(b.asked.getValue())) {
       final Boolean last = lastAnswer();
       if (helperInstalled()) b.answer(true);                         // the helper is here: this module joins it

@@ -59,7 +59,7 @@ public final class Privacy {
         + "support: a test report when you choose to send one (the game's logs and your comments), and a game's files when "
         + "you agree to send them to help with a problem. They are used only to find and fix faults in the modules. Any "
         + "issue opened is public, but these files (which hold the players' Vassal names and chat) are kept privately and "
-        + "seen only by those fixing the modules. You can turn test reports off in Preferences.");
+        + "seen only by those fixing the modules. You can turn test reports off in " + vbase.ui.Settings.where() + ".");
     }
     section(b, "How it is used", "Nothing is ever sold. What the modules send or keep is used only to run the features on "
       + "this page, to improve the modules and to help you. What we learn may be shared with players, with no names.");

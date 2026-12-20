@@ -206,7 +206,7 @@ public final class GameLogs implements GameComponent {
       current = f;
       writtenSize = -1; writtenLast = null; failures = 0; told = false;
       ChatLog.saveTo(chatFile(f).toPath());
-      gm.warn("This game is logged to " + f.getPath() + " (Preferences can turn this off or choose the folder).");
+      gm.warn("This game is logged to " + f.getPath() + " (" + vbase.ui.Settings.where() + " can turn this off or choose the folder).");
       watch.start();
     } catch (Exception | LinkageError e) {
       current = null;

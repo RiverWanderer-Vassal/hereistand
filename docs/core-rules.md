@@ -25,6 +25,9 @@ rules with their reasons.
   makes it from `help/`, and `VassalTest` checks each Help page opens.
 
 ## What players see
+- **Preferences or Settings** (Mark, 2026-12-18): player text that sends the player to Vassal's Preferences uses
+  `vbase.ui.Settings.where()` ("Settings (Cmd+,)" on macOS 13 and later, "Preferences (Cmd+,)" on older Macs, "File >
+  Preferences" on Windows and Linux), never a fixed "Preferences".
 - **Never write `GameModule.getUserId()` anywhere.** It is derived from the player's Vassal password. Keep it out of
   logs, saves, chat, reports, Discord and any service. Comparing it in memory with the roster's `playerId`, as Vassal
   does, is fine. To name players, use the roster's player names. To tell computers apart, use a random id made for
@@ -249,6 +252,15 @@ its own fan or licensing policy, use its wording in place of GMT's.
   linked; box areas with hover-to-front and click to the publisher's page, in About and the Start Screen; no pre-game
   bar on the Start Screen or in the browser; Privacy lists only the module's real features, with true retention
   periods; LICENSE/README notice and "Reusing this module"; no rule book PDFs in the package.
+
+## Map buttons and hand windows (every module; Mark, 2026-12-18)
+- **Map buttons** ("Vassal+" map options): every play map has the buttons at the top right of its visible area: zoom
+  in, zoom out, the whole map, and a comment button where the game takes comments (`vbase.ui.MapButtons.add`). They
+  float over the map, so a click never reaches a piece.
+- **Hand windows:** every player hand or private map in a window of its own opens fitted to its contents the first
+  time, is moved and resized freely, and opens again as the player left it, kept per arrangement of screens
+  (`vbase.ui.HandWindows.manage`). Never a fixed size or place.
+- The template's `Welcome.setup` does both for every map at the first game; vassal-base `docs/map-and-hands.md`.
 
 ## Art and files
 - **Assets are saved twice:** in the repo (`assets/`, or `ART_DIR` for art that may not be committed) and in

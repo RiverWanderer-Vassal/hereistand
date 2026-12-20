@@ -6,9 +6,12 @@ The module is generated, never edited by hand in the Vassal editor: change src/b
 (You can still open the built .vmod in the editor to explore, then copy what you learn back here.)
 """
 import os
+import re
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+
+import seq  # noqa: E402  (src/ is on the path, as for build.py)
 from xml.sax.saxutils import escape, quoteattr
 
 P = 'VASSAL.build.module.'
@@ -27,6 +30,16 @@ class XML:
     def __init__(self):
         self.lines = ['<?xml version="1.0" encoding="UTF-8" standalone="no"?>']
         self.stack = []
+        self.gpids = set()   # every PieceSlot's gpid: each unique (Vassal's Refresh Counters and gpid matching need it)
+
+    def slot_gpid(self, wanted=None):
+        """A PieceSlot's gpid: the one wanted (its piece's, from seq.add_piece) unless it is 0, missing or taken
+        already, else the next free number. Every slot in the module gets its own."""
+        g = str(wanted or '').strip()
+        if not g.isdigit() or int(g) == 0 or int(g) in self.gpids:
+            g = str(max(self.gpids, default=0) + 1)
+        self.gpids.add(int(g))
+        return g
 
     def open(self, cls, **kw):
         self.lines.append(f'<{cls} {attrs(**kw)}>' if kw else f'<{cls}>')
@@ -43,6 +56,13 @@ class XML:
 
     def text(self):
         assert not self.stack, f'unclosed: {self.stack}'
+        # the module's nextPieceSlotId stays above every slot's gpid, so slots added later in the editor get new ones
+        if self.gpids:
+            nxt = max(self.gpids) + 1
+            for i, ln in enumerate(self.lines[:3]):
+                m = re.search(r'nextPieceSlotId="(\d+)"', ln)
+                if m and int(m.group(1)) < nxt:
+                    self.lines[i] = ln.replace(m.group(0), f'nextPieceSlotId="{nxt}"')
         return '\n'.join(self.lines) + '\n'
 
 
@@ -183,7 +203,8 @@ def setup_stack(x, board_name, name, px, py, slots):
     """slots: [(entry name, piece text from seq.add_piece, width, height)]"""
     x.open(MAPP + 'SetupStack', location='', name=name, owningBoard=board_name, useGridLocation='false', x=px, y=py)
     for entry, pdef, w, h in slots:
-        x.leaf('VASSAL.build.widget.PieceSlot', pdef, entryName=entry, gpid=0, height=h, width=w)
+        # each slot its own gpid, its piece's where it has one (seq.add_piece; never 0 for all: Liberté, 2026-12-20)
+        x.leaf('VASSAL.build.widget.PieceSlot', pdef, entryName=entry, gpid=x.slot_gpid(seq.GPIDS.get(pdef)), height=h, width=w)
     x.close()
 
 
@@ -252,9 +273,34 @@ def custom_code(out, work, pkg):
     return True
 
 
+def gpid_problems(build_file):
+    """What is wrong with the PieceSlots' gpids in a buildFile.xml: each must be a number above 0, no two the same,
+    and the module's nextPieceSlotId above them all (Vassal's Refresh Counters and gpid matching depend on it)."""
+    root = ET.parse(build_file).getroot()
+    seen, bad = {}, []
+    for e in root.iter():
+        if not e.tag.endswith('PieceSlot'):
+            continue
+        g, name = e.get('gpid', ''), e.get('entryName', '?')
+        if not g.isdigit() or int(g) == 0:
+            bad.append(f'PieceSlot "{name}" has gpid {g or "(none)"}')
+        elif g in seen:
+            bad.append(f'PieceSlots "{seen[g]}" and "{name}" share gpid {g}')
+        else:
+            seen[g] = name
+    nxt = root.get('nextPieceSlotId', '')
+    top = max((int(g) for g in seen), default=0)
+    if seen and (not nxt.isdigit() or int(nxt) <= top):
+        bad.append(f'nextPieceSlotId {nxt or "(none)"} is not above the highest gpid {top}')
+    return bad
+
+
 def pack(work, vmod):
     """Zip the work folder into the .vmod (buildFile.xml and moduledata first, as the editor writes them).
-    Makes the Browser Help File zips first (see help_zips)."""
+    Makes the Browser Help File zips first (see help_zips). Refuses a buildFile whose PieceSlots' gpids clash."""
+    bad = gpid_problems(os.path.join(work, 'buildFile.xml'))
+    if bad:
+        raise SystemExit('gpids: ' + '; '.join(bad[:10]) + (f' (and {len(bad) - 10} more)' if len(bad) > 10 else ''))
     help_zips(work)
     os.makedirs(os.path.dirname(vmod) or '.', exist_ok=True)
     first = ['buildFile.xml', 'moduledata']

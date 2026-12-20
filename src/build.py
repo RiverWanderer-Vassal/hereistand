@@ -21,6 +21,7 @@ import layout as L  # noqa: E402
 import pool as FP  # noqa: E402
 import vmod as V  # noqa: E402
 from seq import add_piece, enc, ks, layer, marker, report  # noqa: E402
+import seq as S  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out')
 CFG = json.load(open(os.path.join(ROOT, 'module.json'), encoding='utf-8'))
@@ -769,17 +770,17 @@ for pile, px, py, _ in L.PILES:
         for c in CARDS:
             if c['number'] < 200 and not c['two_player']:
                 t, txt = card_piece(c)
-                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=0, height=L.CARD_H, width=L.CARD_W)
+                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=x.slot_gpid(S.GPIDS.get(txt)), height=L.CARD_H, width=L.CARD_W)
     if pile == 'Diplomatic Cards Not Yet In Play':
         for c in CARDS:
             if c['number'] > 200:
                 t, txt = card_piece(c)
-                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=0, height=L.CARD_H, width=L.CARD_W)
+                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=x.slot_gpid(S.GPIDS.get(txt)), height=L.CARD_H, width=L.CARD_W)
     if pile == 'Two-Player Versions':
         for c in CARDS:
             if c['two_player']:
                 t, txt = card_piece(c)
-                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=0, height=L.CARD_H, width=L.CARD_W)
+                x.leaf('VASSAL.build.widget.CardSlot', txt, entryName=t, gpid=x.slot_gpid(S.GPIDS.get(txt)), height=L.CARD_H, width=L.CARD_W)
     x.close()
 x.close('VASSAL.build.module.Map')
 
@@ -851,7 +852,7 @@ def palette_panel(entry, names):
     x.open('VASSAL.build.widget.PanelWidget', entryName=entry, fixed='false', nColumns=6, vert='false')
     for name in names:
         txt, w, h, _ = PIECES[name]
-        x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=0, height=h, width=w)
+        x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=x.slot_gpid(S.GPIDS.get(txt)), height=h, width=w)
     x.close()
 
 
@@ -885,7 +886,7 @@ x.open(V.P + 'PieceWindow', hidden='true', hotkey='', icon='', name='Unit counte
 x.open('VASSAL.build.widget.PanelWidget', entryName='Units', fixed='false', nColumns=8, vert='false')
 for name, (txt, w, h, gg) in PIECES.items():
     if name in IN_POOL:
-        x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=0, height=h, width=w)
+        x.leaf('VASSAL.build.widget.PieceSlot', txt, entryName=name, gpid=x.slot_gpid(S.GPIDS.get(txt)), height=h, width=w)
 x.close()
 x.close()
 

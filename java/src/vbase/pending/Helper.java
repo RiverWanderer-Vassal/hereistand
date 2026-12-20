@@ -55,7 +55,7 @@ public final class Helper {
   private Helper() { }
 
   /** This helper's version: vassal-base's, raised with each release that changes the helper. */
-  public static final String VERSION = "0.13.0";
+  public static final String VERSION = "0.16.0";
   static final int TICK_SECONDS = 20;
 
   private static Path folder;
@@ -92,7 +92,12 @@ public final class Helper {
     updates = new Updates(folder, Collector::httpGet);
     settings = new Settings(folder).load();
     EventQueue.invokeAndWait(() -> {
-      tray = new TrayIcon(icon(0), tooltip(0, 0));
+      if (!Install.os().equals("mac")) {
+        // Windows and Linux trays are square, 16 to 24 points: a wider or bigger picture is cut off or squeezed
+        try { traySize = SystemTray.getSystemTray().getTrayIconSize().height; } catch (RuntimeException x) { traySize = 16; }
+        if (traySize <= 0) traySize = 16;
+      }
+      tray = new TrayIcon(trayImage(0, false), tooltip(0, 0));
       tray.setImageAutoSize(false);
       try {
         SystemTray.getSystemTray().add(tray);
@@ -210,7 +215,7 @@ public final class Helper {
     settings = v.settings;
     final int n = v.items.size();
     final String sig = v.signature(System.currentTimeMillis());
-    tray.setImage(icon(n, !v.updates.isEmpty()));
+    tray.setImage(trayImage(n, !v.updates.isEmpty()));
     tray.setToolTip(tooltip(n, v.updates.size()));
     notifyFresh(v);
     if (sig.equals(shown)) return;
@@ -584,6 +589,50 @@ public final class Helper {
   /** With updates waiting and no games, the pill shows "!" (Mark, 9 Dec 2026); games waiting always show the count. */
   static Image icon(int n, boolean updates) {
     return new BaseMultiResolutionImage(draw(n, updates, 1), draw(n, updates, 2));
+  }
+
+  /** The tray's icon size in points on Windows and Linux (square); 0 on a Mac, whose menu bar takes a wide picture. */
+  static int traySize;
+
+  /** The mark for this system: the Mac menu bar's ({@link #icon}), or a square one at the tray's size elsewhere. */
+  static Image trayImage(int n, boolean updates) {
+    if (traySize <= 0) return icon(n, updates);
+    final int s = traySize;
+    return new BaseMultiResolutionImage(drawSquare(n, updates, s), drawSquare(n, updates, (int) Math.round(s * 1.25)),
+      drawSquare(n, updates, (int) Math.round(s * 1.5)), drawSquare(n, updates, s * 2));
+  }
+
+  /** What the pill says in a square tray icon: one digit, or "9+", as wider text would hide the whole mark. */
+  static String squarePillText(int n, boolean updates) { return n > 9 ? "9+" : pillText(n, updates); }
+
+  /**
+   * The Windows and Linux tray mark, px square: the Vassal Plus icon filling it, the count in white on a red pill over
+   * its top right (the tray has no room beside it, as the Mac menu bar has). The tooltip and menu give the exact count.
+   */
+  static BufferedImage drawSquare(int n, boolean updates, int px) {
+    final String t = squarePillText(n, updates);
+    final BufferedImage im = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
+    final Graphics2D g = im.createGraphics();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    final BufferedImage logo = Icon.vassalPlus(px > 22 ? 2 : 1);
+    if (logo != null) g.drawImage(logo, 0, 0, px, px, null);
+    if (t != null) {
+      final int ph = Math.max(9, (int) Math.round(px * 0.6));
+      g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(8, (int) Math.round(ph * 0.85))));
+      final FontMetrics fm = g.getFontMetrics();
+      final int pw = Math.min(px, Math.max(ph, fm.stringWidth(t) + Math.max(2, ph / 4)));
+      final int px0 = px - pw;
+      g.setColor(Color.WHITE);
+      g.fillRoundRect(px0, 0, pw, ph, ph, ph);
+      g.setColor(new Color(214, 40, 40));
+      g.fillRoundRect(px0 + 1, 1, pw - 2, ph - 2, ph - 2, ph - 2);
+      g.setColor(Color.WHITE);
+      g.drawString(t, px0 + (pw - fm.stringWidth(t)) / 2f, (ph - fm.getHeight()) / 2f + fm.getAscent());
+    }
+    g.dispose();
+    return im;
   }
 
   /** The count as the badge shows it. */

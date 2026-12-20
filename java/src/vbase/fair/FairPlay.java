@@ -374,7 +374,7 @@ public final class FairPlay implements GameComponent, CommandEncoder {
     ENGLISH.put("fair.pref", "Fair Play dice in games against other players (secure rolls, checked on every computer)");
     ENGLISH.put("fair.note.secured", "Fair Play roll {0}");
     ENGLISH.put("fair.note.local", "rolled here, not secured: {0}");
-    ENGLISH.put("fair.why.off", "Fair Play is turned off in this player's preferences");
+    ENGLISH.put("fair.why.off", "Fair Play is turned off on this player's computer");
     ENGLISH.put("fair.why.offline", "the Fair Play service could not be reached");
     ENGLISH.put("fair.why.full", "the Fair Play service is at its daily limit");
     ENGLISH.put("fair.why.refused", "the Fair Play service refused the roll");

@@ -86,10 +86,16 @@ def piece_state(traits, basic_state):
     return s
 
 
+# The gpid each piece text was made with (add_piece), so a PieceSlot can carry the same one (vmod.setup_stack).
+GPIDS = {}
+
+
 def add_piece(traits, name, image='', gpid='0'):
     btype = 'piece;' + enc(['', '', image, name], ';')
     bstate = enc(['null', '0', '0', gpid, '0'], ';')
-    return '+/' + enc(['null', piece_type(traits, btype), piece_state(traits, bstate)], '/')
+    text = '+/' + enc(['null', piece_type(traits, btype), piece_state(traits, bstate)], '/')
+    GPIDS[text] = str(gpid)
+    return text
 
 
 def report(keys, fmt, desc='Report'):

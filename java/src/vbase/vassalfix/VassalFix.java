@@ -34,7 +34,9 @@ import VASSAL.tools.menu.MenuManager;
  * <li><b>An About box that follows the system's conventions</b> ({@link AboutBox}, same PR): the module's About picture
  * above its name and versions; a Mac panel closed by its close button, a Windows OK dialog, a Linux Close dialog.</li>
  * <li><b>The module's own icon in the Mac Dock</b> ({@link ModuleIcon}, vassalengine/vassal PR 15385): the About
- * picture on a rounded tile with Vassal's badge, or a tile of game pieces in a colour of the module's own.</li>
+ * picture on a rounded tile with Vassal's badge, or a tile of game pieces in a colour of the module's own. On Windows
+ * and Linux the same tile is set on the module's windows, which is where those systems take the taskbar's icon from
+ * (Mark, 2026-12-18: "make the vassal icons (Mac Doc) and Vassal+ tools cross-platform").</li>
  * <li><b>The module's name in the Mac Dock</b> ({@link DockName}): the Player restarts itself once through a link named
  * after the module (cc-ue-core's method; Mark's Vassal branch module-dock-name-wip does it in the Module Manager).</li>
  * </ul>
@@ -136,14 +138,16 @@ public final class VassalFix {
     catch (RuntimeException | LinkageError e) { /* the claims made stand */ }
   }
 
+  /** The module's icon: the Mac Dock's, or on Windows and Linux its windows' (taskbar, dock, Alt-Tab, title bars). */
   private static void setDockIcon() {
-    if (dockIconSet || !isMac() || DockName.engineNamesDock()) return;   // Mark's own Vassal build sets the icon itself
+    if (dockIconSet || isMac() && DockName.engineNamesDock()) return;   // Mark's own Vassal build sets the Dock icon itself
     dockIconSet = true;
     final GameModule gm = GameModule.getGameModule();
     log("on " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch")
       + ", Java " + Runtime.version() + ", Vassal " + vassalVersion() + ", module " + (gm == null ? "none" : gm.getGameName()));
     if (gm == null) return;
-    ModuleIcon.setDockIcon(gm.getGameName(), aboutImage(gm));
+    if (isMac()) ModuleIcon.setDockIcon(gm.getGameName(), aboutImage(gm));
+    else ModuleIcon.setWindowIcons(gm.getGameName(), aboutImage(gm));
   }
 
   /** One line in Vassal's errorLog (Help > Show error log), "Vassal fix: ...": what the fix did on this computer. */

@@ -276,6 +276,19 @@ public final class Install {
     return c;
   }
 
+  /** The helper started from the desktop through Vassal's Flatpak (Linux), as {@link #command} runs it. */
+  static List<String> flatpakCommand(Path jar) {
+    final List<String> c = new ArrayList<>();
+    c.add(tool("flatpak"));
+    c.add("run");
+    c.add("--command=java");
+    c.add(Installs.FLATPAK_ID);
+    c.add("-Xmx64m");
+    c.add("-jar");
+    c.add(jar.toString());
+    return c;
+  }
+
   /** The home folder; {@code vbase.pending.home} moves it (tests). */
   static Path home() {
     final String h = System.getProperty("vbase.pending.home");
@@ -287,7 +300,8 @@ public final class Install {
   }
 
   static Path linuxAutostart() {
-    final String x = System.getProperty("vbase.pending.home") == null ? System.getenv("XDG_CONFIG_HOME") : null;
+    // in a Flatpak XDG_CONFIG_HOME is the sandbox's: the desktop reads ~/.config/autostart
+    final String x = System.getProperty("vbase.pending.home") == null && !Pending.inFlatpak() ? System.getenv("XDG_CONFIG_HOME") : null;
     final Path cfg = x != null && !x.isEmpty() ? Path.of(x) : home().resolve(".config");
     return cfg.resolve("autostart").resolve("vassal-pending-helper.desktop");
   }
@@ -301,7 +315,7 @@ public final class Install {
     if (Boolean.getBoolean("vbase.test") && System.getProperty("vbase.pending.home") == null) {
       return "start at login not written (under test with no vbase.pending.home)";
     }
-    final List<String> cmd = command(java, jar, os);
+    List<String> cmd = command(java, jar, os);
     if (os.equals("mac")) {
       final StringBuilder b = new StringBuilder();
       b.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -329,6 +343,9 @@ public final class Install {
       return "starts at login (Run key)";
     }
     final StringBuilder e = new StringBuilder();
+    // from Vassal's Flatpak the Java path is the sandbox's (/app/jre/bin/java), unknown to the desktop: start the
+    // helper through flatpak run, on the Flatpak's own Java (the jar is in the shared home folder)
+    if (Pending.inFlatpak()) cmd = flatpakCommand(jar);
     for (String s : cmd) e.append(e.length() == 0 ? "" : " ").append(execArg(s));
     final String desk = "[Desktop Entry]\nType=Application\nName=" + NAME + "\nExec=" + e + "\nX-GNOME-Autostart-enabled=true\n";
     return writeIfChanged(linuxAutostart(), desk) ? "starts at login (autostart entry written)" : "starts at login";
@@ -398,6 +415,7 @@ public final class Install {
     }
     if (name.equals("launchctl")) return "/bin/launchctl";
     if (name.equals("id")) return "/usr/bin/id";
+    if (name.equals("flatpak")) return "/usr/bin/flatpak";
     return name;
   }
 
