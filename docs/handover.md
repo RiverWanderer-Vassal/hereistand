@@ -15,6 +15,9 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Core sync b46c1f3 (v0.3.217)
+- vassal-base v0.21.0: open-module heartbeat marker (.<Name>.vmod.open); tools/deliver.sh refuses only when this module is open.
+
 ## Bevelled counters (v0.3.216)
 - Mark, 2026-12-21: "bevelled counters will look better in games with cardboard counters. Apply this to HIS also".
 - Core's src/bevel.py works on PNG only; HIS counters are SVG (vector + small embedded PNG), and rasterising them would

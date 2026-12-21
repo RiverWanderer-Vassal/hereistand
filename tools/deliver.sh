@@ -22,14 +22,26 @@ SRC="dist/${NAME}_v${VERSION}.vmod"
 mkdir -p "$DIR"
 DEST="$DIR/$NAME.vmod"
 
-# Who has the module open: system services that only read files (macOS's virtual machines, Spotlight, iCloud and
-# backup) don't count (Here I Stand, 2026-12-09: com.apple.Virtualization.VirtualMachine held every iCloud file).
-# Any other holder may be Vassal, whose Player can carry the module's own name on a Mac (the Dock-name fix).
-IGNORE='^(com\.apple\.Virtu.*|mds|mds_stores|mdworker.*|bird|cloudd|fileproviderd|backupd.*|QuickLook.*|revisiond|filecoordinationd)$'
-if [ -f "$DEST" ] && command -v lsof >/dev/null; then
-  HOLDERS=$(lsof +c 0 -Fc "$DEST" 2>/dev/null | sed -n 's/^c//p' | grep -Ev "$IGNORE" | sort -u || true)
-  if [ -n "$HOLDERS" ]; then
-    echo "NOT DELIVERED: $DEST is open in: $(echo "$HOLDERS" | paste -sd, -). Close it (in Vassal?) and run this again."; exit 1
+# Is this exact module open? Vassal keeps no file handle on a loaded .vmod (tested on 3.8.4), so lsof can't tell.
+# Two things do (vassal-base docs/open-marker.md; Mark, 2026-12-21: ask only when that module really is open):
+#  1. a Vassal Player on this computer whose command line names this .vmod;
+#  2. the module's open marker beside it (.<file>.open, heartbeat under 5 minutes old), which also shows a copy
+#     open on the other Mac when the folder is in iCloud.
+if [ -f "$DEST" ]; then
+  REAL=$(cd "$DIR" && pwd -P)/$NAME.vmod
+  if ps -axww -o args= 2>/dev/null | grep 'VASSAL.launch.Player' | grep -v grep | grep -qF -e "$DEST" -e "$REAL"; then
+    echo "NOT DELIVERED: $NAME.vmod is open in Vassal on this computer. Close that module and run this again."; exit 1
+  fi
+  MARK="$DIR/.$NAME.vmod.open"
+  if [ -f "$MARK" ]; then
+    BEAT=$(sed -n 's/^heartbeat: //p' "$MARK" | tr -dc 0-9)
+    NOW=$(( $(date +%s) * 1000 ))
+    HOST=$(sed -n 's/^open on: //p' "$MARK"); PID=$(sed -n 's/^pid: //p' "$MARK" | tr -dc 0-9)
+    # on this computer, a marker whose process is gone was left by a crash
+    if [ "$HOST" = "$(hostname)" ] && [ -n "$PID" ] && ! ps -p "$PID" >/dev/null 2>&1; then BEAT=""; fi
+    if [ -n "$BEAT" ] && [ $(( NOW - BEAT )) -lt 300000 ]; then
+      echo "NOT DELIVERED: $NAME.vmod is open in Vassal on $HOST. Close that module and run this again."; exit 1
+    fi
   fi
 fi
 
