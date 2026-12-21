@@ -280,7 +280,12 @@ its own fan or licensing policy, use its wording in place of GMT's.
 - **Delivery:** `tools/deliver.sh` puts the build in the delivery folder (`deliverDir` in `module.json`) under
   the same file name every time, with one stub `<Name>-v<version>.txt` beside it (version, checksum, a
   `Previous:` line); the old stub goes when the new one arrives (one in, one out).
-- **Never overwrite an open .vmod.** `deliver.sh` refuses if the file is open; ask Mark to close it in Vassal.
+- **Never overwrite an open .vmod, and ask to close only the module that is open** (Mark, 2026-12-21). Vassal keeps
+  no file handle on a loaded .vmod, and "some Vassal is running" is not an answer. `deliver.sh` refuses only when a
+  Vassal Player's command line names that exact .vmod, or the module's open marker beside it
+  (`.<Name>.vmod.open`, from vassal-base `OpenMarker`) has a heartbeat under 5 minutes old, which also covers the
+  other Mac over iCloud; it names the computer. A thread with folder access only reads that marker the same way.
+  Otherwise deliver at once, without asking. Never judge by window titles.
 - **Game logs folder:** a module that saves game logs automatically writes them to
   `Documents/Vassal Module Logs/<game>/`, one folder per game holding its `.vlog` and `<name> chat.txt`
   (Mark, 2026-12-03; C&C modules keep their own folder). The tests point it under `out/`, never Mark's

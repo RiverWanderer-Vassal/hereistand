@@ -1,3 +1,6 @@
+v0.3.217
+- Core sync b46c1f3: while the module is open it keeps a hidden marker beside the file, so new builds are installed only when this module is closed.
+
 v0.3.216
 - Counters are bevelled, lit from the top left, so they look like cardboard (as in The Napoleonic Wars). Cards, the map and buttons stay flat. The bevel is drawn inside each counter's vector picture, so nothing is blurred at any zoom.
 - Core sync f3371fa: Mac Dock icon with a transparent surround.

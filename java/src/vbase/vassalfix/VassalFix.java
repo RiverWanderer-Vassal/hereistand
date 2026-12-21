@@ -89,6 +89,10 @@ public final class VassalFix {
       addDockNamePreference();
     }
     claim();
+    try {   // tell deliveries this exact module is open (vbase.open.OpenMarker)
+      if (gm != null && gm.getDataArchive() != null) vbase.open.OpenMarker.start(new java.io.File(gm.getDataArchive().getName()));
+    }
+    catch (RuntimeException | LinkageError e) { log("open marker: " + e); }
     SwingUtilities.invokeLater(() -> {   // after the build that is running now: the module's name and its components are known
       action.putValue(Action.NAME, menuText());
       claim();

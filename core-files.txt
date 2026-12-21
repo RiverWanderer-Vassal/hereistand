@@ -23,6 +23,7 @@ java/src/vbase/BASE_VERSION
 java/src/vbase/vassalfix/VassalFix.java
 java/src/vbase/vassalfix/AboutBox.java
 java/src/vbase/vassalfix/ModuleIcon.java
+java/src/vbase/open/OpenMarker.java
 java/src/vbase/vassalfix/DockName.java
 java/src/vbase/undo/Undo.java
 java/src/vbase/undo/UndoRedo.java
