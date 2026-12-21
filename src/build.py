@@ -88,6 +88,13 @@ _missing = art.main(IMG, ART_DIR)
 print(f'art: {len(_missing)} stand-ins' + (' (no ART_DIR: GitHub build)' if not ART_DIR else f': {", ".join(_missing[:5])}'))
 FP.image(os.path.join(IMG, 'forcepool.png'))
 
+# Cardboard counters get a bevel, lit from the top left, as core bevel.py gives PNG counters (core-rules "Art and
+# files"). HIS counters are SVG, so the bevel is an SVG filter inside each file: no rasterising, no loss of quality.
+# Cards, hands, buttons and the map stay flat.
+import svgbevel  # noqa: E402
+COUNTER_PICS = sorted({f for p in K.pieces() for f in p['pics'] if not f.startswith('HIS-')})
+print(f'bevel: {len(svgbevel.bevel_images(IMG, COUNTER_PICS))} counters')
+
 
 def die_faces():
     """images/dieR1..6.png and dieB1..6.png for the log (Setup.dice): the game's red and blue dice, white pips well in from

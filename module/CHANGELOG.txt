@@ -1,3 +1,7 @@
+v0.3.216
+- Counters are bevelled, lit from the top left, so they look like cardboard (as in The Napoleonic Wars). Cards, the map and buttons stay flat. The bevel is drawn inside each counter's vector picture, so nothing is blurred at any zoom.
+- Core sync f3371fa: Mac Dock icon with a transparent surround.
+
 v0.3.215
 - Core sync 296c247: every counter definition has its own id, so Vassal's Tools > Refresh Counters works on Here I Stand games.
 

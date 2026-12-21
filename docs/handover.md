@@ -15,6 +15,17 @@ Status on 10 December 2026:
   (Mark, 2026-12-12: GMT content reusable only under GMT's Fan Creation Policy) to LICENSE, README and module/LICENSE.txt.
 - **Plan:** docs/plan.md (milestones v0.1 to v1.0), waiting for Mark's agreement.
 
+## Bevelled counters (v0.3.216)
+- Mark, 2026-12-21: "bevelled counters will look better in games with cardboard counters. Apply this to HIS also".
+- Core's src/bevel.py works on PNG only; HIS counters are SVG (vector + small embedded PNG), and rasterising them would
+  lose quality. So src/svgbevel.py (module-owned) adds an SVG filter inside each counter file at build time: outline
+  (alpha >= 128) eroded and blurred, diffuse light from the top left, white/black edge only, clipped to the outline.
+  Tuned by eye against core bevel.py on the same counters (SCALE, GAIN, SHADE).
+- build.py bevels every picture of K.pieces() except cards (HIS-*). Check.java renders Unrest.svg through Vassal's
+  own SVG loader (out/bevel-unrest.png) and checks the top edge is lit (art builds only).
+- Core sync f3371fa (vassal-base v0.20.2: Dock icon transparent surround).
+- If core wants SVG bevels for other modules, svgbevel.py can move to core.
+
 ## Core sync 296c247 (v0.3.215)
 - Core PR 61: every PieceSlot gets its own gpid; pack() refuses gpid 0 or clashes. build.py's own CardSlots and
   PieceSlots (decks, palettes, unit counters) use x.slot_gpid(S.GPIDS.get(txt)).
