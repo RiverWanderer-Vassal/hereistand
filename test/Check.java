@@ -68,6 +68,22 @@ public class Check extends VassalTest {
     expect("spaces read from the module's data", named, 134);
     expect("each space is named where it is printed", wrong, "[]");
     expect("a sea zone is named (2.5)", map.locationName(new java.awt.Point(3258, 2320)), "Tyrrhenian Sea");
+    // Mark, 2026-12-21: cardboard counters are bevelled, as in The Napoleonic Wars (core-rules "Art and files");
+    // cards stay flat. Drawn by Vassal's own SVG renderer, as the player sees it
+    final String unrest = new String(gm.getDataArchive().getInputStream("images/Unrest.svg").readAllBytes(),
+                                     java.nio.charset.StandardCharsets.UTF_8);
+    final String back = new String(gm.getDataArchive().getInputStream("images/cardback.svg").readAllBytes(),
+                                   java.nio.charset.StandardCharsets.UTF_8);
+    expect("a counter carries the bevel", unrest.contains("cardboardBevel"), true);
+    expect("a card has no bevel", back.contains("cardboardBevel"), false);
+    final java.awt.image.BufferedImage ur = (java.awt.image.BufferedImage) VASSAL.tools.imageop.Op.load("Unrest.svg").getImage();
+    javax.imageio.ImageIO.write(ur, "png", new java.io.File("out/bevel-unrest.png"));
+    final java.util.function.IntUnaryOperator lum = rgb -> ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255)) / 3;
+    final int litTop = lum.applyAsInt(ur.getRGB(ur.getWidth() / 2, 2)), shadeFoot = lum.applyAsInt(ur.getRGB(ur.getWidth() / 2, ur.getHeight() - 3));
+    System.out.println("  Unrest counter edge: top " + litTop + ", foot " + shadeFoot);
+    // the black Unrest face comes with GMT's art (ART_DIR); GitHub builds draw placeholders
+    if (System.getenv("ART_DIR") != null && !System.getenv("ART_DIR").isEmpty())
+      expect("Vassal draws the counter lit from the top (bevel)", litTop > shadeFoot + 40, true);
     expect("open sea near the coast is its sea zone", map.locationName(new java.awt.Point(2700, 2250)), "Gulf of Lyon");
     expect("the Crossing Atlantic box is a place", map.locationName(new java.awt.Point(856, 2238)), "Crossing Atlantic");
     if (!custom) return;

@@ -5,7 +5,9 @@ build.sh
 docs/core-rules.md
 src/seq.py
 src/vmod.py
+src/bevel.py
 test/VassalTest.java
+test/bevel_test.py
 test/CheckReports.java
 java/src/vmcore/GameLogs.java
 java/src/vmcore/ChatLog.java

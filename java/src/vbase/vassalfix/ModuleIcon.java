@@ -296,27 +296,42 @@ public final class ModuleIcon {
       // all drawing is vector, so it scales cleanly to any size
       g.scale((double) size / BASE, (double) size / BASE);
 
-      final Shape tile = new RoundRectangle2D.Double(
-        TILE_INSET, TILE_INSET, TILE, TILE, 2 * TILE_RADIUS, 2 * TILE_RADIUS);
-
-      drawShadow(g);
-
-      final Shape oldClip = g.getClip();
-      g.clip(tile);
-      if (aboutImage != null) {
-        drawCover(g, aboutImage);
+      final Shape tile;
+      if (aboutImage != null && aspect(aboutImage) > CROP_ASPECT) {
+        // a picture too wide or tall to crop stands on its own, with clear space round it (Mark, 2026-12-21:
+        // "transparent backgrounds please"; was very light grey, before that a darkened blur of itself)
+        final double fit = Math.min(TILE / aboutImage.getWidth(), TILE / aboutImage.getHeight());
+        final double w = aboutImage.getWidth() * fit, h = aboutImage.getHeight() * fit;
+        final double r = PICTURE_RADIUS * Math.min(w, h) / TILE;
+        tile = new RoundRectangle2D.Double(TILE_INSET + (TILE - w) / 2, TILE_INSET + (TILE - h) / 2, w, h, 2 * r, 2 * r);
+        drawShadow(g, (RoundRectangle2D) tile);
+        final Shape oldClip = g.getClip();
+        g.clip(tile);
+        drawCentred(g, aboutImage, w, h);
+        g.setClip(oldClip);
       }
       else {
-        drawTropes(g, colourFor(moduleName));
+        tile = new RoundRectangle2D.Double(TILE_INSET, TILE_INSET, TILE, TILE, 2 * TILE_RADIUS, 2 * TILE_RADIUS);
+        drawShadow(g, (RoundRectangle2D) tile);
+        final Shape oldClip = g.getClip();
+        g.clip(tile);
+        if (aboutImage != null) {
+          // a nearly square picture fills the tile, cropped a little; its own transparency is kept
+          final double fill = Math.max(TILE / aboutImage.getWidth(), TILE / aboutImage.getHeight());
+          drawCentred(g, aboutImage, aboutImage.getWidth() * fill, aboutImage.getHeight() * fill);
+        }
+        else {
+          drawTropes(g, colourFor(moduleName));
+        }
+        g.setClip(oldClip);
       }
-      g.setClip(oldClip);
 
       g.setColor(new Color(0, 0, 0, 60));
       g.setStroke(new BasicStroke((float) (SIZE / 256.0)));
       g.draw(tile);
 
       if (badge == Badge.VASSAL) {
-        drawBadge(g);
+        drawBadge(g, tile.getBounds2D());
       }
     }
     finally {
@@ -335,51 +350,32 @@ public final class ModuleIcon {
     return PALETTE[Math.floorMod(name.hashCode(), PALETTE.length)];
   }
 
-  private static void drawShadow(Graphics2D g) {
+  private static void drawShadow(Graphics2D g, RoundRectangle2D shape) {
     // a soft shadow under the tile, as other Dock icons have
     final double off = SIZE / 100.0;
     for (int i = 6; i >= 1; --i) {
       final double grow = i * SIZE / 256.0;
       g.setColor(new Color(0, 0, 0, 7));
       g.fill(new RoundRectangle2D.Double(
-        TILE_INSET - grow, TILE_INSET - grow + off,
-        TILE + 2 * grow, TILE + 2 * grow,
-        2 * (TILE_RADIUS + grow), 2 * (TILE_RADIUS + grow)));
+        shape.getX() - grow, shape.getY() - grow + off,
+        shape.getWidth() + 2 * grow, shape.getHeight() + 2 * grow,
+        shape.getArcWidth() + 2 * grow, shape.getArcHeight() + 2 * grow));
     }
   }
 
-  /** Pictures at least this close to square fill the tile, cropped a little; others are shown whole. */
+  /**
+   * Pictures at least this close to square fill the tile, cropped a little at the edges. Any other is shown whole,
+   * fitted to the tile's width or height, on its own with clear space round it, so a box cover's title is never cut
+   * (Waterloo 200's 525 x 371 cover read "ATERLOO 20" when cropped; Mark, 2026-12-08, took it for a corrupt picture).
+   */
   static final double CROP_ASPECT = 1.15;
 
-  /**
-   * The About picture on the tile. A nearly square picture fills it, cropped a little at the edges. Any other is
-   * shown whole, fitted to the tile's width or height, over a blurred and darkened copy of itself filling the tile,
-   * so a box cover's title is never cut (Waterloo 200's 525 x 371 cover read "ATERLOO 20" when cropped; Mark,
-   * 2026-12-08, took it for a corrupt picture).
-   */
-  private static void drawCover(Graphics2D g, BufferedImage img) {
-    final double iw = img.getWidth(), ih = img.getHeight();
-    final double aspect = Math.max(iw / ih, ih / iw);
-    final double fill = Math.max(TILE / iw, TILE / ih);
+  /** Corner radius of a picture shown whole, for its shorter side the tile's size; smaller than the tile's. */
+  private static final double PICTURE_RADIUS = TILE * 60.0 / 824.0;
 
-    // draw on a white ground, for images with transparency
-    g.setColor(Color.WHITE);
-    g.fillRect(0, 0, SIZE, SIZE);
-    if (aspect <= CROP_ASPECT) {
-      drawCentred(g, img, iw * fill, ih * fill);
-      return;
-    }
-    // the backdrop: the picture shrunk to a few pixels and stretched back (a blur), darkened
-    final BufferedImage tiny = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB);
-    final Graphics2D t = tiny.createGraphics();
-    t.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-    t.drawImage(img, 0, 0, 12, 12, null);
-    t.dispose();
-    drawCentred(g, tiny, TILE, TILE);
-    g.setColor(new Color(0, 0, 0, 70));
-    g.fillRect(0, 0, SIZE, SIZE);
-    final double fit = Math.min(TILE / iw, TILE / ih);
-    drawCentred(g, img, iw * fit, ih * fit);
+  private static double aspect(BufferedImage img) {
+    final double iw = img.getWidth(), ih = img.getHeight();
+    return Math.max(iw / ih, ih / iw);
   }
 
   private static void drawCentred(Graphics2D g, BufferedImage img, double w, double h) {
@@ -589,10 +585,11 @@ public final class ModuleIcon {
   }
 
   /** The Vassal logo on a pale disc in the tile's bottom-right corner. */
-  private static void drawBadge(Graphics2D g) {
+  private static void drawBadge(Graphics2D g, java.awt.geom.Rectangle2D on) {
+    // at the bottom right of the tile, or of a picture shown whole
     final double r = ts(0.175);
-    final double cx = TILE_INSET + TILE - r * 0.95;
-    final double cy = TILE_INSET + TILE - r * 0.95;
+    final double cx = on.getMaxX() - r * 0.95;
+    final double cy = on.getMaxY() - r * 0.95;
     final Shape disc = new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r);
 
     dropShadow(g, disc);

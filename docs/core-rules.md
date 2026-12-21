@@ -272,6 +272,11 @@ its own fan or licensing policy, use its wording in place of GMT's.
   "path": "waterloo-200/art"}`: `./build.sh` then uses it (fetched by `tools/get-art.sh` on the first build into
   `~/.cache/vassal-module-art`, never iCloud, Dropbox or Documents; run `tools/get-art.sh` to update it). `ART_DIR`
   or an `art-private/` folder still win when present. New or fixed publisher art goes into the art repo by PR.
+- **Bevelled counters** (games with die-cut cardboard counters; Mark, 2026-12-21): the build bevels each counter's
+  picture with `src/bevel.py` (`bevel.bevel_images(IMG, names)` in `src/build.py`, after the art is in place): a
+  raised edge that follows the counter's own outline from its transparency (round, hexagonal, rectangular), lit
+  from the top left. Only the build's copies are changed, at full size and as PNG; the source art never is. Not for
+  blocks, cards or markers that are not cardboard counters in the game.
 - **Delivery:** `tools/deliver.sh` puts the build in the delivery folder (`deliverDir` in `module.json`) under
   the same file name every time, with one stub `<Name>-v<version>.txt` beside it (version, checksum, a
   `Previous:` line); the old stub goes when the new one arrives (one in, one out).
